@@ -1,0 +1,249 @@
+{
+  "topics": [
+    {
+      "id": "taxes_spending",
+      "name": "Taxes and state spending",
+      "axis": "fiscal"
+    },
+    {
+      "id": "business_labor",
+      "name": "Business, wages and regulation",
+      "axis": "fiscal"
+    },
+    {
+      "id": "healthcare",
+      "name": "Health care",
+      "axis": "fiscal"
+    },
+    {
+      "id": "education",
+      "name": "Public education",
+      "axis": "fiscal"
+    },
+    {
+      "id": "abortion",
+      "name": "Abortion access",
+      "axis": "social"
+    },
+    {
+      "id": "immigration",
+      "name": "Immigration",
+      "axis": "social"
+    },
+    {
+      "id": "guns",
+      "name": "Gun policy",
+      "axis": "social"
+    },
+    {
+      "id": "gender_lgbtq",
+      "name": "Gender and LGBTQ issues",
+      "axis": "social"
+    },
+    {
+      "id": "crime_drugs",
+      "name": "Crime and drug policy",
+      "axis": "social"
+    },
+    {
+      "id": "energy_climate",
+      "name": "Energy and climate",
+      "axis": null
+    },
+    {
+      "id": "water_lands",
+      "name": "Water and public lands",
+      "axis": null
+    },
+    {
+      "id": "elections",
+      "name": "Elections and voting",
+      "axis": null
+    }
+  ],
+  "statements": [
+    {
+      "id": "s01",
+      "topic_id": "taxes_spending",
+      "direction": 1,
+      "text": "Colorado should lower taxes, even if some state services get less money.",
+      "plain_text": "Should Colorado cut taxes, even if the state then has less money for some services?",
+      "meaning_note": "Agree means you favor lower taxes and accept that some services may get less money. Disagree means you do not want taxes lowered if services could lose money."
+    },
+    {
+      "id": "s02",
+      "topic_id": "taxes_spending",
+      "direction": 1,
+      "text": "State government should have a firm legal limit on how much money it can keep and spend.",
+      "plain_text": "Should a strict legal cap control how much money the state government can collect and spend? Colorado has one called TABOR.",
+      "meaning_note": "Agree means you want a firm cap, such as the current one. Disagree means you want the cap changed or removed."
+    },
+    {
+      "id": "s03",
+      "topic_id": "taxes_spending",
+      "direction": -1,
+      "text": "People with higher incomes should pay a higher tax rate than people with lower incomes.",
+      "plain_text": "Should people who earn more pay a bigger percentage of their income in tax?",
+      "meaning_note": "Agree means you favor tax rates that rise with income. Disagree means you favor one rate for everyone."
+    },
+    {
+      "id": "s04",
+      "topic_id": "business_labor",
+      "direction": 1,
+      "text": "Colorado should have fewer government rules on businesses.",
+      "plain_text": "Should the state cut back the rules that businesses must follow?",
+      "meaning_note": "Agree means you want the state to reduce rules on businesses. Disagree means you want to keep or add rules."
+    },
+    {
+      "id": "s05",
+      "topic_id": "business_labor",
+      "direction": -1,
+      "text": "The state should require a higher minimum wage.",
+      "plain_text": "Should Colorado raise the lowest hourly pay that employers must offer?",
+      "meaning_note": "Agree means you want the legal minimum wage to rise. Disagree means you want it to stay the same or fall."
+    },
+    {
+      "id": "s06",
+      "topic_id": "healthcare",
+      "direction": -1,
+      "text": "The state government should do more to help people pay for health care.",
+      "plain_text": "Should the state spend more to help people afford health care?",
+      "meaning_note": "Agree means you want the state to expand help with health care costs. Disagree means you want the state to keep its help the same or reduce it."
+    },
+    {
+      "id": "s07",
+      "topic_id": "healthcare",
+      "direction": 1,
+      "text": "Health care works best when private companies, not the government, set prices and coverage.",
+      "plain_text": "Is health care better when private companies, not the government, decide prices and what is covered?",
+      "meaning_note": "Agree means you prefer private companies to set prices and coverage. Disagree means you prefer more government involvement in prices and coverage."
+    },
+    {
+      "id": "s08",
+      "topic_id": "education",
+      "direction": -1,
+      "text": "Colorado should spend more public money on K-12 schools.",
+      "plain_text": "Should the state put more tax money into schools for kindergarten through grade 12?",
+      "meaning_note": "Agree means you want more public money for K-12 schools. Disagree means you think current funding is enough or too high."
+    },
+    {
+      "id": "s09",
+      "topic_id": "education",
+      "direction": 1,
+      "text": "Parents should get public money to send their children to private or charter schools.",
+      "plain_text": "Should families get tax money to pay for private or charter schools?",
+      "meaning_note": "Agree means you support public money going to families for private or charter schools. Disagree means you want public money to stay with public schools."
+    },
+    {
+      "id": "s10",
+      "topic_id": "abortion",
+      "direction": -1,
+      "text": "Abortion should be legal and easy to access in Colorado.",
+      "plain_text": "Should abortion be legal in Colorado, with few barriers to getting one?",
+      "meaning_note": "Agree means you want abortion to stay legal and widely available. Disagree means you do not support access that broad."
+    },
+    {
+      "id": "s11",
+      "topic_id": "abortion",
+      "direction": 1,
+      "text": "Colorado should add more limits on abortion.",
+      "plain_text": "Should Colorado make new rules that limit when or how abortions can happen?",
+      "meaning_note": "Agree means you want more legal limits on abortion. Disagree means you want the current limits kept or reduced."
+    },
+    {
+      "id": "s12",
+      "topic_id": "immigration",
+      "direction": -1,
+      "text": "Local police should not help federal agents enforce immigration law.",
+      "plain_text": "Should local police stay out of enforcing federal immigration law?",
+      "meaning_note": "Agree means you want local police to leave immigration enforcement to federal agents. Disagree means you want local police to help."
+    },
+    {
+      "id": "s13",
+      "topic_id": "immigration",
+      "direction": 1,
+      "text": "Colorado should require police to report people charged with certain crimes who are not lawfully present.",
+      "plain_text": "Should police have to tell federal immigration officials when a person charged with certain crimes is in the country without legal status?",
+      "meaning_note": "Agree means you want police to be required to report these cases. Disagree means you do not want police to be required to report them."
+    },
+    {
+      "id": "s14",
+      "topic_id": "guns",
+      "direction": 1,
+      "text": "Colorado gun laws are too strict.",
+      "plain_text": "Are Colorado's gun laws stricter than they should be?",
+      "meaning_note": "Agree means you want gun laws loosened. Disagree means you think current laws are acceptable or not strict enough."
+    },
+    {
+      "id": "s15",
+      "topic_id": "guns",
+      "direction": -1,
+      "text": "Colorado should require more checks and limits on buying guns.",
+      "plain_text": "Should the state add more steps and limits when people buy guns?",
+      "meaning_note": "Agree means you want more checks and limits on gun purchases. Disagree means you want the current rules kept or relaxed."
+    },
+    {
+      "id": "s16",
+      "topic_id": "gender_lgbtq",
+      "direction": 1,
+      "text": "Schools and colleges should set sports teams by sex assigned at birth.",
+      "plain_text": "Should school and college sports teams be set by a person's sex at birth?",
+      "meaning_note": "Agree means you want teams based on sex at birth. Disagree means you want teams to allow other rules, such as gender identity."
+    },
+    {
+      "id": "s17",
+      "topic_id": "gender_lgbtq",
+      "direction": -1,
+      "text": "Doctors should be able to give medical treatment for gender transition to minors when their parents agree.",
+      "plain_text": "Should doctors be allowed to give medical treatment for gender transition to people under 18 if their parents agree?",
+      "meaning_note": "Agree means you want that treatment to stay available for minors with parental consent. Disagree means you want it barred for minors."
+    },
+    {
+      "id": "s18",
+      "topic_id": "crime_drugs",
+      "direction": 1,
+      "text": "Penalties for selling or having fentanyl should be stronger.",
+      "plain_text": "Should the punishment for selling or having fentanyl be harsher?",
+      "meaning_note": "Agree means you want harsher penalties for fentanyl. Disagree means you want current penalties kept or reduced."
+    },
+    {
+      "id": "s19",
+      "topic_id": "crime_drugs",
+      "direction": -1,
+      "text": "Drug use should be treated mainly as a health problem, not a crime.",
+      "plain_text": "Should the state treat drug use mostly as a health issue instead of a crime?",
+      "meaning_note": "Agree means you favor treatment over punishment for drug use. Disagree means you favor criminal penalties for drug use."
+    },
+    {
+      "id": "s20",
+      "topic_id": "energy_climate",
+      "direction": 0,
+      "text": "Colorado should move away from oil and gas faster, even if energy costs rise.",
+      "plain_text": "Should Colorado stop using oil and gas sooner, even if energy gets more expensive?",
+      "meaning_note": "Agree means you favor a faster shift away from oil and gas and accept higher costs. Disagree means you favor a slower shift or keeping oil and gas."
+    },
+    {
+      "id": "s21",
+      "topic_id": "water_lands",
+      "direction": 0,
+      "text": "Protecting public land and water should come before new development.",
+      "plain_text": "When protecting public land and water conflicts with building new things, should protection come first?",
+      "meaning_note": "Agree means you put protection of land and water first. Disagree means you give new development equal or greater weight."
+    },
+    {
+      "id": "s22",
+      "topic_id": "elections",
+      "direction": 0,
+      "text": "Voters should enter an ID number when they return a mail ballot.",
+      "plain_text": "Should voters have to write an ID number on their mail ballot before returning it?",
+      "meaning_note": "Agree means you want an ID number required on mail ballots. Disagree means you do not want that requirement."
+    }
+  ],
+  "context_items": [
+    {
+      "id": "c01",
+      "field": "first_time_colorado_voter",
+      "text": "Is this your first time voting in Colorado?"
+    }
+  ]
+}
