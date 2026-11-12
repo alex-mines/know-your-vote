@@ -325,16 +325,27 @@ The agent decides when it has enough. Budgets only stop a runaway loop. When a b
 
 ### 8.6 Verification (code, no LLM)
 
+Implemented in `backend/app/research/verify.py` (`verify_result`). Claims are found by shape (a dict with `text` and a `citations` list), so layout changes agreed with Varsha do not need changes here.
+
 For every citation:
-1. The `source_id` must exist and must come from a `fetch_page` call in this build.
-2. The quote must appear in the source's text snapshot after normalization (collapse whitespace, normalize quotes and dashes, case-sensitive).
-3. If both pass, `verified = true`.
+1. The `source_id` must exist among this run's sources (`run_sources(store, run_id)`), otherwise `UNKNOWN_SOURCE`.
+2. The quote must be 20 to 400 characters after normalization (`QUOTE_TOO_SHORT`, `QUOTE_TOO_LONG`).
+3. The quote must appear in the source's text snapshot after normalization, otherwise `QUOTE_NOT_FOUND`. Normalization is case-sensitive and: unfolds compatibility characters (PDF ligatures like "ﬁ", no-break spaces, full-width forms), makes curly quotes and all dashes plain, removes soft hyphens and zero-width characters, collapses whitespace, and removes spaces around dashes.
+4. Second try, on both the quote and the source: join words split by a hyphen across PDF lines ("gradu- ated" matches "graduated"). It is looser (it also joins "middle-income"), so it runs only when the first try fails.
+5. A quote with an ellipsis ("..." or "…") matches when every part is at least 10 characters and the parts appear in the source in order. Otherwise the ellipsis must appear literally.
+6. If all pass, `verified = true`. Duplicate citations in one claim count once.
 
 Then:
 1. Drop unverified citations.
-2. Drop claims left with no citations, and log each dropped claim.
-3. If more than 30% of claims were dropped, retry the final step once with the list of failed quotes. If it still fails, store the result with a gap: "Some information could not be verified and was removed."
-4. Drop `topic_ids` that are not in the survey topic list.
+2. Drop claims left with no citations, and log each dropped claim with its reasons (stored in the run's `dropped` field).
+3. Drop positions, supporters, opponents and outcomes whose claims were all dropped. An outcome becomes null.
+4. Prune conflicts that point at dropped claims. A conflict with fewer than two claims left is removed.
+5. Drop `topic_ids` that are not in the survey topic list (`survey_topic_ids()`).
+6. If more than 30% of claims were dropped (`report.needs_retry`), retry the final step once with `report.failed_citations`. If it still fails, keep what verified and add the gap "Some information could not be verified and was removed." (`finish_unverified`).
+
+Balance (section 8.4) is `compute_balance(result, source_meta)` in the same module. Each distinct source counts once.
+
+Live check (2026-11-12): 200 random passages from the real Blue Book text, rewritten the way a model typically quotes (whitespace joined, plain quotes), all verified. The same 200 passages with one word or number changed were all rejected.
 
 This step is the main defense against made-up citations, and it gives the evaluation verified quotes to grade.
 
