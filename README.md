@@ -2,7 +2,7 @@
 
 Web app with AI agents that helps Colorado voters understand their personal ballot for the 2026 midterm. Built for CSCI 498E/598E P4 (group full-stack agent project, Colorado School of Mines, Fall 2026).
 
-Status: the Welcome Survey and User Profile Page are built. See [SPEC.md](SPEC.md) for how they work and how to run and test them. See [outline.md](outline.md) for the full project plan.
+Status: the Welcome Survey and User Profile Page are built. See [SPEC.md](SPEC.md) for how they work and how to run and test them. See [outline.md](outline.md) for the full project plan. The research agent and chatbot are specified in [RESEARCH_SPEC.md](RESEARCH_SPEC.md) (draft, not built yet).
 
 ## Project plan
 
