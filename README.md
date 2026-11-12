@@ -6,10 +6,11 @@ Status: the Welcome Survey and User Profile Page are built. See [SPEC.md](SPEC.m
 
 ## Project plan
 
-1. **Welcome survey.** A conversational agent builds a structured profile: address (used once to resolve districts, then discarded) and a political-compass-style profile with issue priorities.
-2. **Ballot overview.** The user's federal and statewide contests, one neutral card per item.
-3. **Detail view.** Candidates with sourced position summaries, campaign links and recent news; for ballot measures, plain-language summary, arguments for and against, and resources.
-4. **Chat about this.** A research agent answers questions such as "which candidate best fits my profile?" with inline citations. Sources must span the political spectrum (rated via a static AllSides/Media Bias Fact Check domain table). Answers give issue-by-issue alignment, not an endorsement.
+1. **Welcome survey.** The user enters their address (used once to resolve districts, then discarded) and rates a fixed set of statements for stance and importance. A helper agent explains statements without suggesting answers. The survey ends with an alignment summary the user confirms or edits.
+2. **Ballot overview.** The user's federal and statewide contests, one neutral item per contest, with a chatbot beside the list. The user saves items to their list.
+3. **Detail view.** A research agent's neutral, sourced summary (candidate positions, or measure details with supporters and opponents) plus a comparison agent's issue-by-issue alignment with the user's profile. The research agent never sees the profile. Sources must span the political spectrum (rated via a static AllSides/Media Bias Fact Check domain table). No endorsements.
+4. **Chatbot.** Plain-English answers about a contest, with sources.
+5. **Dashboard.** Saved selections, alignment summary, and PDF export to use while filling out the mail ballot.
 
 Stack: FastAPI backend, React/Next.js frontend, Claude via the Anthropic API. The profile is stored only in the browser (`localStorage`); the server keeps no user data.
 
@@ -37,4 +38,9 @@ Canvas is the system of record for deadlines.
 
 ## Team and ownership
 
-TBD.
+| Part | Owner |
+|---|---|
+| Welcome Survey / User Profile Page | Aaron |
+| Research Agent / Chatbot | Chris |
+| Ballot View | Alex |
+| Comparison Agent and Candidate/Prop Detail View | Varsha |
