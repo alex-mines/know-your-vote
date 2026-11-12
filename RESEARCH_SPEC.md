@@ -251,7 +251,7 @@ The final step uses structured output (`output_config.format` with the `Research
 
 System prompt (summary of rules, full text in `backend/app/research/prompts.py`):
 1. Call `get_contest` first. Research only that contest.
-2. Start from the official URLs (Blue Book, SOS), then nonpartisan references (Ballotpedia), then campaign sites, then news.
+2. Start from the official URLs (Blue Book, SOS), then nonpartisan references, then campaign sites, then news. Ballotpedia blocks the fetcher (Appendix B), so it cannot be read or cited.
 3. For measures, find the issue committees and major donors on each side (proposal Example 4).
 4. Read pages in full with `fetch_page` before citing them. Never cite a search snippet.
 5. Every claim needs an exact quote from a fetched page.
@@ -276,11 +276,20 @@ All tools use `strict: true` schemas. A failed tool returns a `tool_result` with
 - Errors: `SEARCH_ERROR`, `RATE_LIMITED`.
 
 **fetch_page**
-- Input: `{ url: string }`
-- Output: `{ source_id, url, final_url, title, outlet, domain, published_at, text, truncated }`. Text is extracted from HTML (main content) or PDF (the Blue Book). Max 40,000 characters returned. The full text is stored as the source snapshot.
+- Input: `{ url: string, start: integer (optional, default 0), find: string (optional) }`
+- Output: `{ source_id, url, final_url, title, outlet, domain, published_at, text, start, next_start, total_chars, find }`. Text is extracted from HTML (main content, via trafilatura) or PDF (via pypdf). Each call returns one window of at most 40,000 characters starting at `start`. `next_start` is null on the last window. The full text is stored as the source snapshot.
+- Long documents: the 2026 Blue Book is about 320,000 characters (9 windows). With `find`, the result also lists every match position (case-insensitive, up to 20) and a suggested `start` 500 characters before the first match at or after `start`, so the agent can jump to "Amendment 81" instead of reading every window. Repeat calls for the same URL use the page cache, not a new download.
 - Each successful fetch registers a `Source` and returns its `source_id`. Citations must use these IDs.
-- Safety rules (section 13): http and https only; no private, loopback or link-local addresses (checked after DNS resolution and on every redirect); max 5 redirects; 10 second timeout; 5 MB max download; content types HTML, PDF and plain text only.
-- Page cache: the same URL within 24 hours returns the stored snapshot.
+- Safety rules (section 13), implemented in `backend/app/research/fetch.py`:
+  1. http and https only, default ports (80, 443) only, no credentials in the URL, no `localhost`, `.local` or `.internal` names.
+  2. The host is resolved once and every returned address must be public (not private, loopback, link-local, carrier-grade NAT, multicast, reserved, or an IPv6 form that embeds one of these).
+  3. The request connects to that checked address, with the real name in the Host header and TLS SNI, so certificates are still verified and DNS cannot change between the check and the connection.
+  4. Proxy environment variables are ignored.
+  5. Redirects are followed by hand, at most 5, and every hop is checked again.
+  6. 10 second timeout per request, 5 MB max download (checked against Content-Length and while streaming).
+  7. Content types HTML, PDF and plain text only. PDFs are also recognized by their first bytes.
+  8. A short page that is a JavaScript wall or bot check fails with `FETCH_ERROR` instead of returning junk text that could be cited.
+- Page cache: the same URL within 24 hours returns the stored snapshot. Built with the store (section 10), not yet implemented.
 - Errors: `BLOCKED_URL`, `FETCH_ERROR`, `UNSUPPORTED_TYPE`, `TOO_LARGE`.
 
 **get_source_lean**
@@ -331,7 +340,7 @@ This step is the main defense against made-up citations, and it gives the evalua
 
 ### 8.7 Missing and conflicting information
 
-1. Down-ballot candidate with no campaign site: summarize from the voter guide and Ballotpedia only, and add a gap for positions.
+1. Down-ballot candidate with no campaign site: summarize from the voter guide and news only, and add a gap for positions.
 2. Candidate with no published position on an issue: no position entry. Never infer one from party.
 3. Two sources disagree on a number (for example fiscal impact): one claim per source and a conflict that links them.
 4. Measure with no organized opposition: `opponents = []` and a gap "No registered opposition committee found."
@@ -498,6 +507,7 @@ The evaluation runs on prebuilt results and recorded search and fetch fixtures, 
 5. ~~**Search provider**~~ **Decided 2026-11-12: Brave** (Appendix A). Tavily stays implemented behind the same interface. Still to check: Brave's monthly request limit against the prebuild and chat use.
 6. **Lean data terms**: confirm that AllSides and Media Bias Fact Check allow the ratings to be copied into the repo.
 7. **Single-agent comparison** for the evaluation (section 16, item 5).
+8. **Ballotpedia access**: it blocks the fetcher with a JavaScript check (Appendix B). Options: do without it (the Blue Book, SOS pages and news cover the v1 contests), or ask Ballotpedia about API or research access. Recommendation: do without it for v1.
 
 ## 20. Repository layout (planned)
 
@@ -556,3 +566,25 @@ Findings:
 4. Tavily only dates results in its `news` topic mode, which this trial did not use.
 
 Decision (2026-11-12): Brave is the provider for `search_web`. The agent's prompt already tells it to look for campaign and committee sites by name, which covers Tavily's one advantage. Brave's free plan allows 1 request per second, so `search_web` calls in one build must be paced, not sent in parallel. Check the plan's monthly limit against the prebuild (about 20 contests times up to 10 searches) plus chat use.
+
+## Appendix B. Live fetch check (2026-11-12)
+
+The safe fetcher was run against 11 real sources found in the search trial.
+
+| Source | Result | Size |
+|---|---|---|
+| Blue Book PDF (content.leg.colorado.gov) | OK, 1.6 s | 320,673 characters |
+| Fiscal impact statements PDF | OK | 108,289 characters |
+| Legislative Council Amendment 87 page (served as a PDF) | OK | 17,685 characters |
+| SOS committee contacts page | OK | 27,626 characters |
+| Colorado Sun, Colorado Newsline, Colorado Fiscal Institute articles | OK | 1,351 to 14,769 characters |
+| Baisley campaign site | OK | 3,037 characters |
+| Hickenlooper Senate office issues page | OK, but little text | 1,828 characters |
+| Ballotpedia, Amendment 81 | Blocked: "JavaScript is disabled" page | |
+| CPR voter guide | Blocked: HTTP 403 | |
+
+Changes made because of this check:
+1. `fetch_page` returns windows with `start` and `next_start` instead of cutting at 40,000 characters, and supports `find`. Without this, the agent would only ever see the Blue Book's first 40,000 characters, which hold the table of contents and the first measures.
+2. Bot check pages fail with `FETCH_ERROR`. Before this, Ballotpedia's check page came back as a successful 157-character page.
+
+Not changed: the fetcher identifies itself honestly (`KnowYourVoteCO-research/0.1`) and does not imitate a browser to get past sites that block it.
