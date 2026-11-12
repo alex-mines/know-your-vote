@@ -54,7 +54,7 @@ Comparison agent (Varsha) ----------------------->  reads ResearchResult from th
 
 Research agent tools:
   get_contest(contest_id)   -> shared/contests/co-2026.json
-  search_web(query)         -> search provider [OPEN: Tavily or Brave]
+  search_web(query)         -> Brave Search API (Tavily available as an alternative)
   fetch_page(url)           -> safe HTTP fetch + text extraction (HTML, PDF)
   get_source_lean(domain)   -> backend/data/source_lean.json
 Research store: SQLite (results, sources with text snapshots, build logs)
@@ -272,7 +272,7 @@ All tools use `strict: true` schemas. A failed tool returns a `tool_result` with
 **search_web**
 - Input: `{ query: string (max 200), recency: "any" | "year" | "month" }`
 - Output: up to 8 results `{ title, url, domain, snippet, published_at }`. Each result also carries `lean` from the lean table, so the agent can balance without an extra call.
-- Provider behind one replaceable interface: `SearchProvider.search(query, recency) -> [Result]`. **[OPEN]** provider (section 19, item 5).
+- Provider behind one replaceable interface: `SearchProvider.search(query, recency) -> [Result]`. **Decided:** Brave (Appendix A). `KYV_SEARCH_PROVIDER=tavily` switches to Tavily. Brave requests are paced to at least 1.05 seconds apart across the whole process (`KYV_BRAVE_MIN_INTERVAL`), because the free plan allows 1 request per second.
 - Errors: `SEARCH_ERROR`, `RATE_LIMITED`.
 
 **fetch_page**
@@ -495,7 +495,7 @@ The evaluation runs on prebuilt results and recorded search and fetch fixtures, 
 2. **Output contract** (Varsha): confirm the `ResearchResult` shape and `topic_ids` tagging.
 3. **Chat routing for "does this fit me?"**: this spec points users to the comparison panel. The alternative is routing the question to the comparison agent automatically.
 4. **Post-election framing**: fill `outcome` with the Nov 3 result, or leave it null and describe measures as they stood before the vote.
-5. **Search provider**: Tavily or Brave behind `SearchProvider`. Another option is Anthropic's server-side web search and web fetch tools, which need no extra key, but they would replace the proposal's `search_web` and `fetch_page` tools, skip this module's fetch safety and page cache, and make recorded test fixtures harder. Recommendation: a custom provider.
+5. ~~**Search provider**~~ **Decided 2026-11-12: Brave** (Appendix A). Tavily stays implemented behind the same interface. Still to check: Brave's monthly request limit against the prebuild and chat use.
 6. **Lean data terms**: confirm that AllSides and Media Bias Fact Check allow the ratings to be copied into the repo.
 7. **Single-agent comparison** for the evaluation (section 16, item 5).
 
@@ -527,8 +527,32 @@ New backend dependencies: an HTML text extractor (for example `trafilatura`) and
 
 | Dates | Work |
 |---|---|
-| Nov 12 - 13 | Agree on contest IDs with Alex and on `ResearchResult` with Varsha. Pick the search provider. |
+| Nov 12 - 13 | Agree on contest IDs with Alex and on `ResearchResult` with Varsha. Search provider: done (Brave). |
 | Nov 13 - 15 | `get_contest`, `fetch_page` with safety tests, `search_web`, lean table. |
 | Nov 15 - 18 | Build loop, final structured step, verification, store. First real builds for Amendment 81 and the Senate race. |
 | Nov 18 - 21 | Chat endpoint and SSE stream. Prebuild every v1 contest. |
 | Nov 21 - 23 | Question set, baseline runner, recorded fixtures for CI. Hand off to integration. |
+
+## Appendix A. Search provider trial (2026-11-12)
+
+Script: `cd backend && uv run python scripts/search_trial.py --out <dir>`. It sent the same 12 queries (8 measures, 1 Blue Book, 3 candidate races) to each provider with default settings and 8 results per query. Raw results contain third-party snippets and stay out of the repo.
+
+| Measure | Tavily | Brave |
+|---|---|---|
+| Errors | 0 / 12 | 0 / 12 |
+| Median latency | 1.74 s | 0.88 s |
+| Official results (`.gov`, `leg.colorado.gov`, SOS) | 10 / 96 | 20 / 96 |
+| Queries with an official source in the top 3 | 2 / 12 | 8 / 12 |
+| Ballotpedia and other references | 12 | 8 |
+| Known news outlets | 18 | 47 |
+| Unclassified results | 56 (including 6 Facebook, 2 YouTube, 2 LinkedIn, Yelp, MapQuest) | 21 |
+| Distinct domains | 49 | 27 |
+| Queries with publish dates | 0 / 12 | 12 / 12 |
+
+Findings:
+1. Brave puts the official Blue Book and Legislative Council pages first for most measure queries. That matches the source priority in section 8.4.
+2. Brave returns more Colorado news (Colorado Sun, CPR, Colorado Newsline, Colorado Politics) and dates every result, which helps the "recent news" field.
+3. Tavily returns more domains, finds Ballotpedia more often, and found Baisley's campaign site and an Amendment 81 committee site that Brave missed in its top 5. It also returns more social media and irrelevant pages.
+4. Tavily only dates results in its `news` topic mode, which this trial did not use.
+
+Decision (2026-11-12): Brave is the provider for `search_web`. The agent's prompt already tells it to look for campaign and committee sites by name, which covers Tavily's one advantage. Brave's free plan allows 1 request per second, so `search_web` calls in one build must be paced, not sent in parallel. Check the plan's monthly limit against the prebuild (about 20 contests times up to 10 searches) plus chat use.
