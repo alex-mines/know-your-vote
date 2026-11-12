@@ -289,7 +289,7 @@ All tools use `strict: true` schemas. A failed tool returns a `tool_result` with
   6. 10 second timeout per request, 5 MB max download (checked against Content-Length and while streaming).
   7. Content types HTML, PDF and plain text only. PDFs are also recognized by their first bytes.
   8. A short page that is a JavaScript wall or bot check fails with `FETCH_ERROR` instead of returning junk text that could be cited.
-- Page cache: the same URL within 24 hours returns the stored snapshot. Built with the store (section 10), not yet implemented.
+- Page cache: the same URL within 24 hours returns the stored snapshot (`CachingFetcher`, section 10).
 - Errors: `BLOCKED_URL`, `FETCH_ERROR`, `UNSUPPORTED_TYPE`, `TOO_LARGE`.
 
 **get_source_lean**
@@ -393,11 +393,20 @@ If the model fails after text has started, the client keeps the partial text, as
 
 SQLite file `backend/data/research.db` (path from `KYV_RESEARCH_DB`).
 
+Implemented in `backend/app/research/store.py`. The database file is gitignored.
+
 | Table | Content |
 |---|---|
-| `results` | contest_id, built_at, prompt_version, model, result JSON |
-| `sources` | source_id, build or chat ID, url, metadata, text snapshot, retrieved_at |
-| `builds` | build ID, contest_id, start and end time, tool calls, token usage, cost, status, dropped claims |
+| `pages` | Every fetched page: URL, final URL, metadata, full text, SHA-256 of the text, fetch time. Rows are never updated or deleted, so the snapshot a result's quotes were verified against stays exactly as it was. Also serves the 24-hour page cache. |
+| `runs` | One row per research build or chat answer: kind (`build` or `chat`), contest, status, start and end time, prompt version, model, tool calls, token usage, cost, dropped claims, error. Chat runs never store the user's question; the table has no column for it. |
+| `sources` | The `s1`, `s2`, ... IDs a run gives the model, each pointing to one page. Numbered per run, one ID per page. A chat run first copies its build's sources, so its new sources continue the numbering. |
+| `results` | Stored `ResearchResult` JSON per contest, with the build run that produced it. Never updated: a rebuild adds a new row and the old one stays readable. |
+
+Deviation from the first draft: the draft had one `sources` table holding text snapshots. A cache that refreshes pages cannot also be the permanent record of what was cited, so snapshots moved to `pages`. `builds` became `runs` so chat answers are logged the same way.
+
+Other store pieces:
+1. `SingleFlight`: concurrent requests for the same key share one task. One caller timing out does not cancel the work for the others. A failure reaches every waiting caller and the key is released, so the next request can retry.
+2. `CachingFetcher`: the `fetch_page` backend. It returns the cached page when one exists, otherwise fetches with `SafeFetcher`, saves the page and returns its `page_id`. Concurrent fetches of one URL share one download. Failed fetches are never cached.
 
 Freshness:
 1. A result is fresh when its `prompt_version` matches the current one and it is younger than `KYV_RESEARCH_TTL_DAYS` (default 14).
@@ -458,7 +467,7 @@ Errors before the stream starts: 404 `UNKNOWN_CONTEST`, 429 `RATE_LIMITED` (20 q
 
 Opus 5.5 rules that affect the code: thinking cannot be disabled (control cost with effort), forced `tool_choice` is not allowed (use `auto` and structured output for the final step), and requests opt into server-side fallbacks (`fallbacks: "default"`) so a safety refusal can be retried on another model. The system prompt and tool list are kept byte-stable so prompt caching works across turns and builds.
 
-Rough cost estimate at $4 per million input tokens and $20 per million output tokens, to be replaced with measured numbers from the `builds` table:
+Rough cost estimate at $4 per million input tokens and $20 per million output tokens, to be replaced with measured numbers from the `runs` table:
 
 | Item | Tokens (estimate) | Cost |
 |---|---|---|
