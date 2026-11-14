@@ -51,7 +51,7 @@ MAX_TURNS = 40
 MAX_NUDGES = 2
 MAX_INVALID_SUBMISSIONS = 2
 TURNS_AFTER_BUDGET = 2
-HARD_TIMEOUT_SECONDS = 360.0
+HARD_TIMEOUT_SECONDS = 600.0  # 4-minute research budget + a final submission that took 157 s live
 MAX_FAILED_CITATIONS_SHOWN = 40
 BUDGET_GAP = "Research stopped at the budget limit."
 
@@ -92,6 +92,8 @@ class AnthropicModel:
                 return await stream.get_final_message()
         except self._anthropic.AuthenticationError as exc:
             raise ResearchError(RESEARCH_UNAVAILABLE, "Anthropic API key missing or invalid") from exc
+        except self._anthropic.APIStatusError as exc:
+            raise ResearchError(MODEL_ERROR, f"HTTP {exc.status_code}: {_api_message(exc)}") from exc
         except self._anthropic.APIError as exc:
             raise ResearchError(MODEL_ERROR, type(exc).__name__) from exc
 
@@ -267,6 +269,9 @@ class ResearchAgent:
         filled = {"candidate": draft.candidate is not None, "measure": draft.measure is not None}
         if draft.contest_type != expected or not filled[expected] or filled["measure" if expected == "candidate" else "candidate"]:
             return self._invalid(state, contest_type_mismatch(expected))
+        duplicates = _duplicate_claim_ids(submission)
+        if duplicates:
+            return self._invalid(state, invalid_submission(f"claim IDs must be unique; repeated: {', '.join(duplicates)}."))
 
         sources = await asyncio.to_thread(run_sources, self.store, run_id)
         if not sources:
@@ -351,6 +356,13 @@ class ResearchAgent:
         }
 
 
+def _api_message(exc) -> str:
+    """The API's error message (no request content), shortened for the run log."""
+    body = getattr(exc, "body", None)
+    message = body.get("error", {}).get("message") if isinstance(body, dict) else None
+    return (message or str(exc))[:300]
+
+
 def _tool_result(tool_use_id: str, content: str, is_error: bool) -> dict:
     block = {"type": "tool_result", "tool_use_id": tool_use_id, "content": content}
     if is_error:
@@ -373,6 +385,26 @@ def _cited_ids(value) -> Iterable[str]:
     elif isinstance(value, list):
         for item in value:
             yield from _cited_ids(item)
+
+
+def _duplicate_claim_ids(draft: dict) -> list[str]:
+    seen, repeated = set(), []
+    for claim_id in _claim_ids(draft):
+        if claim_id in seen and claim_id not in repeated:
+            repeated.append(claim_id)
+        seen.add(claim_id)
+    return repeated
+
+
+def _claim_ids(value) -> Iterable[str]:
+    if isinstance(value, dict):
+        if isinstance(value.get("citations"), list) and isinstance(value.get("text"), str):
+            yield value.get("id", "")
+        for item in value.values():
+            yield from _claim_ids(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _claim_ids(item)
 
 
 def _source_number(source_id: str) -> tuple[int, str]:

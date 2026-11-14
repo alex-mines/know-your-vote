@@ -428,6 +428,15 @@ async def test_contest_type_must_match_the_record(store, overrides):
     assert feedback["is_error"] is True and "measure contest" in feedback["content"]
 
 
+async def test_duplicate_claim_ids_get_feedback(store):
+    dup = measure_draft(fiscal_impact=[claim("c1", "It raises $410 million in the first year.", ("s1", Q_REVENUE))])
+    steps = [*RESEARCH_TURNS, submit(dup, "t8"), submit(measure_draft())]
+    agent, model = make_agent(store, steps)
+    await agent.build(CONTEST)
+    feedback = last_results(model.requests[-1]["messages"])[0]
+    assert feedback["is_error"] is True and "repeated: c1." in feedback["content"]
+
+
 async def test_other_calls_in_the_submit_turn_are_not_run(store):
     bad = measure_draft(contest_type="candidate")
     steps = [*RESEARCH_TURNS,
@@ -647,6 +656,25 @@ async def test_anthropic_model_streams_and_returns_final_message():
     client = SimpleNamespace(beta=SimpleNamespace(messages=Messages()))
     assert await AnthropicModel(client).create(model="m", messages=[]) is final
     assert seen == {"model": "m", "messages": []}
+
+
+async def test_anthropic_model_keeps_the_api_error_message():
+    import anthropic
+    import httpx2
+
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx2.Response(400, request=request)
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": "The compiled grammar is too large"}}
+    error = anthropic.BadRequestError("Error code: 400", response=response, body=body)
+
+    class Messages:
+        def stream(self, **params):
+            raise error
+
+    client = SimpleNamespace(beta=SimpleNamespace(messages=Messages()))
+    with pytest.raises(ResearchError) as err:
+        await AnthropicModel(client).create(model="m", messages=[])
+    assert (err.value.code, err.value.detail) == (MODEL_ERROR, "HTTP 400: The compiled grammar is too large")
 
 
 def store_runs(store):

@@ -50,7 +50,8 @@ def test_tool_definitions_are_strict_sorted_and_closed():
     assert names == sorted(names) == ["fetch_page", "get_contest", "get_source_lean", "search_web", "submit_result"]
     assert RESEARCH_TOOLS == set(names) - {SUBMIT_RESULT}
     for definition in TOOL_DEFINITIONS:
-        assert definition["strict"] is True
+        # submit_result's grammar is too large for strict mode (live check 2026-11-14); the agent validates it.
+        assert definition["strict"] is (definition["name"] != SUBMIT_RESULT)
         schema = definition["input_schema"]
         assert schema["type"] == "object" and schema["additionalProperties"] is False
         assert set(schema["required"]) == set(schema["properties"])

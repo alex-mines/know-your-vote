@@ -1,6 +1,9 @@
 """Research agent tools: schemas, input checks, budgets and dispatch (RESEARCH_SPEC.md sections 8.3 and 8.5).
 
-Every tool is strict and returns a JSON string. A failing tool returns is_error with a short reason; nothing
+The research tools are strict and return a JSON string. submit_result is not strict: its schema (the whole
+ResearchDraft) compiles to a grammar the API rejects as too large, even split into separate measure and
+candidate tools (live check 2026-11-14). The schema is still sent to guide the model, and the agent validates
+the submission with Pydantic and sends errors back. A failing tool returns is_error with a short reason; nothing
 raises out of the loop. `submit_result` is defined here so the tool list is complete and byte-stable, but
 the agent handles it (agent.py), because submitting ends the build.
 """
@@ -69,8 +72,8 @@ class GetSourceLeanInput(_Input):
     url_or_domain: str
 
 
-def _tool(name: str, description: str, model: type[BaseModel]) -> dict:
-    return {"name": name, "description": description, "strict": True, "input_schema": strict_schema(model)}
+def _tool(name: str, description: str, model: type[BaseModel], strict: bool = True) -> dict:
+    return {"name": name, "description": description, "strict": strict, "input_schema": strict_schema(model)}
 
 
 # Sorted by name and built once, so the tools prefix is byte-identical on every request (prompt caching).
@@ -112,8 +115,10 @@ TOOL_DEFINITIONS: list[dict] = sorted(
             "one citation whose quote is copied exactly from the text of a fetched source (20 to 400 "
             "characters). Code checks every quote against the source text and removes claims that do not match. "
             "Fill `candidate` for a candidate contest or `measure` for a measure, and set the other to null. "
-            "List a kind for each source you cite in source_kinds.",
+            "List a kind for each source you cite in source_kinds. Follow the input schema exactly: every field "
+            "is required, with null or an empty list when there is nothing to report.",
             ResearchDraft,
+            strict=False,
         ),
     ],
     key=lambda tool: tool["name"],

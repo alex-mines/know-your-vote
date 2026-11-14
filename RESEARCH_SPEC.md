@@ -234,7 +234,7 @@ The loop is written by hand (no Tool Runner) so the backend controls budgets, lo
 
 ```
 messages = [user: "Research contest {contest_id}."]
-loop (at most 40 turns, 6 minute hard timeout):
+loop (at most 40 turns, 10 minute hard timeout):
     response = model(system, tools, messages)        # same tools, system, thinking and effort every turn
     if stop_reason == "refusal": fail with MODEL_REFUSED (category in the run's error)
     if stop_reason == "max_tokens": fail with MODEL_ERROR
@@ -242,7 +242,7 @@ loop (at most 40 turns, 6 minute hard timeout):
     if stop_reason == "pause_turn": continue
     if no tool call: nudge "call submit_result now" (at most 2 nudges, then RESEARCH_FAILED)
     if submit_result was called:
-        validate the draft (Pydantic) and the contest type -> on failure, is_error feedback (at most 2)
+        validate the draft (Pydantic), the contest type and unique claim IDs -> on failure, is_error feedback (at most 2)
         verify every citation (section 8.6)
         more than 30% of claims dropped, or none kept -> is_error feedback listing the failed quotes (once)
         otherwise: add sources, leans and balance, store the result, finish the run, return
@@ -251,7 +251,9 @@ loop (at most 40 turns, 6 minute hard timeout):
         append all tool results, in call order, in one user message
 ```
 
-**Deviation from the first draft:** the draft ended with a separate final call that used structured output (`output_config.format`) and no tools. The built loop ends with a strict `submit_result` tool instead, whose input schema is `ResearchDraft`. The reason is cost. Dropping the tools for the final call changes the prompt prefix, so the whole conversation (often 100K+ tokens) would be read uncached at $4 per million instead of $0.20, and it costs an extra model call. With `submit_result`, every turn reuses the cached prefix, and the verification retry happens in the same conversation as a tool error. Strict tool use gives the same schema guarantee. Because Opus 5.5 cannot force a tool call, a turn that ends without one gets a nudge.
+**Deviation from the first draft:** the draft ended with a separate final call that used structured output (`output_config.format`) and no tools. The built loop ends with a strict `submit_result` tool instead, whose input schema is `ResearchDraft`. The reason is cost. Dropping the tools for the final call changes the prompt prefix, so the whole conversation (often 100K+ tokens) would be read uncached at $4 per million instead of $0.20, and it costs an extra model call. With `submit_result`, every turn reuses the cached prefix, and the verification retry happens in the same conversation as a tool error. Because Opus 5.5 cannot force a tool call, a turn that ends without one gets a nudge.
+
+**`submit_result` is not strict** (live check 2026-11-14). The API rejects the `ResearchDraft` schema in strict mode with "The compiled grammar is too large". The same happens with `$defs` references instead of inlined definitions, and with separate measure-only or candidate-only submit tools. Structured output compiles the same grammar, so the first draft's final step would have failed as well. The schema is still sent and guides the model. The agent validates every submission with Pydantic and sends errors back (at most 2 invalid submissions). The four research tools stay strict.
 
 `ResearchDraft` is `ResearchResult` without the fields set by code (`verified`, `balance`, `sources`, `lean`, `lean_provenance`, `lean_url`, `built_at`, `model`, `prompt_version`), plus `source_kinds: [{source_id, kind}]` so the model can label sources the lean table does not know. The draft models have no length or count constraints (strict schemas do not support them). Quote length is enforced by verification. The backend validates the draft again with Pydantic, and the stored result with the `ResearchResult` model.
 
@@ -336,9 +338,10 @@ if not balanced: note = "We could not find sources from across the spectrum for 
 | Research tool calls per build (`submit_result` not counted) | 30 |
 | `search_web` calls per build | 10 |
 | Distinct URLs passed to `fetch_page` per build (more windows of a page already read are free) | 15 |
-| Wall clock per build | 4 minutes |
+| Wall clock for research tool calls | 4 minutes |
+| Hard timeout for the whole build | 10 minutes (the final submission alone took 157 seconds in the live build) |
 | Model | `claude-opus-5-5` (override with `KYV_RESEARCH_MODEL`) |
-| Effort | `high` for builds |
+| Effort | `high` for builds (kept after the Appendix D experiment) |
 
 The agent decides when it has enough. Budgets only stop a runaway loop, and any budget that is hit adds the gap "Research stopped at the budget limit." to the result.
 1. Search or page budget used up: that tool returns `BUDGET_EXCEEDED` with advice to continue with the other tools or submit. The agent can keep reading pages it already has.
@@ -451,7 +454,7 @@ Freshness:
 ### GET /research/{contest_id}
 Response 200: `ResearchResult`.
 Errors, all as `{"detail": {"code": "..."}}`: 404 `UNKNOWN_CONTEST`, 404 `NOT_BUILT` (with `cached_only=1`), 429 `RATE_LIMITED`, 502 `RESEARCH_FAILED`, 502 `MODEL_REFUSED`, 502 `RESEARCH_UNAVAILABLE` (no API key or search key).
-Rules: a build can take minutes. The request waits for it (timeout 5 minutes). New builds are limited to 5 per client per hour. Cache hits are not limited.
+Rules: a build can take minutes (3.5 minutes in the live build, up to 10 with the hard timeout). The request waits for it (timeout 5 minutes). **[OPEN]** that timeout is shorter than the hard timeout, so v1 should serve prebuilt results and treat a live build as a fallback. New builds are limited to 5 per client per hour. Cache hits are not limited.
 
 ### POST /chat
 Request and stream as in section 9.
@@ -500,7 +503,9 @@ Errors before the stream starts: 404 `UNKNOWN_CONTEST`, 429 `RATE_LIMITED` (20 q
 
 Opus 5.5 rules that affect the code: thinking cannot be disabled (control cost with effort), forced `tool_choice` is not allowed (the loop uses `auto`, a strict `submit_result` tool, and a nudge when a turn ends without it), and requests opt into server-side fallbacks (`fallbacks: "default"`) so a safety refusal can be retried on another model. The system prompt and tool list are kept byte-stable so prompt caching works across turns and builds.
 
-Rough cost estimate at $4 per million input tokens and $20 per million output tokens, to be replaced with measured numbers from the `runs` table:
+Measured (live build of Amendment 87, 2026-11-14): **$1.03**. It used 16 requests, 34 uncached input tokens, 629,088 cache-read tokens ($0.13), 80,982 cache-write tokens ($0.40) and 24,857 output tokens ($0.50). 20,805 of those output tokens were the final submission (62 claims). Output, not input, is now the main cost. Caching works as designed: every turn after the first read the previous prefix from cache.
+
+First estimate at $4 per million input tokens and $20 per million output tokens, kept for comparison:
 
 | Item | Tokens (estimate) | Cost |
 |---|---|---|
@@ -631,3 +636,49 @@ Changes made because of this check:
 2. Bot check pages fail with `FETCH_ERROR`. Before this, Ballotpedia's check page came back as a successful 157-character page.
 
 Not changed: the fetcher identifies itself honestly (`KnowYourVoteCO-research/0.1`) and does not imitate a browser to get past sites that block it.
+
+## Appendix C. First live build (2026-11-14)
+
+Contest: Amendment 87 (graduated income tax), from a temporary contest record (Alex's `co-2026.json` is not ready). Model `claude-opus-5-5`, effort `high`, Brave search.
+
+| Measure | Value |
+|---|---|
+| Result | Succeeded in 210 seconds, 16 model turns |
+| Tool calls | 24: 7 searches, 15 pages (page budget reached, gap recorded), 1 lean lookup, 1 contest lookup |
+| Claims | 62 submitted, 62 verified, 0 dropped |
+| Content | 15 summary, 6 yes-effect, 1 no-effect, 7 fiscal-impact claims, 6 arguments for and 6 against, 5 supporters, 11 opponents, 5 conflicts, 5 gaps, outcome "passed" (AP call, about 51.6% yes) |
+| Sources cited | 12: 2 official (Legislative Council, SOS), Colorado Sun (Lean Left), Colorado Newsline, Denver Gazette, Denver Post, Reason (Center), and The Colorado Conservative (advocacy, unrated) |
+| Balance | left 2, center 6, right 0, unrated 1, `balanced = true` under the section 8.4 rule (center plus one side) |
+| Cost | $1.03 (section 15) |
+
+Findings:
+1. Strict `submit_result` was rejected as too large a grammar. Fixed by making it non-strict (section 8.2). The rejected requests cost nothing.
+2. The final submission took 157 seconds. With the 4-minute research budget this could pass the old 6-minute hard timeout, so it is now 10 minutes.
+3. The model used mixed claim ID styles (`c1`, `a6`, `s_c1`). Duplicate IDs would break conflicts, so they are now rejected with feedback.
+4. Verification only proves a quote exists in the source, not that it supports the whole claim. Several claims cite a short quote for a longer statement (for example, all six tax brackets cited to "creates a graduated income tax starting in 2027."). The citation faithfulness evaluation (section 16) has to grade this. A prompt change asking for one quote per fact in the claim is a candidate fix.
+5. **[OPEN]** The balance rule marked the result balanced with no right-leaning rated source cited. The only right-leaning source read was unrated. Decide whether "center plus one side" should count as balanced (section 8.4).
+6. The Yes on 87 campaign site returned HTTP 403, and the agent recorded that as a gap and used the Blue Book and news instead, as designed.
+
+## Appendix D. Output shape and effort experiment (2026-11-14)
+
+Prompt `research-2026-11-14.2` adds section size targets (summary 3 to 6 claims, 3 to 5 arguments per side, committees plus at most 3 others per side) and asks that each quote itself state the claim's fact. Three 2026 measures were each built once at effort `high` and once at `medium`. The medium round reused pages cached by the high round, so both saw the same page text. Total cost $3.27.
+
+| Contest | Effort | Cost | Output tokens | Final turn output | Time | Searches / pages | Claims (kept) | Sources (domains) | Conflicts |
+|---|---|---|---|---|---|---|---|---|---|
+| Amendment 87 | high | $0.77 | 16,888 | 14,087 | 150 s | 5 / 12 | 39 (39) | 8 (7) | 0 |
+| Amendment 87 | medium | $0.42 | 9,779 | 8,146 | 86 s | 2 / 9 | 37 (37) | 5 (3) | 0 |
+| Amendment 84 | high | $0.68 | 18,584 | 15,365 | 162 s | 5 / 15 | 34 (34) | 11 (6) | 2 |
+| Amendment 84 | medium | $0.44 | 8,330 | 5,903 | 73 s | 4 / 15 | 27 (27) | 8 (6) | 0 |
+| Proposition 134 | high | $0.61 | 17,418 | 14,137 | 148 s | 5 / 15 | 42 (42) | 8 (6) | 0 |
+| Proposition 134 | medium | $0.34 | 8,501 | 6,353 | 72 s | 3 / 12 | 32 (31) | 7 (7) | 1 |
+
+Findings:
+1. The size targets alone cut the Amendment 87 build from $1.03 to $0.77 at `high` (62 claims to 39, final turn 20,805 to 14,087 output tokens). The models kept to the targets in every build.
+2. `medium` cost 42% less than `high` on average ($0.40 against $0.69), halved output tokens and build time, and verified as well (1 claim dropped in 6 builds).
+3. `medium` researched less: fewer searches and fewer distinct domains (Amendment 87 cited only 3 domains), and found fewer conflicts.
+4. Side by side (Proposition 134), both levels were neutral and matched the sides in number. `high` gave 5 arguments per side, `medium` 4.
+5. `medium` quoted Blue Book text with the PDF's line numbers inside (9 to 19 quotes per build, for example "match their biological sex or on a 31\ncoeducational team"). These verify, because the snapshot has the same numbers, but read badly. `high` avoided them in every build. Candidate fixes: strip Blue Book line numbers in PDF extraction (with a verification test), or tell the model to quote around them.
+6. No build cited a right-leaning rated source (right = 0 in all 6). The Colorado outlets that cover state measures are rated left or center by AllSides, and national right-leaning outlets rarely cover them. Every build still counted as balanced under the "center plus one side" rule. This supports revisiting section 8.4 (Appendix C, item 5).
+7. At these prices a full prebuild of about 20 contests costs about $14 at `high` or $8 at `medium`.
+
+**Decision (2026-11-14): builds stay at `high`.** The prebuild is a one-time cost that every user sees and the evaluation grades, so source breadth and quote quality matter more than the $6 difference. Chat stays at `medium` (section 15). Re-check with an effort sweep once the evaluation set exists.
