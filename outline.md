@@ -80,14 +80,14 @@ Web app with AI agents that helps Colorado voters understand their personal ball
 
 | Need | Candidate source | Notes |
 |---|---|---|
-| Ballot by address | Address -> districts via Census geocoder (implemented, see SPEC.md); contest list via an API (Google Civic Information API, Vote Smart API) or a hand-built statewide list; Ballotpedia and CO SOS "My Voter Portal" for reference/verification | **[OPEN]** contest-list source. It also feeds the research agent's `get_contest` tool, so both must use the same contest IDs |
+| Ballot by address | Address -> districts via Census geocoder (implemented, see SPEC.md); contest list via an API (Google Civic Information API, Vote Smart API) or a hand-built statewide list; Ballotpedia and CO SOS "My Voter Portal" for reference/verification | **Decided (2026-11-12).** Alex builds `shared/contests/co-2026.json` statically from Colorado SOS data, because the Google Civic API stops returning the ballot after the election. That file is the single source of truth for the Ballot View and the research agent's `get_contest`, with IDs `co-2026-<slug>` (RESEARCH_SPEC.md section 7) |
 | Statewide measures, official text | CO Legislative Council "Blue Book" (ballot info booklet), CO SOS | Authoritative and nonpartisan; basis for measure summaries |
 | Candidate lists/bios | Ballotpedia, CO SOS candidate filings | |
 | Candidate positions | Campaign websites, Vote Smart, news | |
 | Measure supporters/opponents | Issue committee filings (TRACER, CO SOS), news coverage, Ballotpedia | Needed for proposal Example 4 |
 | Campaign finance | TRACER (CO SOS), FEC | Optional enrichment |
 | News | News search API (Tavily/Brave/NewsAPI/Bing) | **[OPEN]** provider and budget |
-| Source lean | Static domain-to-lean table built from AllSides / Media Bias Fact Check ratings | **Decided.** Label provenance shown; unknown domains shown as "unrated". Ground News is a manual reference only (no public API) |
+| Source lean | Static domain-to-lean table built from AllSides Media Bias Ratings (CC BY-NC 4.0, attribution shown). Media Bias/Fact Check is not used: its terms restrict reproduction | **Decided.** Label provenance shown; unknown domains shown as "unrated". Ground News is a manual reference only (no public API) |
 
 ## 5. Data model (draft)
 

@@ -8,7 +8,7 @@ Status: the Welcome Survey and User Profile Page are built. See [SPEC.md](SPEC.m
 
 1. **Welcome survey.** The user enters their address (used once to resolve districts, then discarded) and rates a fixed set of statements for stance and importance. A helper agent explains statements without suggesting answers. The survey ends with an alignment summary the user confirms or edits.
 2. **Ballot overview.** The user's federal and statewide contests, one neutral item per contest, with a chatbot beside the list. The user saves items to their list.
-3. **Detail view.** A research agent's neutral, sourced summary (candidate positions, or measure details with supporters and opponents) plus a comparison agent's issue-by-issue alignment with the user's profile. The research agent never sees the profile. Sources must span the political spectrum (rated via a static AllSides/Media Bias Fact Check domain table). No endorsements.
+3. **Detail view.** A research agent's neutral, sourced summary (candidate positions, or measure details with supporters and opponents) plus a comparison agent's issue-by-issue alignment with the user's profile. The research agent never sees the profile. Sources must span the political spectrum (rated via a static domain table of AllSides Media Bias Ratings, CC BY-NC 4.0). No endorsements.
 4. **Chatbot.** Plain-English answers about a contest, with sources.
 5. **Dashboard.** Saved selections, alignment summary, and PDF export to use while filling out the mail ballot.
 

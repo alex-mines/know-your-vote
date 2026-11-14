@@ -15,7 +15,7 @@ In scope:
 2. Agent tools: `get_contest`, `search_web`, `fetch_page`, `get_source_lean`.
 3. Research cache: one stored result per contest, reused across users.
 4. Chatbot: plain-English answers about one contest, with sources.
-5. Source lean table: domain to lean and reliability, with provenance.
+5. Source lean table: domain to source kind and lean, with provenance. Leans are AllSides ratings only.
 6. Backend endpoints `/research/{contest_id}` and `/chat`.
 7. Prebuild script that researches every v1 contest ahead of the demo.
 8. Data needed by the evaluation (citation faithfulness, section 16).
@@ -56,7 +56,7 @@ Research agent tools:
   get_contest(contest_id)   -> shared/contests/co-2026.json
   search_web(query)         -> Brave Search API (Tavily available as an alternative)
   fetch_page(url)           -> safe HTTP fetch + text extraction (HTML, PDF)
-  get_source_lean(domain)   -> backend/data/source_lean.json
+  get_source_lean(url_or_domain) -> backend/data/source_lean.json
 Research store: SQLite (results, sources with text snapshots, build logs)
 ```
 
@@ -149,8 +149,8 @@ Source {
   domain: string
   kind: "official" | "nonpartisan_reference" | "campaign" | "news" | "advocacy" | "other"
   lean: Lean
-  reliability: string | null
-  lean_provenance: string           // "AllSides 2026", "MBFC 2026", or "none"
+  lean_provenance: string           // "AllSides, checked 2026-11-12" or "none"
+  lean_url: string | null           // the AllSides rating page, for attribution
   published_at: ISO date | null
   retrieved_at: ISO timestamp
 }
@@ -179,13 +179,13 @@ Contract:
 1. A result never changes after it is stored. A rebuild stores a new result with a new `built_at`. Use `(contest_id, built_at)` as a cache key for anything derived from it.
 2. Every claim has at least one citation. A citation with `verified = false` is never returned (section 8.6).
 3. `gaps` and `conflicts` are part of the answer. The Detail View should show them, not hide them.
-4. Lean labels come with provenance. `unrated` means no rating exists. It does not mean center.
+4. Lean labels come with provenance. `unrated` means no rating exists. It does not mean center. Any page that shows a lean label must also show the AllSides attribution: "AllSides Media Bias Ratings by AllSides.com are licensed under a Creative Commons Attribution-NonCommercial 4.0 International License", linked to the license and to the AllSides ratings page (the text is in `backend/data/source_lean.json`).
 
 ## 7. Contests and IDs (`get_contest`)
 
-The contest list for v1 lives in one shared file, read by both the Ballot View and the research agent: `shared/contests/co-2026.json`. **[OPEN]** Alex owns the ballot data source. This file is a proposal for the shared format. If Alex's source is an API, the file becomes a cached copy of it.
+The contest list for v1 lives in one shared file, read by both the Ballot View and the research agent: `shared/contests/co-2026.json`. **Decided with Alex (2026-11-12):** this file is the single source of truth, and it uses the ID scheme below. Alex owns the file and builds it statically from Colorado Secretary of State data sources, because the Google Civic Information API stops returning the ballot once the election has passed. The research agent only reads it. Until it lands, the research agent's tests use their own fixture, not a file under `shared/`, so they don't collide with Alex's work.
 
-ID scheme: `co-2026-` plus a lowercase slug.
+ID scheme: `co-2026-` plus a lowercase slug. Example IDs:
 
 | Contest | ID |
 |---|---|
@@ -196,7 +196,7 @@ ID scheme: `co-2026-` plus a lowercase slug.
 | Proposition 136 | `co-2026-proposition-136` |
 | Proposition NN | `co-2026-proposition-nn` |
 
-Record shape:
+Record shape (proposed by this spec. Alex agreed to the file and the IDs, and will raise any field changes during implementation):
 
 ```
 Contest {
@@ -247,7 +247,7 @@ loop:
 final = model(system, messages + "Write the result.", output schema = ResearchDraft, no tools)
 ```
 
-The final step uses structured output (`output_config.format` with the `ResearchDraft` JSON Schema) and has no tools, so the result always parses. `ResearchDraft` is `ResearchResult` without the fields set by code: `verified`, `balance`, `lean`, `lean_provenance`, `built_at`, `model`, `prompt_version`. The backend validates the draft again with Pydantic.
+The final step uses structured output (`output_config.format` with the `ResearchDraft` JSON Schema) and has no tools, so the result always parses. `ResearchDraft` is `ResearchResult` without the fields set by code: `verified`, `balance`, `lean`, `lean_provenance`, `lean_url`, `built_at`, `model`, `prompt_version`. The backend validates the draft again with Pydantic.
 
 System prompt (summary of rules, full text in `backend/app/research/prompts.py`):
 1. Call `get_contest` first. Research only that contest.
@@ -293,9 +293,15 @@ All tools use `strict: true` schemas. A failed tool returns a `tool_result` with
 - Errors: `BLOCKED_URL`, `FETCH_ERROR`, `UNSUPPORTED_TYPE`, `TOO_LARGE`.
 
 **get_source_lean**
-- Input: `{ domain: string }`
-- Output: `{ domain, lean, reliability, provenance }`. Matches the registered domain and its parents (`news.example.com` falls back to `example.com`). Unknown domains return `unrated`.
-- Data: `backend/data/source_lean.json`, built by hand from AllSides and Media Bias Fact Check ratings. Official `.gov` and `.state.co.us` sites are labeled `kind = official`, `lean = unrated`. **[OPEN]** check both sites' terms before copying their ratings.
+- Input: `{ url_or_domain: string }`
+- Output: `{ domain, outlet, kind, lean, provenance }`. `kind` is null when the domain is not in the table.
+- Lookup (`backend/app/research/lean.py`): the host is lowercased and tried, then each parent domain down to the top-level label, and the most specific entry wins (`finance.yahoo.com` is Center, `news.yahoo.com` falls back to `yahoo.com`, Lean Left). Matching is by whole labels, so `evilgov.com` and `gov.evil.com` do not match `gov`. An entry can rate sections by path segment where AllSides rates them separately: `nytimes.com/.../opinion/...` is New York Times (Opinion), Left, and the rest of `nytimes.com` is New York Times (News), Lean Left. The same applies to `wsj.com/opinion`, `cnn.com/opinions`, `nationalreview.com/news` and `newsmax.com/insiders`. Unknown domains return `unrated`.
+- Data: `backend/data/source_lean.json`, 119 entries, checked 2026-11-12. The loader rejects a lean without AllSides provenance and a rating URL, AllSides provenance without a lean, and AllSides ratings without the attribution text.
+  - **Leans are AllSides Media Bias Ratings only**, each copied by hand from the outlet's AllSides page, with the page URL. AllSides licenses them under CC BY-NC 4.0 for research and noncommercial use with attribution (checked on its trademark guidelines page, 2026-11-12). 75 domains are rated: Colorado outlets (Colorado Sun, Colorado Newsline, Colorado Politics, Denver Post, Denver Gazette, Gazette, Westword, Colorado Times Recorder, KOAA, Chalkbeat, Votebeat), national news, fact checkers, think tanks, and reference sites.
+  - **Media Bias/Fact Check is not used.** Its terms restrict reproduction or redistribution of its material without explicit permission.
+  - Entries without a lean still set `kind`: `.gov`, `.mil`, `.state.co.us` and `denvergov.org` are `official`. Colorado outlets that AllSides lists as Not Rated or does not list (CPR, Denverite, 9NEWS, Coloradoan, and others) are `news`. Colorado think tanks (Bell Policy Center, Colorado Fiscal Institute, Common Sense Institute, Independence Institute) are `advocacy`. The League of Women Voters and Wikipedia are `nonpartisan_reference`. State party sites are `campaign`. Social platforms are `other`.
+- Kind precedence: when a source's domain is in the table, the table's kind replaces the kind the model gave (`LeanTable.source_meta`). The model cannot move a rated outlet in or out of the balance count. For domains not in the table the model's kind is kept, but they are always `unrated` and never count toward balance.
+- Known limitation: many Colorado outlets and every Colorado think tank are unrated, so a measure covered mostly by local sources can come out "not balanced" even when the coverage is fair. The note says so instead of guessing a lean.
 
 ### 8.4 Source policy and balance
 
@@ -520,12 +526,12 @@ The evaluation runs on prebuilt results and recorded search and fetch fixtures, 
 
 ## 19. Open questions
 
-1. **Contest list and IDs** (Alex): adopt `shared/contests/co-2026.json` and the ID scheme in section 7, or map from Alex's data source.
+1. ~~**Contest list and IDs**~~ **Decided 2026-11-12 with Alex:** `shared/contests/co-2026.json` is the single source of truth, with the section 7 ID scheme. Alex builds it statically from Colorado SOS data. Still open: whether the record shape in section 7 changes, which Alex will raise during implementation.
 2. **Output contract** (Varsha): confirm the `ResearchResult` shape and `topic_ids` tagging.
 3. **Chat routing for "does this fit me?"**: this spec points users to the comparison panel. The alternative is routing the question to the comparison agent automatically.
 4. **Post-election framing**: fill `outcome` with the Nov 3 result, or leave it null and describe measures as they stood before the vote.
 5. ~~**Search provider**~~ **Decided 2026-11-12: Brave** (Appendix A). Tavily stays implemented behind the same interface. Still to check: Brave's monthly request limit against the prebuild and chat use.
-6. **Lean data terms**: confirm that AllSides and Media Bias Fact Check allow the ratings to be copied into the repo.
+6. ~~**Lean data terms**~~ **Decided 2026-11-12:** AllSides ratings are used under CC BY-NC 4.0 with attribution. Media Bias/Fact Check is not used, because its terms restrict reproduction without permission. `reliability` was removed from `Source`, since only MBFC provided it. To check with Varsha: the Detail View must show the AllSides attribution wherever a lean appears (section 6, item 4).
 7. **Single-agent comparison** for the evaluation (section 16, item 5).
 8. **Ballotpedia access**: it blocks the fetcher with a JavaScript check (Appendix B). Options: do without it (the Blue Book, SOS pages and news cover the v1 contests), or ask Ballotpedia about API or research access. Recommendation: do without it for v1.
 
@@ -542,11 +548,11 @@ backend/app/research/
   tools.py        tool schemas and dispatch
   search.py       SearchProvider interface and the chosen provider
   fetch.py        safe fetcher and text extraction
-  lean.py         lean lookup
+  lean.py         lean lookup (domain, parents, path sections)
   contests.py     get_contest
   store.py        SQLite store, single flight, freshness
   prebuild.py     prebuild script
-backend/data/source_lean.json       lean table with provenance
+backend/data/source_lean.json       lean table with provenance and the AllSides attribution
 backend/eval/                       question set, baseline runner, judge
 backend/tests/research/             tests and recorded fixtures
 ```
@@ -557,7 +563,7 @@ New backend dependencies: an HTML text extractor (for example `trafilatura`) and
 
 | Dates | Work |
 |---|---|
-| Nov 12 - 13 | Agree on contest IDs with Alex and on `ResearchResult` with Varsha. Search provider: done (Brave). |
+| Nov 12 - 13 | Agree on contest IDs with Alex (done) and on `ResearchResult` with Varsha. Search provider: done (Brave). |
 | Nov 13 - 15 | `get_contest`, `fetch_page` with safety tests, `search_web`, lean table. |
 | Nov 15 - 18 | Build loop, final structured step, verification, store. First real builds for Amendment 81 and the Senate race. |
 | Nov 18 - 21 | Chat endpoint and SSE stream. Prebuild every v1 contest. |
