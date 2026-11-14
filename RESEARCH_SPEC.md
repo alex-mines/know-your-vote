@@ -1,6 +1,6 @@
 # Research Agent and Chatbot: Specification
 
-Owner: Chris. Status: draft v0.2, research build implemented (search, fetch, store, verification, lean table, agent loop). Chat and endpoints not built yet. Last updated 2026-11-13.
+Owner: Chris. Status: draft v0.3, research build and `GET /research/{contest_id}` implemented. Chat and the prebuild script not built yet. Last updated 2026-11-14.
 
 This spec covers the research agent and the chatbot. It follows the submitted proposal and [outline.md](outline.md). The survey and the profile are in [SPEC.md](SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 19).
 
@@ -170,7 +170,7 @@ The text snapshot of each source is stored server-side (section 10) but is not s
 
 ```
 GET  /research/{contest_id}         -> ResearchResult (from cache or a new build)
-GET  /research/{contest_id}?cached_only=1  -> ResearchResult or 404 NOT_BUILT (never starts a build)
+GET  /research/{contest_id}?cached_only=1  -> newest stored ResearchResult (fresh or not) or 404 NOT_BUILT (never starts a build)
 POST /chat                          -> SSE stream (section 9)
 store.get_result(contest_id)        -> ResearchResult | None   (Python, for the comparison agent in the same backend)
 ```
@@ -452,9 +452,30 @@ Freshness:
 ## 11. Backend endpoints
 
 ### GET /research/{contest_id}
-Response 200: `ResearchResult`.
-Errors, all as `{"detail": {"code": "..."}}`: 404 `UNKNOWN_CONTEST`, 404 `NOT_BUILT` (with `cached_only=1`), 429 `RATE_LIMITED`, 502 `RESEARCH_FAILED`, 502 `MODEL_REFUSED`, 502 `RESEARCH_UNAVAILABLE` (no API key or search key).
-Rules: a build can take minutes (3.5 minutes in the live build, up to 10 with the hard timeout). The request waits for it (timeout 5 minutes). **[OPEN]** that timeout is shorter than the hard timeout, so v1 should serve prebuilt results and treat a live build as a fallback. New builds are limited to 5 per client per hour. Cache hits are not limited.
+Implemented in `backend/app/main.py` (route) and `backend/app/research/service.py` (`ResearchService`).
+
+Response 200: `ResearchResult` (the route's `response_model`, so it is in the OpenAPI schema for the frontend).
+Errors, all as `{"detail": {"code": "..."}}`:
+
+| Status | Code | When |
+|---|---|---|
+| 404 | `UNKNOWN_CONTEST` | The ID is not in `co-2026.json`. |
+| 404 | `NOT_BUILT` | `cached_only=1` and nothing is stored for the contest. |
+| 429 | `RATE_LIMITED` | A new build would pass this client's limit (5 per hour). |
+| 502 | `RESEARCH_UNAVAILABLE` | `ANTHROPIC_API_KEY` or the search provider's key is not set, or the contest file is missing or broken. Checked before a build starts. |
+| 502 | `MODEL_REFUSED` | The model (and its fallback) refused. |
+| 502 | `RESEARCH_FAILED` | Any other build failure. The run's `error` column has the details. |
+| 504 | `BUILD_PENDING` | The build is still running after 5 minutes. It keeps running; ask again later. |
+
+Rules, in order:
+1. A fresh stored result (current `PROMPT_VERSION`, younger than the TTL) is returned. Cache hits are never rate limited and need no API keys.
+2. `cached_only=1` returns the newest stored result even if it is stale (older prompt version or past the TTL), and never starts a build. The Ballot View can use it for a "researched" badge.
+3. A build already running for the contest is joined (single flight). Joining is not a new build, so it is not rate limited.
+4. Otherwise the keys are checked, then the client's build limit, then a build starts. The request waits up to 5 minutes. A build can take up to 10 (hard timeout), so v1 serves prebuilt results, and a live build is the fallback.
+5. A failed build stores nothing. The next request can retry.
+6. The research store and agent are created on the first request, so importing the app does not create the database.
+
+Running the backend with the keys from `backend/.env`: `cd backend && uv run --env-file .env uvicorn app.main:app --port 8000`.
 
 ### POST /chat
 Request and stream as in section 9.

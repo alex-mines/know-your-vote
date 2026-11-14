@@ -1,6 +1,6 @@
 import os
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -8,6 +8,8 @@ from app.ask import AnthropicHelper, AskRequest, LLMClient, build_messages, buil
 from app.content import get_statement
 from app.geocode import NO_MATCH, NOT_IN_CO, SERVICE_ERROR, CensusGeocoder, GeocodeError
 from app.ratelimit import RateLimiter
+from app.research.models import ResearchResult
+from app.research.service import ResearchService, ServiceError
 
 GEOCODE_STATUS = {NOT_IN_CO: 422, NO_MATCH: 404, SERVICE_ERROR: 502}
 
@@ -24,11 +26,25 @@ def client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def create_app(geocoder=None, helper: LLMClient | None = None, limiter: RateLimiter | None = None) -> FastAPI:
+def create_app(
+    geocoder=None,
+    helper: LLMClient | None = None,
+    limiter: RateLimiter | None = None,
+    research: ResearchService | None = None,
+    build_limiter: RateLimiter | None = None,
+) -> FastAPI:
     app = FastAPI(title="Know Your Vote CO")
     geocoder = geocoder or CensusGeocoder()
     helper = helper or AnthropicHelper()
     limiter = limiter or RateLimiter()
+    build_limiter = build_limiter or RateLimiter(limit=5, window_seconds=3600.0)  # new research builds per client
+    services: dict = {"research": research}
+
+    def research_service() -> ResearchService:
+        # Created on first use, so importing the app does not open the research database.
+        if services["research"] is None:
+            services["research"] = ResearchService.default()
+        return services["research"]
 
     @app.get("/health")
     async def health():
@@ -69,6 +85,16 @@ def create_app(geocoder=None, helper: LLMClient | None = None, limiter: RateLimi
                 return
 
         return StreamingResponse(body_stream(), media_type="text/plain; charset=utf-8")
+
+    @app.get("/research/{contest_id}", response_model=ResearchResult)
+    async def research(contest_id: str, request: Request, cached_only: bool = Query(False)):
+        """The stored research for a contest, building it first if needed (RESEARCH_SPEC.md section 11)."""
+        try:
+            return await research_service().get(
+                contest_id, cached_only=cached_only, allow_build=lambda: build_limiter.allow(client_key(request))
+            )
+        except ServiceError as error:
+            raise HTTPException(status_code=error.status, detail={"code": error.code})
 
     return app
 
