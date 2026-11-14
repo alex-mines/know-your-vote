@@ -1,6 +1,6 @@
 # Research Agent and Chatbot: Specification
 
-Owner: Chris. Status: draft v0.1, not implemented. Last updated 2026-11-12.
+Owner: Chris. Status: draft v0.2, research build implemented (search, fetch, store, verification, lean table, agent loop). Chat and endpoints not built yet. Last updated 2026-11-13.
 
 This spec covers the research agent and the chatbot. It follows the submitted proposal and [outline.md](outline.md). The survey and the profile are in [SPEC.md](SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 19).
 
@@ -230,24 +230,37 @@ Contest {
 
 ### 8.2 Agent loop
 
-The loop is written by hand (no Tool Runner) so the backend controls budgets, logging and the final validation.
+The loop is written by hand (no Tool Runner) so the backend controls budgets, logging and the final validation. Implemented in `backend/app/research/agent.py` (`ResearchAgent.build`), with the tools in `tools.py`, the prompt in `prompts.py` and the models in `models.py`.
 
 ```
 messages = [user: "Research contest {contest_id}."]
-loop:
-    response = model(system, tools, messages)
-    if stop_reason == "refusal": fail with MODEL_REFUSED
+loop (at most 40 turns, 6 minute hard timeout):
+    response = model(system, tools, messages)        # same tools, system, thinking and effort every turn
+    if stop_reason == "refusal": fail with MODEL_REFUSED (category in the run's error)
     if stop_reason == "max_tokens": fail with MODEL_ERROR
-    if stop_reason == "tool_use":
-        run every tool call in the response concurrently
-        enforce budgets (section 8.5); over budget -> tool_result is_error "budget exceeded, finish now"
-        append all tool results in one user message
-        continue
-    if stop_reason == "end_turn": break
-final = model(system, messages + "Write the result.", output schema = ResearchDraft, no tools)
+    append response.content unchanged (thinking blocks included)
+    if stop_reason == "pause_turn": continue
+    if no tool call: nudge "call submit_result now" (at most 2 nudges, then RESEARCH_FAILED)
+    if submit_result was called:
+        validate the draft (Pydantic) and the contest type -> on failure, is_error feedback (at most 2)
+        verify every citation (section 8.6)
+        more than 30% of claims dropped, or none kept -> is_error feedback listing the failed quotes (once)
+        otherwise: add sources, leans and balance, store the result, finish the run, return
+    else:
+        run every tool call in the response concurrently, budgets checked in call order (section 8.5)
+        append all tool results, in call order, in one user message
 ```
 
-The final step uses structured output (`output_config.format` with the `ResearchDraft` JSON Schema) and has no tools, so the result always parses. `ResearchDraft` is `ResearchResult` without the fields set by code: `verified`, `balance`, `lean`, `lean_provenance`, `lean_url`, `built_at`, `model`, `prompt_version`. The backend validates the draft again with Pydantic.
+**Deviation from the first draft:** the draft ended with a separate final call that used structured output (`output_config.format`) and no tools. The built loop ends with a strict `submit_result` tool instead, whose input schema is `ResearchDraft`. The reason is cost. Dropping the tools for the final call changes the prompt prefix, so the whole conversation (often 100K+ tokens) would be read uncached at $4 per million instead of $0.20, and it costs an extra model call. With `submit_result`, every turn reuses the cached prefix, and the verification retry happens in the same conversation as a tool error. Strict tool use gives the same schema guarantee. Because Opus 5.5 cannot force a tool call, a turn that ends without one gets a nudge.
+
+`ResearchDraft` is `ResearchResult` without the fields set by code (`verified`, `balance`, `sources`, `lean`, `lean_provenance`, `lean_url`, `built_at`, `model`, `prompt_version`), plus `source_kinds: [{source_id, kind}]` so the model can label sources the lean table does not know. The draft models have no length or count constraints (strict schemas do not support them). Quote length is enforced by verification. The backend validates the draft again with Pydantic, and the stored result with the `ResearchResult` model.
+
+Result assembly, all in code:
+1. `sources` lists only sources that are cited or listed in a candidate's `news`. News IDs that are not this run's sources are dropped, and duplicates are removed.
+2. Each source's kind comes from the lean table when the domain is in it, otherwise from `source_kinds`. Its lean, provenance and AllSides link always come from the table (section 8.3).
+3. `balance` is computed from those kinds and leans (section 8.4).
+4. `model` is the model that served the last turn, so a server-side fallback is visible.
+5. The run records tool calls, searches, pages, token usage including cache reads and writes, cost, and dropped claims.
 
 System prompt (summary of rules, full text in `backend/app/research/prompts.py`):
 1. Call `get_contest` first. Research only that contest.
@@ -278,7 +291,7 @@ All tools use `strict: true` schemas. A failed tool returns a `tool_result` with
 **fetch_page**
 - Input: `{ url: string, start: integer (optional, default 0), find: string (optional) }`
 - Output: `{ source_id, url, final_url, title, outlet, domain, published_at, text, start, next_start, total_chars, find }`. Text is extracted from HTML (main content, via trafilatura) or PDF (via pypdf). Each call returns one window of at most 40,000 characters starting at `start`. `next_start` is null on the last window. The full text is stored as the source snapshot.
-- Long documents: the 2026 Blue Book is about 320,000 characters (9 windows). With `find`, the result also lists every match position (case-insensitive, up to 20) and a suggested `start` 500 characters before the first match at or after `start`, so the agent can jump to "Amendment 81" instead of reading every window. Repeat calls for the same URL use the page cache, not a new download.
+- Long documents: the 2026 Blue Book is about 320,000 characters (9 windows). With `find`, the result also lists every match position (case-insensitive, up to 20), and the returned window starts 500 characters before the first match at or after `start`, so one call jumps to "Amendment 81" instead of reading every window. Without a match the window starts at `start`. Repeat calls for the same URL use the page cache, not a new download.
 - Each successful fetch registers a `Source` and returns its `source_id`. Citations must use these IDs.
 - Safety rules (section 13), implemented in `backend/app/research/fetch.py`:
   1. http and https only, default ports (80, 443) only, no credentials in the URL, no `localhost`, `.local` or `.internal` names.
@@ -320,14 +333,17 @@ if not balanced: note = "We could not find sources from across the spectrum for 
 
 | Limit | Value |
 |---|---|
-| Tool calls per build | 30 |
+| Research tool calls per build (`submit_result` not counted) | 30 |
 | `search_web` calls per build | 10 |
-| `fetch_page` calls per build | 15 |
+| Distinct URLs passed to `fetch_page` per build (more windows of a page already read are free) | 15 |
 | Wall clock per build | 4 minutes |
 | Model | `claude-opus-5-5` (override with `KYV_RESEARCH_MODEL`) |
 | Effort | `high` for builds |
 
-The agent decides when it has enough. Budgets only stop a runaway loop. When a budget is hit, the agent gets one more turn to finish and the result records a gap: "Research stopped at the budget limit."
+The agent decides when it has enough. Budgets only stop a runaway loop, and any budget that is hit adds the gap "Research stopped at the budget limit." to the result.
+1. Search or page budget used up: that tool returns `BUDGET_EXCEEDED` with advice to continue with the other tools or submit. The agent can keep reading pages it already has.
+2. Tool call or time budget used up: every research tool returns `BUDGET_EXCEEDED` with "call submit_result now". The agent then has 2 more turns to submit, otherwise `RESEARCH_FAILED`.
+3. Budgets are reserved before any tool runs, in the order the model made the calls, so parallel calls in one turn are counted deterministically. Two parallel fetches of the same new URL count once and share one download.
 
 ### 8.6 Verification (code, no LLM)
 
@@ -347,7 +363,7 @@ Then:
 3. Drop positions, supporters, opponents and outcomes whose claims were all dropped. An outcome becomes null.
 4. Prune conflicts that point at dropped claims. A conflict with fewer than two claims left is removed.
 5. Drop `topic_ids` that are not in the survey topic list (`survey_topic_ids()`).
-6. If more than 30% of claims were dropped (`report.needs_retry`), retry the final step once with `report.failed_citations`. If it still fails, keep what verified and add the gap "Some information could not be verified and was removed." (`finish_unverified`).
+6. If more than 30% of claims were dropped (`report.needs_retry`), send `submit_result` back once as a tool error listing `report.failed_citations` (at most 40), so the model can re-read the passages and resubmit. A submission where no claim verified gets the same retry, and fails the build if it happens again. If it still fails, keep what verified and add the gap "Some information could not be verified and was removed." (`finish_unverified`).
 
 Balance (section 8.4) is `compute_balance(result, source_meta)` in the same module. Each distinct source counts once.
 
@@ -454,7 +470,7 @@ Errors before the stream starts: 404 `UNKNOWN_CONTEST`, 429 `RATE_LIMITED` (20 q
 
 | Risk | Mitigation |
 |---|---|
-| Prompt injection from fetched pages | Page text goes only into `tool_result` blocks and is described as data in the system prompt. No tool can send data anywhere except a search query or a page fetch. Instruction-like text in a page is logged in the build log. |
+| Prompt injection from fetched pages | Page text goes only into `tool_result` blocks and is described as data in the system prompt. No tool can send data anywhere except a search query or a page fetch. Instruction-like text in a page is logged in the build log (not built yet). |
 | Server-side request forgery through `fetch_page` | Scheme allowlist, DNS check against private, loopback and link-local ranges on every hop, redirect cap, size and time limits (section 8.3). |
 | Made-up citations | Code verifies every quote against the stored snapshot (section 8.6). |
 | Cost abuse | Cache first, build rate limit, chat rate limit, per-build budgets. |
@@ -482,7 +498,7 @@ Errors before the stream starts: 404 `UNKNOWN_CONTEST`, 429 `RATE_LIMITED` (20 q
 | Chat answer | `claude-opus-5-5` | `medium` |
 | Evaluation judge | `claude-opus-5-5` | `high` |
 
-Opus 5.5 rules that affect the code: thinking cannot be disabled (control cost with effort), forced `tool_choice` is not allowed (use `auto` and structured output for the final step), and requests opt into server-side fallbacks (`fallbacks: "default"`) so a safety refusal can be retried on another model. The system prompt and tool list are kept byte-stable so prompt caching works across turns and builds.
+Opus 5.5 rules that affect the code: thinking cannot be disabled (control cost with effort), forced `tool_choice` is not allowed (the loop uses `auto`, a strict `submit_result` tool, and a nudge when a turn ends without it), and requests opt into server-side fallbacks (`fallbacks: "default"`) so a safety refusal can be retried on another model. The system prompt and tool list are kept byte-stable so prompt caching works across turns and builds.
 
 Rough cost estimate at $4 per million input tokens and $20 per million output tokens, to be replaced with measured numbers from the `runs` table:
 
@@ -540,12 +556,13 @@ The evaluation runs on prebuilt results and recorded search and fetch fixtures, 
 ```
 shared/contests/co-2026.json        contest list and IDs (shared with the Ballot View)
 backend/app/research/
-  models.py       ResearchResult, ResearchDraft, Source, Claim (Pydantic)
+  models.py       ResearchResult, ResearchDraft, Source, Claim (Pydantic), strict tool schema
+  contests.py     reads shared/contests/co-2026.json (KYV_CONTESTS_PATH), get_contest
   prompts.py      system prompts for build and chat, PROMPT_VERSION
-  agent.py        build loop, budgets, final structured step
+  agent.py        build loop, submit_result handling, verification retry, result assembly
   chat.py         chat agent and SSE stream
   verify.py       quote verification, claim dropping, balance
-  tools.py        tool schemas and dispatch
+  tools.py        tool schemas, input checks, budgets and dispatch
   search.py       SearchProvider interface and the chosen provider
   fetch.py        safe fetcher and text extraction
   lean.py         lean lookup (domain, parents, path sections)
