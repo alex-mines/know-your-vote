@@ -32,7 +32,7 @@ Profile (localStorage)  ---->    POST /compare
 | Profile | Request body (`SPEC.md` 5.1) | Statement answers, topics, tiers, axes, top issues, not-sure topics, `profile_hash` |
 | Research result | `ResearchStore.get_result(contest_id)` (`RESEARCH_SPEC.md` 5) | Claims, quotes, sources, topic tags, gaps, conflicts, balance |
 
-The two are matched by the 12 shared topic IDs (`taxes_spending`, `healthcare`, `guns`, and so on).
+The two are matched by the 12 shared topic IDs (`taxes_spending`, `healthcare`, `education`, and so on).
 
 Key points about the profile:
 
@@ -66,8 +66,8 @@ One result per contest. A measure has one subject. A candidate race has one subj
       ],
       "alignment_points": ["..."],
       "difference_points": ["..."],
-      "not_answered": ["guns"],
-      "not_in_research": ["abortion"],
+      "not_answered": ["energy_climate"],
+      "not_in_research": ["water_lands"],
       "uncategorized": [{"label": "Rural broadband", "claim_ids": ["c9"]}],
       "narrative": "Short summary. Ends by leaving the decision to the user."
     }
