@@ -80,42 +80,78 @@ One result per contest. A measure has one subject. A candidate race has one subj
 }
 ```
 
-| Field | Values |
-|---|---|
-| `status` | `ok`, `needs_research` (no stored research yet), `needs_profile` (no profile) |
-| `alignment` | `matches`, `differs`, `mixed`, `unclear` |
-
 There is no overall verdict label. The result describes the evidence and stops there.
 
-**Alignment** compares the user's answers on a topic with what the measure would do, or with the candidate's position:
+The example is shortened: `issues` shows one entry, and the five fields at the bottom are shown empty.
 
-- `matches`: they point the same way.
-- `differs`: they point opposite ways.
-- `mixed`: parts of the topic point both ways.
-- `unclear`: the research does not say enough to tell.
+### Field reference
 
-**Tally** is counted by code, never by the model:
+**Top level: about the request**
 
-- `total`: topics relevant to this subject (topics the research covers, plus the user's top issues).
-- `compared`: topics with enough information on both sides. Always `matches + differs + mixed`.
-- `unclear`, `not_answered`, `not_in_research`: topics that could not be compared, by reason.
+| Field | Meaning |
+|---|---|
+| `status` | `ok`: a comparison was produced. `needs_research`: no research is stored for the contest yet. `needs_profile`: the user has not done the survey. |
+| `contest_id` | Which contest this is, in the shared ID scheme. |
+| `contest_type` | `measure` or `candidate`. |
+| `subjects` | The things compared with the user. One entry for a measure, one per candidate for a race. |
+
+**Inside a subject**
+
+| Field | Meaning |
+|---|---|
+| `name` | The measure's name or the candidate's name. |
+| `kind` | `measure` or `candidate`. |
+| `tally` | Counts of how the topics came out. See below. |
+| `issues` | The topics that were looked at, one entry each, most important first. |
+| `alignment_points` | Short sentences on where the user's answers match. Shown under "Where you align". |
+| `difference_points` | Short sentences on where they differ. Shown under "Where you differ". |
+| `not_answered` | Topics the research covers, but the user chose Not sure. The user can fix this by answering in the survey. |
+| `not_in_research` | Topics the user ranks as top issues, but the sources have no position on. A limit of the sources. |
+| `uncategorized` | Research positions with no topic tag, so they could not be matched to any survey topic. Each has a `label` and its `claim_ids`. Shown with citations, never compared. |
+| `narrative` | A short plain-English summary. Always ends by leaving the decision to the user. |
+
+**Inside an issue**
+
+| Field | Meaning |
+|---|---|
+| `topic_id` | Which of the 12 survey topics this is about. |
+| `tier` | How important the user ranked the topic. 1 is most important. Used only for ordering. |
+| `alignment` | How the user's answers relate to what the measure would do, or to the candidate's position. `matches`: they point the same way. `differs`: they point opposite ways. `mixed`: parts of the topic point both ways. `unclear`: the research does not say enough to tell. |
+| `explanation` | 1 to 3 sentences saying why, starting from the user's own answer. |
+| `claim_ids` | The research claims that back the explanation. They point into `claims`. |
+
+**Inside the tally**
+
+| Field | Example | Meaning |
+|---|---|---|
+| `total` | 5 | Topics relevant to this subject: the topics the research covers plus the user's top issues. |
+| `compared` | 3 | Topics with enough information on both sides. Always `matches + differs + mixed`. |
+| `matches` | 2 | Topics where the answers match. |
+| `differs` | 1 | Topics where they differ. |
+| `mixed` | 0 | Topics that point both ways. |
+| `unclear` | 0 | Topics the research touches, but not clearly enough to judge. |
+| `not_answered` | 1 | Length of the `not_answered` list. |
+| `not_in_research` | 1 | Length of the `not_in_research` list. |
+| `uncategorized` | 1 | Length of the `uncategorized` list. Counted beside the tally, not inside `total`. |
 
 The counts always add up: `total = compared + unclear + not_answered + not_in_research`. In the example, 5 = 3 + 0 + 1 + 1. The code checks this before returning.
 
-The panel shows it as, for example: "3 of 5 topics could be compared: 2 match, 1 differs."
+The panel shows the tally as, for example: "3 of 5 topics could be compared: 2 match, 1 differs." When `uncategorized` is not zero, it adds a line such as: "1 position from the research could not be matched to a survey topic. It is listed below but not counted above." This way the user does not assume all the research was compared.
 
-`uncategorized` is counted apart and is not part of `total`. It is the number of research positions that have no topic tag, so they could not be matched to any survey topic. The panel says so in plain words, for example: "1 position from the research could not be matched to a survey topic. It is listed below but not counted above." This way the user does not assume all the research was compared.
+**Bottom: copied from the research result**
 
-**Two kinds of unknown**, kept apart because they mean different things:
+| Field | Meaning |
+|---|---|
+| `claims` | The full text of every claim cited above, with the exact quote from the source. |
+| `sources` | The pages those quotes come from: title, link, outlet and lean. |
+| `gaps` | Things the research agent looked for and could not find. |
+| `conflicts` | Places where two sources disagree. |
+| `balance` | How many sources came from the left, center and right, and whether that mix is balanced. |
 
-| Field | Meaning | What the user can do |
-|---|---|---|
-| `not_answered` | The research covers the topic, but the user chose Not sure | Answer it in the survey |
-| `not_in_research` | The user cares about the topic, but the sources have no position on it | Nothing. It is a limit of the sources |
+### Who writes what
 
-Separate from both, `uncategorized` holds research positions with no topic tag. They are shown with their citations, but never compared.
-
-The model writes only the issues, the two point lists and the narrative, and cites by claim ID. The code fills `tally`, `not_answered`, `not_in_research` and `uncategorized`, and copies `claims`, `sources`, `gaps`, `conflicts` and `balance` from the research result, so quotes and links are never written by the model.
+- **The model** writes only `issues`, `alignment_points`, `difference_points` and `narrative`, and cites by claim ID.
+- **The code** fills `tally`, `not_answered`, `not_in_research` and `uncategorized`, and copies the five bottom fields from the research result. Quotes and links are never written by the model.
 
 ## Rules
 
