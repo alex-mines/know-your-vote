@@ -7,6 +7,7 @@ from app.research.contests import (
     CONTESTS_UNAVAILABLE,
     UNKNOWN_CONTEST,
     ContestError,
+    candidate_id,
     get_contest,
     load_contests,
     parse_contests,
@@ -197,6 +198,44 @@ def test_parse_contests_rejects_bad_files(data):
     with pytest.raises(ContestError) as err:
         parse_contests(data)
     assert err.value.code == CONTESTS_UNAVAILABLE
+
+
+SENATE = {"id": "co-2026-us-senate", "type": "candidate", "title": "US Senate"}
+
+
+def test_candidate_ids_derived_from_names():
+    record = {**SENATE, "candidates": [{"name": "José O'Neil Jr.", "party": "Democratic"}, {"name": "Pat Doe"}]}
+    people = parse_contests([record])["co-2026-us-senate"]["candidates"]
+    assert [p["id"] for p in people] == ["co-2026-us-senate--jose-o-neil-jr", "co-2026-us-senate--pat-doe"]
+    assert people[0]["party"] == "Democratic" and people[1]["party"] is None
+    assert candidate_id("co-2026-governor", "  Ann  Smith ") == "co-2026-governor--ann-smith"
+
+
+def test_explicit_candidate_ids_and_extra_fields_kept():
+    record = {**SENATE, "candidates": [{"id": "co-2026-us-senate--pat", "name": "Pat Doe", "ballot_order": 2}]}
+    person = parse_contests([record])["co-2026-us-senate"]["candidates"][0]
+    assert (person["id"], person["ballot_order"]) == ("co-2026-us-senate--pat", 2)
+
+
+@pytest.mark.parametrize(
+    "candidates",
+    [
+        [{"name": "Pat Doe"}, {"name": "Pat  Doe"}],  # same slug
+        [{"id": "co-2026-governor--pat-doe", "name": "Pat Doe"}],  # another contest's prefix
+        [{"id": "pat-doe", "name": "Pat Doe"}],
+        [{"id": "co-2026-us-senate--Pat_Doe", "name": "Pat Doe"}],
+        [{"name": "???"}],  # empty slug
+    ],
+)
+def test_bad_candidate_ids_are_rejected(candidates):
+    with pytest.raises(ContestError) as err:
+        parse_contests([{**SENATE, "candidates": candidates}])
+    assert err.value.code == CONTESTS_UNAVAILABLE
+
+
+def test_measure_with_candidates_is_rejected():
+    with pytest.raises(ContestError):
+        parse_contests([{"id": "co-2026-amendment-81", "type": "measure", "title": "A", "candidates": [{"name": "X"}]}])
 
 
 def test_parse_contests_requires_type_and_title():

@@ -29,7 +29,13 @@ CONTEST = {
     "title": "Amendment 99: Test Sales Tax",
     "official_urls": ["https://leg.colorado.gov/bluebook"],
 }
-CANDIDATE_CONTEST = {"id": "co-2026-us-senate", "type": "candidate", "title": "US Senate", "official_urls": []}
+PAT = "co-2026-us-senate--pat-example"
+LEE = "co-2026-us-senate--lee-sample"
+CANDIDATE_CONTEST = {
+    "id": "co-2026-us-senate", "type": "candidate", "title": "US Senate", "official_urls": [],
+    "candidates": [{"id": PAT, "name": "Pat Example", "party": "Independent"},
+                   {"id": LEE, "name": "Lee Sample", "party": "Unaffiliated"}],
+}
 
 BLUE_BOOK = "https://leg.colorado.gov/bluebook"
 SUN = "https://coloradosun.com/2026/10/01/amendment-99/"
@@ -130,8 +136,14 @@ def last_results(messages) -> list[dict]:
     return messages[-1]["content"]
 
 
-def claim(cid, text_, *cites):
+def bio_claim(cid, text_, *cites):
+    """A candidate claim (bio or position): no topic_ids of its own."""
     return {"id": cid, "text": text_, "citations": [{"source_id": s, "quote": q} for s, q in cites]}
+
+
+def claim(cid, text_, *cites, topics=()):
+    """A measure claim."""
+    return {**bio_claim(cid, text_, *cites), "topic_ids": list(topics)}
 
 
 def measure_draft(**overrides):
@@ -521,27 +533,110 @@ async def test_only_cited_sources_are_listed(store):
     assert result["balance"]["balanced"] is False and result["balance"]["note"]
 
 
+def person(candidate_id, name="Pat Example", **overrides):
+    return {"candidate_id": candidate_id, "name": name, "party": "Independent", "incumbent": False, "website": None,
+            "bio": [], "positions": [], "news": [], **overrides}
+
+
+def candidate_draft(*people):
+    return {"contest_type": "candidate", "candidate": {"office": "US Senate", "candidates": list(people)},
+            "measure": None, "gaps": [], "conflicts": [], "outcome": None, "source_kinds": []}
+
+
 async def test_candidate_news_ids_filtered_and_listed(store):
-    draft = {
-        "contest_type": "candidate",
-        "candidate": {"office": "US Senate", "candidates": [{
-            "name": "Pat Example", "party": "Independent", "incumbent": False, "website": None,
-            "bio": [claim("c1", "Background.", ("s2", Q_FOR)), claim("c4", "More.", ("s3", Q_AGAINST))],
-            "positions": [{"issue_label": "Taxes", "topic_ids": ["taxes_spending", "nope"],
-                           "claims": [claim("c2", "Position.", ("s1", Q_RATE))]},
-                          {"issue_label": "Guns", "topic_ids": ["guns"],
-                           "claims": [claim("c3", "Dropped.", ("s1", "not a quote from the blue book text"))]}],
-            "news": ["s3", "s3", "s42"],
-        }]},
-        "measure": None, "gaps": [], "conflicts": [], "outcome": None, "source_kinds": [],
-    }
-    agent, _ = make_agent(store, [*RESEARCH_TURNS, submit(draft)])
+    pat = person(
+        PAT,
+        bio=[bio_claim("c1", "Background.", ("s2", Q_FOR)), bio_claim("c4", "More.", ("s3", Q_AGAINST))],
+        positions=[{"issue_label": "Taxes", "topic_ids": ["taxes_spending", "nope"],
+                    "claims": [bio_claim("c2", "Position.", ("s1", Q_RATE))]},
+                   {"issue_label": "Guns", "topic_ids": ["guns"],
+                    "claims": [bio_claim("c3", "Dropped.", ("s1", "not a quote from the blue book text"))]}],
+        news=["s3", "s3", "s42"],
+    )
+    agent, _ = make_agent(store, [*RESEARCH_TURNS, submit(candidate_draft(pat, person(LEE, "Lee Sample")))])
     result = (await agent.build(CANDIDATE_CONTEST)).result
-    person = result["candidate"]["candidates"][0]
-    assert person["news"] == ["s3"]
-    assert [p["issue_label"] for p in person["positions"]] == ["Taxes"]
-    assert person["positions"][0]["topic_ids"] == ["taxes_spending"]
+    first = result["candidate"]["candidates"][0]
+    assert first["news"] == ["s3"]
+    assert [p["issue_label"] for p in first["positions"]] == ["Taxes"]
+    assert first["positions"][0]["topic_ids"] == ["taxes_spending"]
     assert [s["id"] for s in result["sources"]] == ["s1", "s2", "s3"]
+
+
+async def test_candidates_follow_the_contest_record(store):
+    # submitted out of order with a misspelled name and another party: the record wins on all three
+    lee = person(LEE, "Lee Sampel", party="Green", bio=[bio_claim("c1", "Background.", ("s2", Q_FOR))])
+    pat = person(PAT, "Pat Example", party=None, bio=[bio_claim("c2", "More.", ("s3", Q_AGAINST))])
+    agent, _ = make_agent(store, [*RESEARCH_TURNS, submit(candidate_draft(lee, pat))])
+    result = (await agent.build(CANDIDATE_CONTEST)).result
+    people = result["candidate"]["candidates"]
+    assert [(p["candidate_id"], p["name"], p["party"]) for p in people] == [
+        (PAT, "Pat Example", "Independent"), (LEE, "Lee Sample", "Unaffiliated")]
+    assert people[1]["bio"][0]["id"] == "c1"
+
+
+async def test_record_without_party_keeps_the_model_party(store):
+    contest = {**CANDIDATE_CONTEST, "candidates": [{"id": PAT, "name": "Pat Example", "party": None}]}
+    draft = candidate_draft(person(PAT, party="Independent", bio=[bio_claim("c1", "Background.", ("s2", Q_FOR))]))
+    agent, _ = make_agent(store, [*RESEARCH_TURNS, submit(draft)])
+    result = (await agent.build(contest)).result
+    assert result["candidate"]["candidates"][0]["party"] == "Independent"
+
+
+@pytest.mark.parametrize(
+    "people, expected",
+    [
+        ([PAT], f"missing candidates: {LEE}"),
+        ([PAT, LEE, "co-2026-us-senate--someone-else"], "unknown candidate_id: co-2026-us-senate--someone-else"),
+        ([PAT, PAT, LEE], f"repeated candidate_id: {PAT}"),
+    ],
+)
+async def test_candidate_ids_must_match_the_record(store, people, expected):
+    bio = [bio_claim("c1", "Background.", ("s2", Q_FOR))]
+    bad = candidate_draft(*(person(cid, bio=[bio_claim(f"b{i}", "Background.", ("s2", Q_FOR))]) for i, cid in enumerate(people)))
+    good = candidate_draft(person(PAT, bio=bio), person(LEE, "Lee Sample"))
+    steps = [*RESEARCH_TURNS, submit(bad, "t8"), submit(good)]
+    agent, model = make_agent(store, steps)
+    await agent.build(CANDIDATE_CONTEST)
+    feedback = last_results(model.requests[-1]["messages"])[0]
+    assert feedback["is_error"] is True and expected in feedback["content"]
+    assert f"{LEE} (Lee Sample)" in feedback["content"]
+
+
+async def test_candidate_contest_without_candidates_fails(store):
+    agent, model = make_agent(store, [])
+    with pytest.raises(ResearchError, match="lists no candidates"):
+        await agent.build({**CANDIDATE_CONTEST, "candidates": []})
+    assert model.requests == []
+    assert store_runs(store)[0].status == "failed"
+
+
+async def test_measure_claim_topics_filtered_and_added_to_the_measure(store):
+    draft = measure_draft(
+        topic_ids=["taxes_spending"],
+        summary=[claim("c1", "It raises the sales tax rate to 3.4 percent.", ("s1", Q_RATE), topics=["taxes_spending", "nope"])],
+        arguments_for=[claim("c3", "Supporters say it funds schools.", ("s2", Q_FOR), topics=["education"])],
+        arguments_against=[claim("c4", "Opponents say it hurts low-income families.", ("s3", Q_AGAINST))],
+        supporters=[{"name": "Yes on 99", "kind": "issue_committee",
+                     "claims": [claim("c5", "The committee backs it.", ("s2", Q_FOR), topics=["business_labor"])]}],
+        opponents=[{"name": "Dropped", "kind": "organization",
+                    "claims": [claim("c6", "Unverified.", ("s3", "not in the page text at all, anywhere"), topics=["guns"])]}],
+    )
+    agent, _ = make_agent(store, [*RESEARCH_TURNS, submit(draft)])
+    measure = (await agent.build(CONTEST)).result["measure"]
+    assert measure["summary"][0]["topic_ids"] == ["taxes_spending"]
+    assert measure["arguments_against"][0]["topic_ids"] == []
+    assert measure["supporters"][0]["claims"][0]["topic_ids"] == ["business_labor"]
+    # claim topics join the measure's list, in order; a dropped claim's topics do not
+    assert measure["topic_ids"] == ["taxes_spending", "education", "business_labor"]
+
+
+async def test_measure_claim_without_topic_ids_is_invalid(store):
+    bad = measure_draft(summary=[bio_claim("c1", "It raises the sales tax rate to 3.4 percent.", ("s1", Q_RATE))])
+    steps = [*RESEARCH_TURNS, submit(bad, "t8"), submit(measure_draft())]
+    agent, model = make_agent(store, steps)
+    await agent.build(CONTEST)
+    feedback = last_results(model.requests[-1]["messages"])[0]
+    assert feedback["is_error"] is True and "topic_ids" in feedback["content"]
 
 
 async def test_model_kind_used_only_for_domains_not_in_the_table(store):

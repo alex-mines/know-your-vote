@@ -6,7 +6,7 @@ first user message. Bump PROMPT_VERSION whenever this file or the tool definitio
 built with another version are treated as stale.
 """
 
-PROMPT_VERSION = "research-2026-11-14.2"
+PROMPT_VERSION = "research-2026-11-14.4"
 
 BUILD_SYSTEM = """\
 You research one item on the Colorado 2026 general election ballot, a candidate race or a ballot measure, \
@@ -21,8 +21,8 @@ Secretary of State pages, and the measure text. Then nonpartisan references, the
 sites, then news coverage. The Blue Book is long: use fetch_page with `find` (for example "Amendment 81") \
 to jump to the right section instead of reading every window.
 3. For a measure, find the issue committees registered for and against it and who funds them.
-4. For a candidate race, cover each candidate on the ballot: background, and stated positions on the issues \
-they campaign on. Only record a position the candidate or their campaign has stated. Never infer a position \
+4. For a candidate race, cover each candidate in the contest record: background, and stated positions on the \
+issues they campaign on. Only record a position the candidate or their campaign has stated. Never infer a position \
 from party.
 5. Read a page with fetch_page before citing it. Search snippets cannot be cited.
 6. Contested points (arguments for and against, candidate positions, supporters and opponents) should cite \
@@ -36,13 +36,21 @@ What to submit (call submit_result once, when you are done):
 be copied exactly from the fetched text, 20 to 400 characters, and must itself state the fact in the claim, \
 not just mention the topic. If a claim needs several facts, split it or cite one quote per fact. Code checks \
 every quote against the stored source text and removes claims whose quotes do not match.
-2. Give claims short unique IDs (c1, c2, ...). Tag measures and positions with topic_ids from this list \
-when they fit, and leave the list empty when none fit: taxes_spending, business_labor, healthcare, \
-education, abortion, immigration, guns, gender_lgbtq, crime_drugs, energy_climate, water_lands, elections.
+2. Give claims short unique IDs (c1, c2, ...). Tag with topic_ids from this list when they fit, and leave \
+the list empty when none fit: taxes_spending, business_labor, healthcare, education, abortion, immigration, \
+guns, gender_lgbtq, crime_drugs, energy_climate, water_lands, elections. Tag the measure as a whole, each \
+candidate position, and each measure claim. A measure claim gets the topics that claim itself is about, \
+which can be fewer than the measure's: a claim about school funding in a tax measure is education and \
+taxes_spending, a claim about the vote count is none. Voters' topic preferences are matched claim by claim. \
+Tag supporters and opponents by the same rule on both sides: a claim about who a group or person is, how \
+much it raised or spent, or who funds it gets no topics; a claim stating what they say about the measure \
+gets the topics of that point.
 3. When you looked for something and could not find it, add a gap saying what you searched for, for example \
 "No registered opposition committee found." When sources disagree, keep a claim for each and add a conflict \
 that lists both claim IDs. Do not guess.
-4. For candidates, list 3 to 5 recent news sources about each candidate in `news` when you found them, from \
+4. For candidates, include every candidate in the contest record exactly once, with candidate_id copied \
+from the record. If you found nothing about one, include them with empty bio and positions and add a gap. \
+List 3 to 5 recent news sources about each candidate in `news` when you found them, from \
 more than one side of the spectrum when possible.
 5. Fill `outcome` only when a fetched source reports the certified or reported result of this contest.
 6. Use neutral wording. Describe each side the way its supporters would recognize, and give arguments for \
@@ -80,6 +88,14 @@ def retry_submission(failed: list[dict], dropped: int, total: int) -> str:
         "from the text of a source fetched in this build, under that source's ID. Read the passages again with "
         "fetch_page (use `find`), correct the quotes, or drop claims you cannot support. Then call submit_result "
         f"again with the whole result. This is the only retry.\n{lines}"
+    )
+
+
+def candidate_mismatch(problem: str, candidates: list[dict]) -> str:
+    listed = "; ".join(f"{p['id']} ({p['name']})" for p in candidates)
+    return (
+        f"The candidates do not match the contest record: {problem}. Include each of these exactly once, with "
+        f"candidate_id copied from the record: {listed}. Then call submit_result again."
     )
 
 

@@ -4,6 +4,8 @@ GET /research/{contest_id} goes through ResearchService.get:
 1. Unknown contest -> UNKNOWN_CONTEST.
 2. A fresh stored result (current prompt version, within the TTL) is returned. Cache hits are never limited.
 3. cached_only: the newest stored result, fresh or not, or NOT_BUILT. Never starts a build.
+   A result stored with an older SCHEMA_VERSION cannot be served in the current shape, so it counts as
+   not stored, in both steps.
 4. A build already running for the contest is joined (single flight). Joining is not a new build, so it is
    not rate limited.
 5. Otherwise a new build starts, if the client is under the build limit and the API keys are configured.
@@ -24,6 +26,7 @@ from app.research.agent import (
     ResearchError,
 )
 from app.research.contests import UNKNOWN_CONTEST, ContestError, get_contest
+from app.research.models import SCHEMA_VERSION
 from app.research.prompts import PROMPT_VERSION
 from app.research.search import default_provider
 from app.research.store import CachingFetcher, ResearchStore, SingleFlight
@@ -100,11 +103,11 @@ class ResearchService:
             raise ServiceError(UNKNOWN_CONTEST if exc.code == UNKNOWN_CONTEST else RESEARCH_UNAVAILABLE) from None
 
         fresh = await asyncio.to_thread(self.store.get_fresh_result, contest_id, PROMPT_VERSION)
-        if fresh is not None:
+        if _current(fresh):
             return fresh.result
         if cached_only:
             stored = await asyncio.to_thread(self.store.get_result, contest_id)
-            if stored is None:
+            if not _current(stored):
                 raise ServiceError(NOT_BUILT)
             return stored.result
 
@@ -125,3 +128,7 @@ class ResearchService:
     async def _build(self, contest: dict) -> dict:
         outcome = await self.agent_factory().build(contest)
         return outcome.result
+
+
+def _current(stored) -> bool:
+    return stored is not None and stored.result.get("schema_version") == SCHEMA_VERSION

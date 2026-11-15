@@ -13,7 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: candidate_id on candidates, topic_ids on measure claims
 
 SourceKind = Literal["official", "nonpartisan_reference", "campaign", "news", "advocacy", "other"]
 Lean = Literal["left", "lean_left", "center", "lean_right", "right", "unrated"]
@@ -37,6 +37,13 @@ class DraftClaim(_Strict):
     citations: list[DraftCitation]
 
 
+class DraftMeasureClaim(DraftClaim):
+    """A claim in a measure section. Tagged with survey topics so the comparison agent can match each claim
+    against the voter's preferences. Empty when no topic fits."""
+
+    topic_ids: list[str]
+
+
 class DraftPosition(_Strict):
     issue_label: str
     topic_ids: list[str]
@@ -44,6 +51,7 @@ class DraftPosition(_Strict):
 
 
 class DraftCandidate(_Strict):
+    candidate_id: str  # from the contest record (contests.py); code checks it and fills name and party
     name: str
     party: str | None
     incumbent: bool | None
@@ -61,21 +69,21 @@ class DraftCandidateContest(_Strict):
 class DraftParty(_Strict):
     name: str
     kind: Literal["issue_committee", "organization", "person", "other"]
-    claims: list[DraftClaim]
+    claims: list[DraftMeasureClaim]
 
 
 class DraftMeasure(_Strict):
     number: str
     title: str
-    summary: list[DraftClaim]
-    yes_effect: list[DraftClaim]
-    no_effect: list[DraftClaim]
-    fiscal_impact: list[DraftClaim]
+    summary: list[DraftMeasureClaim]
+    yes_effect: list[DraftMeasureClaim]
+    no_effect: list[DraftMeasureClaim]
+    fiscal_impact: list[DraftMeasureClaim]
     supporters: list[DraftParty]
     opponents: list[DraftParty]
-    arguments_for: list[DraftClaim]
-    arguments_against: list[DraftClaim]
-    topic_ids: list[str]
+    arguments_for: list[DraftMeasureClaim]
+    arguments_against: list[DraftMeasureClaim]
+    topic_ids: list[str]  # the whole measure; code adds every topic used on its claims
     full_text_url: str | None
 
 
@@ -121,6 +129,10 @@ class Claim(DraftClaim):
     citations: list[Citation]
 
 
+class MeasureClaim(DraftMeasureClaim):
+    citations: list[Citation]
+
+
 class Position(DraftPosition):
     claims: list[Claim]
 
@@ -135,18 +147,18 @@ class CandidateContest(DraftCandidateContest):
 
 
 class Party(DraftParty):
-    claims: list[Claim]
+    claims: list[MeasureClaim]
 
 
 class MeasureResult(DraftMeasure):
-    summary: list[Claim]
-    yes_effect: list[Claim]
-    no_effect: list[Claim]
-    fiscal_impact: list[Claim]
+    summary: list[MeasureClaim]
+    yes_effect: list[MeasureClaim]
+    no_effect: list[MeasureClaim]
+    fiscal_impact: list[MeasureClaim]
     supporters: list[Party]
     opponents: list[Party]
-    arguments_for: list[Claim]
-    arguments_against: list[Claim]
+    arguments_for: list[MeasureClaim]
+    arguments_against: list[MeasureClaim]
 
 
 class Outcome(DraftOutcome):
@@ -177,7 +189,7 @@ class Balance(_Strict):
 
 
 class ResearchResult(_Strict):
-    schema_version: Literal[1]
+    schema_version: Literal[2]
     contest_id: str
     contest_type: Literal["candidate", "measure"]
     built_at: str

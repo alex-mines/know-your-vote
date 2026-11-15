@@ -28,13 +28,14 @@ def lookup(contest_id):
 
 def result_for(contest_id, built_at="2026-11-14T12:00:00+00:00"):
     return {
-        "schema_version": 1, "contest_id": contest_id, "contest_type": "measure", "built_at": built_at,
+        "schema_version": 2, "contest_id": contest_id, "contest_type": "measure", "built_at": built_at,
         "prompt_version": PROMPT_VERSION, "model": "claude-opus-5-5", "candidate": None,
         "measure": {
             "number": "Amendment 87", "title": "Graduated Income Tax",
             "summary": [{"id": "c1", "text": "It creates a graduated income tax.",
                          "citations": [{"source_id": "s1", "quote": "creates a graduated income tax starting in 2027.",
-                                        "verified": True}]}],
+                                        "verified": True}],
+                         "topic_ids": ["taxes_spending"]}],
             "yes_effect": [], "no_effect": [], "fiscal_impact": [], "supporters": [], "opponents": [],
             "arguments_for": [], "arguments_against": [], "topic_ids": ["taxes_spending"], "full_text_url": None,
         },
@@ -142,6 +143,26 @@ def test_cached_only_never_builds(store):
     stale = client.get("/research/co-2026-amendment-87", params={"cached_only": "true"})
     assert stale.status_code == 200 and stale.json()["prompt_version"] == "research-old"
     assert log == []
+
+
+def old_schema(contest_id):
+    result = result_for(contest_id)
+    result["schema_version"] = 1
+    del result["measure"]["summary"][0]["topic_ids"]
+    return result
+
+
+def test_old_schema_result_is_not_served(store):
+    service, log = make_service(store)
+    client = make_client(service)
+    run_id = store.start_run("build", "co-2026-amendment-87", PROMPT_VERSION, "claude-opus-5-5")
+    store.save_result("co-2026-amendment-87", run_id, PROMPT_VERSION, "claude-opus-5-5", old_schema("co-2026-amendment-87"))
+    store.finish_run(run_id, "succeeded")
+    cached = client.get("/research/co-2026-amendment-87", params={"cached_only": "1"})
+    assert cached.status_code == 404 and cached.json() == {"detail": {"code": "NOT_BUILT"}}
+    rebuilt = client.get("/research/co-2026-amendment-87")
+    assert rebuilt.status_code == 200 and rebuilt.json()["schema_version"] == 2
+    assert log == ["co-2026-amendment-87"]
 
 
 def test_new_builds_are_rate_limited_per_client(store):

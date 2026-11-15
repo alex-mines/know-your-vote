@@ -168,7 +168,10 @@ _REMOVE = object()
 
 def _walk(value, sources, topics, report):
     if is_claim(value):
-        return _verify_claim(value, sources, report)
+        claim = _verify_claim(value, sources, report)
+        if claim is not _REMOVE and isinstance(claim.get("topic_ids"), list):  # measure claims carry topics
+            claim["topic_ids"] = _allowed_topics(claim["topic_ids"], topics, report)
+        return claim
     if isinstance(value, list):
         kept = [_walk(item, sources, topics, report) for item in value]
         return [item for item in kept if item is not _REMOVE]
@@ -180,15 +183,18 @@ def _walk(value, sources, topics, report):
             if walked is _REMOVE:
                 walked = None
             if key == "topic_ids" and isinstance(walked, list):
-                bad = [t for t in walked if t not in topics]
-                report.removed_topic_ids.extend(bad)
-                walked = [t for t in walked if t in topics]
+                walked = _allowed_topics(walked, topics, report)
             out[key] = walked
         if had_claims and not out["claims"]:
             report.removed_containers += 1
             return _REMOVE
         return out
     return value
+
+
+def _allowed_topics(topic_ids: list, topics: set[str], report: VerificationReport) -> list:
+    report.removed_topic_ids.extend(t for t in topic_ids if t not in topics)
+    return list(dict.fromkeys(t for t in topic_ids if t in topics))
 
 
 def _verify_claim(claim: dict, sources: Mapping[str, SourceText], report: VerificationReport):

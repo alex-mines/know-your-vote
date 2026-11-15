@@ -93,7 +93,7 @@ Web app with AI agents that helps Colorado voters understand their personal ball
 
 The user profile schema is defined in [SPEC.md](SPEC.md) section 5 and is the single source of truth.
 
-Research agent output (draft, to be agreed with Alex and Varsha):
+Research agent output (early draft; the agreed shape is `ResearchResult` in [RESEARCH_SPEC.md](RESEARCH_SPEC.md) section 5, schema version 2, agreed with Varsha 2026-11-14: it adds a stable `candidate_id` per candidate and `topic_ids` on each measure claim):
 
 ```json
 Contest { id, level, type: "candidate"|"measure", title, description, candidates[], sources[] }

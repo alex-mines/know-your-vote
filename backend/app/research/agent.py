@@ -27,6 +27,7 @@ from app.research.prompts import (
     NUDGE_SUBMIT,
     PROMPT_VERSION,
     build_request,
+    candidate_mismatch,
     contest_type_mismatch,
     invalid_submission,
     retry_submission,
@@ -220,6 +221,8 @@ class ResearchAgent:
         return BuildOutcome(run_id, result, report)
 
     async def _loop(self, contest, run_id, tools, usage, state) -> tuple[dict, VerificationReport]:
+        if contest["type"] == "candidate" and not contest.get("candidates"):
+            raise ResearchError(RESEARCH_FAILED, "the contest record lists no candidates")
         messages: list = [{"role": "user", "content": build_request(contest["id"])}]
         for _ in range(self.max_turns):
             response = await self.model_client.create(**self.request_params(messages))
@@ -269,6 +272,10 @@ class ResearchAgent:
         filled = {"candidate": draft.candidate is not None, "measure": draft.measure is not None}
         if draft.contest_type != expected or not filled[expected] or filled["measure" if expected == "candidate" else "candidate"]:
             return self._invalid(state, contest_type_mismatch(expected))
+        if expected == "candidate":
+            problem = _candidate_problem(contest, [p.candidate_id for p in draft.candidate.candidates])
+            if problem:
+                return self._invalid(state, candidate_mismatch(problem, contest["candidates"]))
         duplicates = _duplicate_claim_ids(submission)
         if duplicates:
             return self._invalid(state, invalid_submission(f"claim IDs must be unique; repeated: {', '.join(duplicates)}."))
@@ -300,8 +307,18 @@ class ResearchAgent:
         stored = {s.source_id: s for s in await asyncio.to_thread(self.store.sources_for_run, run_id)}
         candidate = verified.get("candidate")
         if candidate:
+            # The contest record is the official ballot: its order, names and parties win over the model's.
+            order = {p["id"]: i for i, p in enumerate(contest["candidates"])}
+            record = {p["id"]: p for p in contest["candidates"]}
+            candidate["candidates"].sort(key=lambda p: order[p["candidate_id"]])
             for person in candidate["candidates"]:
+                official = record[person["candidate_id"]]
+                person["name"] = official["name"]
+                person["party"] = official.get("party") or person["party"]
                 person["news"] = list(dict.fromkeys(sid for sid in person["news"] if sid in stored))
+        measure = verified.get("measure")
+        if measure:
+            measure["topic_ids"] = list(dict.fromkeys([*measure["topic_ids"], *_claim_topics(measure)]))
         used = set(_cited_ids(verified)) | {sid for p in (candidate or {}).get("candidates", []) for sid in p["news"]}
 
         sources, meta = [], {}
@@ -327,7 +344,7 @@ class ResearchAgent:
             "prompt_version": PROMPT_VERSION,
             "model": state.served_by,
             "candidate": candidate,
-            "measure": verified.get("measure"),
+            "measure": measure,
             "gaps": gaps,
             "conflicts": verified.get("conflicts") or [],
             "balance": compute_balance(verified, meta),
@@ -385,6 +402,34 @@ def _cited_ids(value) -> Iterable[str]:
     elif isinstance(value, list):
         for item in value:
             yield from _cited_ids(item)
+
+
+def _candidate_problem(contest: dict, submitted: list[str]) -> str:
+    """Every candidate in the record exactly once, by the record's candidate_id. "" when that holds."""
+    known = [p["id"] for p in contest["candidates"]]
+    unknown = [cid for cid in submitted if cid not in known]
+    repeated = sorted({cid for cid in submitted if submitted.count(cid) > 1})
+    missing = [cid for cid in known if cid not in submitted]
+    problems = []
+    if unknown:
+        problems.append(f"unknown candidate_id: {', '.join(unknown)}")
+    if repeated:
+        problems.append(f"repeated candidate_id: {', '.join(repeated)}")
+    if missing:
+        problems.append(f"missing candidates: {', '.join(missing)}")
+    return "; ".join(problems)
+
+
+def _claim_topics(measure: dict) -> list[str]:
+    topics = []
+    for key in ("summary", "yes_effect", "no_effect", "fiscal_impact", "arguments_for", "arguments_against"):
+        for claim in measure[key]:
+            topics.extend(claim["topic_ids"])
+    for key in ("supporters", "opponents"):
+        for party in measure[key]:
+            for claim in party["claims"]:
+                topics.extend(claim["topic_ids"])
+    return topics
 
 
 def _duplicate_claim_ids(draft: dict) -> list[str]:
