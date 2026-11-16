@@ -39,8 +39,9 @@ Web app with AI agents that helps Colorado voters understand their personal ball
 - Full behavior and the profile schema: [SPEC.md](SPEC.md).
 
 ### 3.2 Ballot overview (Alex)
+Details: [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md).
 - Districts from the profile resolve to the contest list.
-- One item per contest or measure: office or measure number and title, level, short description. Candidate names shown for offices.
+- One item per contest or measure: office or measure number and title, level, official ballot title for measures (no hand-written text). Candidate names shown for offices.
 - The user can save items to their list and add or remove them at any time. Each item links to its detail view.
 - A chatbot sits beside the list (section 3.4).
 - The overview list itself stays neutral. Personalized results come from the comparison agent (section 3.3).
@@ -72,7 +73,7 @@ Web app with AI agents that helps Colorado voters understand their personal ball
 - Saved selections, alignment summary, redo survey, chatbot for follow-up questions, export final selections as a PDF.
 
 ### 3.7 Scope
-- **v1**: federal and statewide contests (US Senate, US House, governor and other statewide offices, statewide ballot measures).
+- **v1**: federal and statewide contests (US Senate, US House, governor and other statewide offices, CU Regent and State Board of Education seats, statewide ballot measures).
 - **Reach goal**: state legislature, judicial retention, then county/local races and measures. Until then, the ballot page links to the county clerk's sample ballot for local items.
 - **Timeline**: the Nov 3, 2026 midterm took place before the Dec 3/8 presentations, so the final deliverable is a demo on the real 2026 ballot (post-election archive).
 
@@ -80,7 +81,7 @@ Web app with AI agents that helps Colorado voters understand their personal ball
 
 | Need | Candidate source | Notes |
 |---|---|---|
-| Ballot by address | Address -> districts via Census geocoder (implemented, see SPEC.md); contest list via an API (Google Civic Information API, Vote Smart API) or a hand-built statewide list; Ballotpedia and CO SOS "My Voter Portal" for reference/verification | **Decided (2026-11-12).** Alex builds `shared/contests/co-2026.json` statically from Colorado SOS data, because the Google Civic API stops returning the ballot after the election. That file is the single source of truth for the Ballot View and the research agent's `get_contest`, with IDs `co-2026-<slug>` (RESEARCH_SPEC.md section 7) |
+| Ballot by address | Address -> districts via Census geocoder (implemented, see SPEC.md); contest list via an API (Google Civic Information API, Vote Smart API) or a hand-built statewide list; Ballotpedia and CO SOS "My Voter Portal" for reference/verification | **Decided (2026-11-12).** Alex builds `shared/contests/co-2026.json` by hand from the SOS certified lists and the Blue Book (BALLOTVIEW_SPEC.md section 7), because Google Civic expires an election after election day and Vote Smart's public API host no longer resolves. That file is the single source of truth for the Ballot View and the research agent's `get_contest`, with IDs `co-2026-<slug>` (RESEARCH_SPEC.md section 7) |
 | Statewide measures, official text | CO Legislative Council "Blue Book" (ballot info booklet), CO SOS | Authoritative and nonpartisan; basis for measure summaries |
 | Candidate lists/bios | Ballotpedia, CO SOS candidate filings | |
 | Candidate positions | Campaign websites, Vote Smart, news | |
@@ -93,14 +94,7 @@ Web app with AI agents that helps Colorado voters understand their personal ball
 
 The user profile schema is defined in [SPEC.md](SPEC.md) section 5 and is the single source of truth.
 
-Research agent output (early draft; the agreed shape is `ResearchResult` in [RESEARCH_SPEC.md](RESEARCH_SPEC.md) section 5, schema version 2, agreed with Varsha 2026-11-14: it adds a stable `candidate_id` per candidate and `topic_ids` on each measure claim):
-
-```json
-Contest { id, level, type: "candidate"|"measure", title, description, candidates[], sources[] }
-Candidate { name, party, bio, positions[{issue, summary, source}], website, news[] }
-Measure { id, title, summary, yes_effect, no_effect, fiscal_impact, supporters[], opponents[], arguments_for[], arguments_against[], resources[] }
-Source { url, title, outlet, lean, lean_provenance, retrieved_at, quote }
-```
+The contest record is defined in [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md) section 5.1. The research agent output is `ResearchResult` in [RESEARCH_SPEC.md](RESEARCH_SPEC.md) section 5, schema version 2, agreed with Varsha 2026-11-14: it adds a stable `candidate_id` per candidate and `topic_ids` on each measure claim.
 
 ## 6. Architecture (draft)
 
@@ -149,7 +143,7 @@ Voter registration/ballot return, polling place lookup, non-Colorado states, use
 
 ## Open questions
 
-1. **Contest-list source**: confirm the API or hand-built list for the 2026 statewide ballot, and a contest ID scheme shared by the Ballot View and the research agent's `get_contest`.
+1. ~~**Contest-list source**~~ **Decided 2026-11-12**: hand-built list and ID scheme in BALLOTVIEW_SPEC.md section 7, shared with the research agent's `get_contest`.
 2. **News search provider** and budget.
 3. **Chatbot routing for "does this fit me?" questions**: the research agent never sees the profile, so these go to the comparison agent. Decide whether the chatbot routes them there automatically or points the user to the comparison panel.
 4. **Post-election framing**: decide whether research summaries report the Nov 3 outcome or describe the measures as they stood before the vote.
@@ -169,4 +163,7 @@ Voter registration/ballot return, polling place lookup, non-Colorado states, use
 | Stack | FastAPI + React/Next.js |
 | Claim | Citation faithfulness vs. no-retrieval baseline |
 | Scope | Federal + statewide; local as reach goal |
+| Contest list | Hand-built from the SOS certified lists and the Blue Book (BALLOTVIEW_SPEC.md) |
+| Candidate order | Official ballot order |
+| Post-election framing in the ballot list | Banner, no results |
 | Ownership | Aaron survey/profile, Chris research/chatbot, Alex ballot view, Varsha comparison/detail view |

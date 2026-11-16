@@ -1,0 +1,407 @@
+# Ballot View: Specification
+
+Owner: Alex. Status: draft v0.1, not implemented. Last updated 2026-11-12.
+
+This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2. The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot it links to are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
+
+## 1. Purpose
+
+This module turns the user's districts into their ballot and shows it as a neutral list. The user saves items to their list and opens any item's detail view. This module does not research contests, compare them with the profile, or recommend how to vote.
+
+## 2. Scope
+
+In scope:
+1. Contest list `shared/contests/co-2026.json` (single source for the Ballot View and the research agent's `get_contest`).
+2. County clerk table `shared/contests/co-county-clerks.json`.
+3. Resolver: districts to contests (shared frontend module).
+4. Ballot View page (route `/ballot`).
+5. Saved list store (shared frontend module).
+6. Chatbot binding on the overview: which contest the chatbot panel asks about.
+7. "Researched" badge from the research cache.
+
+Out of scope:
+1. Dashboard and PDF export (outline section 3.6). **[OPEN]** owner (section 16, item 3).
+2. Detail view and comparison (Varsha). This module only links to `/ballot/{contest_id}`.
+3. Research agent, chat agent and the chat stream (Chris).
+4. Survey, profile and geocoding (Aaron). This module only reads `location`.
+5. State legislature, judicial retention, county and local contests (reach goals, outline section 3.7). Local items get a link to the county sample ballot instead (section 8.8).
+6. Election results (section 15).
+
+## 3. Glossary
+
+| Term | Meaning |
+|---|---|
+| Contest | One ballot item: a candidate race or a ballot measure. Same meaning as RESEARCH_SPEC.md. |
+| Contest ID | Stable string ID for a contest, `co-2026-` plus a lowercase slug (section 7.2). |
+| Contest file | `shared/contests/co-2026.json`. The record for every v1 contest. |
+| Statewide contest | A contest every Colorado voter sees. Its `district` is `null`. |
+| District contest | A contest only voters in one district see. Its `district` names the district. |
+| Ballot | The contests that apply to one user: every statewide contest plus the district contests that match the user's districts. |
+| Ballot order | The order the CO Secretary of State certified, for contests and for candidates within a contest. |
+| Saved list | The contest IDs the user saved. Stored in the browser only. |
+| Group | A heading in the list: Federal, State, Measures (section 8.7). |
+
+## 4. Architecture
+
+```
+Browser (Next.js)                                         Backend (FastAPI)
+  /ballot  Ballot View
+    useProfile()            <- profileStore (Aaron)
+    contestsFor(districts)  <- shared/contests/co-2026.json (imported at build)
+    saved list              <- localStorage kyv.ballot.saved.v1
+    badge per item  ------------------------------------>  GET /research/{id}?cached_only=1 (Chris)
+    "Ask about this" -> chatbot panel ------------------>  POST /chat {contest_id, ...} (Chris)
+    row click -> /ballot/{contest_id} (Varsha)
+  (browser calls /api/*, Next.js rewrites to the backend)
+
+Research agent get_contest(id)  <- shared/contests/co-2026.json (same file)
+```
+
+Rules:
+1. The server never receives the profile, the districts or the saved list from this module. Resolving the ballot runs in the browser.
+2. The contest file is static. It changes only by a commit. Nothing writes it at runtime.
+3. The contest file holds official text only. No hand-written descriptions, summaries or labels (section 11).
+4. This module adds no backend endpoints.
+
+## 5. Data model
+
+### 5.1 Contest file (`shared/contests/co-2026.json`)
+
+```
+ContestFile {
+  schema_version: 1
+  election: { date: "2026-11-03", name: "2026 Colorado General Election" }
+  sources: [ { name: string, url: string, retrieved_at: ISO date } ]   // SOS candidate list, SOS measure list, Blue Book
+  contests: [ Contest ]           // in ballot order
+}
+
+Contest {
+  id: string                      // section 7.2
+  type: "candidate" | "measure"
+  level: "federal" | "state"
+  title: string                   // offices: office name ("US Senate"). Measures: number and official short title ("Amendment 81: ...").
+  number: string | null           // measures only ("81", "136", "JJ")
+  ballot_title: string | null     // measures only: the full official ballot title, verbatim. null for offices.
+  district: { kind: "congressional", id: string } | null   // null = statewide
+  candidates: [ { name: string, party: string, running_mate: string | null } ]   // candidate contests only, in ballot order. [] for measures.
+  official_urls: [ string ]       // SOS page, Blue Book page, measure text
+}
+```
+
+Field rules:
+1. `title` matches the RESEARCH_SPEC.md section 7 field. `ballot_title` and `running_mate` are additions. **[OPEN]** Chris confirms (section 16, item 1).
+2. `party` is the party name exactly as the SOS list prints it. Unaffiliated candidates use the SOS wording.
+3. `running_mate` is set for the Governor and Lieutenant Governor ticket only. Otherwise `null`.
+4. `district.id` is the bare district number as a string, exactly as `POST /geocode` returns it (`"7"`, not `"07"` or `"District 7"`). Section 8.1 depends on an exact string match.
+5. `district.kind` is `"congressional"` in v1. RESEARCH_SPEC.md also allows `state_senate` and `state_house`, which are reserved for the state legislature reach goal.
+6. Write-in candidates are not included.
+
+### 5.2 County clerk table (`shared/contests/co-county-clerks.json`)
+
+```
+{ "<county_fips>": { name: string, clerk_url: string, sample_ballot_url: string | null } }
+```
+
+1. Keyed by the 5-digit `county_fips` from the profile (for example `"08059"` for Jefferson).
+2. All 64 counties. Source: the SOS county clerk directory.
+3. `sample_ballot_url` is `null` when the county has no stable sample ballot page. Section 8.8 then uses `clerk_url`.
+
+### 5.3 localStorage keys
+
+| Key | Content | Writer |
+|---|---|---|
+| `kyv.ballot.saved.v1` | `{ schema_version: 1, contest_ids: [string], updated_at: ISO timestamp }` | Ballot View only |
+
+Other modules never write this key. They read it through section 6.
+
+## 6. Public interface for other modules
+
+```
+CONTESTS: Contest[]                         // the contest file, in ballot order
+getContest(id): Contest | null              // null for an unknown ID
+contestsFor(districts): Contest[]           // the user's ballot, in ballot order (section 8.1)
+getSavedContestIds(): string[]              // in ballot order
+useSavedContests(): { ids, ready }          // React hook, updates on change
+onSavedChange(callback)                     // fires on save, unsave, drop, clear
+```
+
+Contract:
+1. `getContest(id)` returns `null` for an unknown ID. The caller must not crash. Varsha's detail view uses it for `/ballot/{contest_id}`.
+2. `contestsFor` is pure. It reads nothing but its argument and the contest file.
+3. The saved list only ever holds IDs that are on the user's current ballot (section 8.4).
+4. The Dashboard (whoever owns it) reads the saved list here. It never writes `kyv.ballot.saved.v1`.
+5. The research agent reads the contest file directly through `get_contest`. It never reads the saved list or the districts.
+
+## 7. Contests and IDs
+
+### 7.1 v1 contest set
+
+| Group | Contests | district |
+|---|---|---|
+| Federal | US Senate | `null` |
+| Federal | US House, districts 1 to 8 | `congressional` |
+| State | Governor and Lieutenant Governor (one ticket), Attorney General, Secretary of State, Treasurer | `null` |
+| State | CU Board of Regents seats on the 2026 ballot | `congressional`, or `null` for an at-large seat |
+| State | State Board of Education seats on the 2026 ballot | `congressional`, or `null` for an at-large seat |
+| Measures | All 14 statewide amendments and propositions | `null` |
+
+Which Regent and Board of Education seats are on the ballot comes from the SOS certified candidate list. This spec does not list them.
+
+### 7.2 ID scheme
+
+`co-2026-` plus a lowercase slug, as in RESEARCH_SPEC.md section 7.
+
+| Contest | ID |
+|---|---|
+| US Senate | `co-2026-us-senate` |
+| US House, district N | `co-2026-us-house-N` |
+| Governor and Lieutenant Governor | `co-2026-governor` |
+| Attorney General | `co-2026-attorney-general` |
+| Secretary of State | `co-2026-secretary-of-state` |
+| Treasurer | `co-2026-treasurer` |
+| CU Regent, district N | `co-2026-cu-regent-N` |
+| CU Regent, at large | `co-2026-cu-regent-at-large` |
+| State Board of Education, district N | `co-2026-state-board-of-education-N` |
+| Amendment N | `co-2026-amendment-N` |
+| Proposition N | `co-2026-proposition-N` (lowercase, for example `co-2026-proposition-jj`) |
+
+IDs never change after the file is merged. Chris's research store and the saved list both key on them.
+
+### 7.3 Building the file
+
+Pseudocode:
+1. Download the SOS certified candidate list and certified measure list for the 2026 general election. Download the 2026 Blue Book.
+2. Record each source in `sources` with its URL and `retrieved_at`.
+3. Enter contests in ballot order. Enter candidates in ballot order with party as printed.
+4. For measures, copy `title` (number and short title) and `ballot_title` verbatim from the SOS list. Use the Blue Book for `official_urls`.
+5. An agent may transcribe from the PDFs. A person then checks every name, party, number and ballot title against the SOS source.
+6. Run the validation test (section 14, item 1).
+
+## 8. Ballot View behavior
+
+### 8.1 Resolver
+
+```
+contestsFor(districts):
+    result = []
+    for contest in CONTESTS (ballot order):
+        if contest.district is null: add contest
+        else if contest.district.kind == "congressional"
+             and contest.district.id == districts.congressional: add contest
+    return result
+```
+
+The match is an exact string comparison. No trimming and no number parsing. A mismatch in format is a bug in the file, and the validation test catches it.
+
+### 8.2 Page layout
+
+Access: `/ballot` requires a complete profile. The route guard (SPEC.md section 10) already redirects to `/welcome` when there is none.
+
+Pseudocode:
+1. While `useProfile().ready` is false, show "Loading your ballot...". Do not resolve yet.
+2. If `profile` is `null` after ready, show nothing and let the route guard redirect. Do not crash.
+3. Resolve `contestsFor(profile.location.districts)`.
+4. Show, top to bottom:
+   1. Election banner (section 8.9).
+   2. Location line: "{county_name} County, congressional district {congressional}." with a link to `/profile` to change the address.
+   3. Filter (section 8.7).
+   4. The list, under group headings (section 8.7). One item per contest (section 8.3).
+   5. County sample ballot link (section 8.8).
+5. The chatbot panel sits beside the list on wide screens and below it on narrow screens (section 8.5).
+
+### 8.3 List item
+
+Each item shows:
+1. Title.
+2. Candidate contests: each candidate's name and party in ballot order. A ticket shows "{name} and {running_mate}". Measures: `ballot_title`.
+3. "Researched" badge when section 8.6 finds a cached result.
+4. A Save toggle (section 8.4).
+5. An "Ask about this" button (section 8.5).
+
+Behavior:
+1. Clicking the item opens `/ballot/{contest_id}` (Varsha's detail view).
+2. The Save toggle and the "Ask about this" button do not open the detail view.
+3. Long ballot titles are clamped to three lines with a "Show full title" toggle. The full text is always in the page for screen readers.
+
+### 8.4 Saved list
+
+Pseudocode:
+1. Save: add the ID to `contest_ids` if absent. Write `kyv.ballot.saved.v1`. Fire `onSavedChange`.
+2. Unsave: remove the ID. Write. Fire.
+3. `contest_ids` is always stored in ballot order, not in the order the user saved them.
+4. On page load and on every `onProfileChange`:
+   1. If the profile is `null` (cleared), remove `kyv.ballot.saved.v1` and fire `onSavedChange`. This is this module's part of "Clear all my data" (SPEC.md section 9).
+   2. Otherwise compute the ballot. Drop every saved ID that is not on it. Drop every ID that `getContest` does not know. If anything was dropped, write and fire.
+5. The drop needs no confirmation here. The Profile Page already warns: "Your ballot may change. Saved ballot items that no longer apply will be removed." (SPEC.md section 9).
+6. The page shows a count: "{N} saved".
+
+### 8.5 Chatbot panel binding
+
+Pseudocode:
+1. The panel starts unbound and shows: "Pick a contest to ask about it."
+2. "Ask about this" on an item binds the panel to that contest ID. The panel header shows the contest title. The item shows that it is the one being asked about.
+3. "Ask about this" on another item rebinds the panel and starts a new thread, because `POST /chat` keeps one thread per contest.
+4. The panel sends `{ contest_id, question, thread }` to `POST /chat`. It never sends the profile, districts or saved list. Chris's request model rejects extra fields.
+5. The binding is not stored. It resets on reload.
+
+**[OPEN]** who builds the chat panel component (section 16, item 2). This module owns the binding and the slot on the page.
+
+### 8.6 "Researched" badge
+
+Pseudocode:
+1. After the list renders, call `GET /api/research/{id}?cached_only=1` once for each contest on the ballot.
+2. 200: show the badge "Researched".
+3. 404 `NOT_BUILT`, any other error, or a timeout: show no badge. Show no error.
+4. The badge never blocks the list. The list renders first.
+5. A call never starts a build (`cached_only=1` guarantees this).
+
+The badge means "a sourced summary is ready". It says nothing about the contest itself.
+
+### 8.7 Groups and filter
+
+Groups, always in this order:
+
+| Group | Rule |
+|---|---|
+| Federal | `type == "candidate"` and `level == "federal"` |
+| State | `type == "candidate"` and `level == "state"` |
+| Measures | `type == "measure"` |
+
+1. Items keep ballot order within each group.
+2. A group with no items is hidden.
+3. The filter is a row of toggle buttons: All, Federal, State, Measures. All is the default. One is active at a time.
+4. The filter is not stored. It resets on reload.
+
+### 8.8 County sample ballot link
+
+1. Look up `profile.location.county_fips` in the county clerk table.
+2. Show at the bottom of the list: "Local races and measures are not in this app. See {name} County's sample ballot." The link goes to `sample_ballot_url`, or to `clerk_url` when that is `null`.
+3. If the county is missing from the table, show the same sentence with a link to the SOS county clerk directory.
+
+### 8.9 Election banner
+
+Text (final): "This is the ballot for the November 3, 2026 general election. The election has already taken place."
+
+1. The banner shows on every load.
+2. The list shows no results. Outcomes belong to the research and detail views (RESEARCH_SPEC.md section 19, item 4).
+
+## 9. Routing
+
+| Profile state | `/ballot` | `/ballot/{contest_id}` |
+|---|---|---|
+| None or outdated | Redirect to `/welcome` (existing guard) | Redirect to `/welcome` (existing guard) |
+| Complete | Ballot View | Detail view (Varsha) |
+
+This module changes no routing rules. `/` already redirects to `/ballot` for a complete profile (`frontend/src/lib/routing.ts`).
+
+## 10. Backend endpoints
+
+None. This module calls:
+1. `GET /research/{contest_id}?cached_only=1` (RESEARCH_SPEC.md section 11), for the badge.
+2. `POST /chat` (RESEARCH_SPEC.md section 9), through the chatbot panel.
+
+## 11. Neutrality rules
+
+1. Every text in the list comes from the SOS or the Blue Book: titles, ballot titles, candidate names and parties.
+2. Contests and candidates appear in ballot order. No sorting, ranking or random order.
+3. Every candidate in a contest has the same layout and the same weight.
+4. The list shows no party colors, logos or icons. Party is plain text.
+5. The list never shows the profile, alignment or a recommendation. Personalized content appears only in the comparison panel (Varsha).
+6. The badge describes the research cache, not the contest.
+
+## 12. Error and edge cases
+
+| Case | Behavior |
+|---|---|
+| `districts.congressional` is empty | Show statewide contests only. Show: "We could not find your congressional district. Check your address on your profile." with a link to `/profile`. |
+| `districts.congressional` matches no contest (for example `"9"`) | Same as empty. |
+| Profile not ready | "Loading your ballot...". No resolve, no saved-list drop. |
+| Profile cleared while the page is open | Saved list removed (section 8.4). The route guard redirects. |
+| Address change to a new district | The ballot recomputes. Saved IDs no longer on it are dropped (section 8.4). |
+| Saved list holds an unknown ID (file changed) | Dropped on load. |
+| Corrupt JSON in `kyv.ballot.saved.v1` | Treat as an empty saved list. Overwrite on the next save. Do not crash. |
+| localStorage blocked | The existing blocking message (SPEC.md section 13) already covers the app. |
+| Research endpoint down | No badges. The list works. |
+| Chat endpoint error | The panel shows the error from the stream (RESEARCH_SPEC.md section 9.3). The list works. |
+| Two tabs | Last write wins. The storage event updates the other tab, as in `profileStore.ts`. |
+
+## 13. Integration summary
+
+| Teammate | Gives this module | Gets from this module |
+|---|---|---|
+| Aaron, Survey and Profile | `useProfile()`, `onProfileChange`, `location.districts`, `location.county_fips`, `location.county_name` | Nothing. This module never writes the profile keys. |
+| Chris, Research and Chat | `GET /research/{id}?cached_only=1`, `POST /chat` | The contest file and the ID scheme, for `get_contest`. |
+| Varsha, Comparison and Detail | The detail route `/ballot/{contest_id}` | `getContest(id)`. Navigation from each list item. |
+| Dashboard owner **[OPEN]** | Nothing | `getSavedContestIds()`, `useSavedContests()`, `onSavedChange`, `getContest(id)`. |
+
+## 14. Testing
+
+1. Validation test for the contest file (frontend vitest):
+   1. `schema_version` is 1. Every `sources` entry has a URL and `retrieved_at`.
+   2. Every ID is unique and matches `^co-2026-[a-z0-9-]+$`.
+   3. Exactly 14 measures. Exactly 8 US House contests, with `district.id` `"1"` to `"8"`.
+   4. Every `district.id` matches `^[1-8]$`. Every `district.kind` is `"congressional"`.
+   5. Candidate contests have at least one candidate and `ballot_title = null`. Measures have no candidates, and `number` and `ballot_title` are set.
+   6. `running_mate` is set only on `co-2026-governor`.
+   7. Counts for Regent and Board of Education seats are locked to the SOS list when the file is built.
+2. Validation test for the county table: 64 entries, keys are 5-digit FIPS starting with `08`, and every entry has `clerk_url`.
+3. Resolver tests:
+   1. The shared fixture (`shared/fixtures/profile.sample.json`, district 7) returns every statewide contest plus `co-2026-us-house-7`, in ballot order.
+   2. Empty and unknown district return the statewide contests only.
+   3. No other district's House race appears.
+4. Saved list tests: save, unsave, ballot order, drop on district change, removal on clear, corrupt JSON, unknown ID.
+5. Component tests: groups and filter, item click navigates, Save and "Ask about this" do not navigate, badge on 200 and none on 404 or error, binding and rebinding the chat panel, county link fallback, banner text.
+6. Geocoder format check: one real `POST /geocode` call per format assumption (section 5.1, rule 4). Record the result in this spec.
+
+Regression policy: the same as SPEC.md section 18. Every behavior has a test, and each test was seen failing once by breaking the code on purpose.
+
+## 15. Resolved decisions
+
+| Item | Decision |
+|---|---|
+| Contest data source | Hand-built file from the SOS certified lists and the Blue Book. Google Civic expires elections after election day, and Vote Smart's public API host no longer resolves (checked 2026-11-12). |
+| v1 contests | Federal, statewide executive, CU Regent, State Board of Education, 14 statewide measures. |
+| State legislature, judicial retention, local | Reach goals. Local items get the county sample ballot link. |
+| Candidate order | Official ballot order. |
+| Item text | Official text only. No hand-written descriptions. |
+| Post-election framing in the list | Banner, no results. |
+| Item click | Opens the detail view. "Ask about this" binds the chatbot. |
+| Chatbot binding | The contest chosen with "Ask about this". Unbound until then. |
+| Saved list storage | `kyv.ballot.saved.v1` in localStorage. Saved IDs no longer on the ballot are dropped automatically. |
+| Optional features in v1 | "Researched" badge, county sample ballot link, groups and filter. |
+| Write-in candidates | Not included. |
+| Validation test location | Frontend vitest. |
+
+## 16. Open questions
+
+1. **Contest record additions** (Chris): confirm the `ContestFile` wrapper and the `ballot_title` and `running_mate` fields (section 5.1). RESEARCH_SPEC.md section 7 then points here for the shape.
+2. **Chat panel component** (Chris or Alex): who builds the panel UI that consumes the SSE stream. This spec covers only the binding.
+3. **Dashboard and PDF export owner**: SPEC.md section 2 names Alex, the README ownership table names no one.
+4. **Badge calls** (Chris): one `cached_only` call per contest is about 25 calls per page load. A batch endpoint such as `GET /research?cached_only=1&ids=...` would replace them.
+5. **Detail route** (Varsha): confirm `/ballot/{contest_id}` and that it handles an unknown ID with `getContest(id) = null`.
+
+## 17. Repository layout (planned)
+
+```
+shared/contests/co-2026.json            contest list and IDs (shared with the research agent)
+shared/contests/co-county-clerks.json   county FIPS to clerk and sample ballot URLs
+frontend/src/lib/
+  contests.ts       CONTESTS, getContest, contestsFor, groups
+  savedStore.ts     saved list store, useSavedContests, onSavedChange
+  __tests__/contests.test.ts, savedStore.test.ts, contestFile.test.ts
+frontend/src/components/
+  BallotList.tsx, BallotItem.tsx, BallotFilter.tsx, ElectionBanner.tsx, CountyLink.tsx
+  __tests__/...
+frontend/src/app/ballot/page.tsx        replaces the current placeholder
+```
+
+Implementation note: the frontend imports `shared/contests/co-2026.json`, which is outside `frontend/`. If Next.js refuses the import, copy the file into `frontend/src/content/` in a prebuild step and keep `shared/` as the single source.
+
+## 18. Plan to Nov 23
+
+| Dates | Work |
+|---|---|
+| Nov 12 - 13 | Agree on the contest record and IDs with Chris (section 16, item 1). Confirm the geocoder district format. |
+| Nov 13 - 16 | Build `co-2026.json` and the county table from the SOS lists and the Blue Book. Validation tests. |
+| Nov 16 - 19 | Resolver, saved list store and their tests. |
+| Nov 19 - 23 | Ballot View page: list, groups and filter, banner, county link, badge, chatbot binding. Component tests. Hand off to integration. |
