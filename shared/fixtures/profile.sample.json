@@ -224,5 +224,12 @@
   ],
   "not_sure": [
     "guns"
+  ],
+  "importance_unsure": [
+    "business_labor",
+    "gender_lgbtq",
+    "crime_drugs",
+    "energy_climate",
+    "elections"
   ]
 }

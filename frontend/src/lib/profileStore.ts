@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { importanceUnsureIds } from "./scoring";
 import type { Profile, ProfileStatus, SurveyDraft } from "./types";
 
 export const PROFILE_KEY = "kyv.profile.v1";
@@ -87,7 +88,12 @@ export function parseProfile(raw: string | null): { status: ProfileStatus; profi
     Array.isArray(candidate.topics) &&
     !!candidate.location &&
     !!candidate.axes;
-  return valid ? { status: "complete", profile: candidate as Profile } : { status: "none", profile: null };
+  if (!valid) return { status: "none", profile: null };
+  const profile = candidate as Profile;
+  if (!Array.isArray(profile.importance_unsure)) {
+    profile.importance_unsure = importanceUnsureIds(profile.topics);
+  }
+  return { status: "complete", profile };
 }
 
 export function getProfile(): Profile | null {

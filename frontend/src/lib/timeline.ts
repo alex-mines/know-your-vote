@@ -1,4 +1,5 @@
-import { TOPICS } from "./content";
+import { TOPICS, topicById } from "./content";
+import { joinNames } from "./text";
 
 export interface TimelineState {
   columns: string[][];
@@ -40,17 +41,8 @@ export function reconcile(state: TimelineState, shownIds: string[]): TimelineSta
   return { columns, tray: [...new Set(tray)] };
 }
 
-export function isComplete(state: TimelineState): boolean {
-  return state.tray.length === 0;
-}
-
-export function locate(state: TimelineState, id: string): number {
+function locate(state: TimelineState, id: string): number {
   return state.columns.findIndex((c) => c.includes(id));
-}
-
-export function tierPosition(state: TimelineState, id: string): { tier: number; total: number } | null {
-  const index = locate(state, id);
-  return index === -1 ? null : { tier: index + 1, total: state.columns.length };
 }
 
 function detach(state: TimelineState, id: string): { columns: string[][]; tray: string[]; sourceIndex: number } {
@@ -78,39 +70,25 @@ export function place(state: TimelineState, id: string, target: DropTarget): Tim
   return { columns: next, tray };
 }
 
-export function placeAtEnd(state: TimelineState, id: string): TimelineState {
-  return place(state, id, { kind: "gap", index: state.columns.length });
-}
-
-export function moveCard(state: TimelineState, id: string, direction: "earlier" | "later"): TimelineState {
-  const index = locate(state, id);
-  if (index === -1) return state;
-  const column = state.columns[index];
-  const step = direction === "earlier" ? -1 : 1;
-  if (column.length > 1) {
-    const columns = state.columns.map((c) => [...c]);
-    columns[index] = column.filter((x) => x !== id);
-    columns.splice(direction === "earlier" ? index : index + 1, 0, [id]);
-    return { ...state, columns };
-  }
-  const neighbor = index + step;
-  if (neighbor < 0 || neighbor >= state.columns.length) return state;
-  const columns = state.columns.map((c) => [...c]);
-  [columns[index], columns[neighbor]] = [columns[neighbor], columns[index]];
-  return { ...state, columns };
-}
-
-export function groupWith(state: TimelineState, id: string, direction: "earlier" | "later"): TimelineState {
-  const index = locate(state, id);
-  const neighbor = index + (direction === "earlier" ? -1 : 1);
-  if (index === -1 || neighbor < 0 || neighbor >= state.columns.length) return state;
-  return place(state, id, { kind: "column", index: neighbor });
-}
-
 export function unplace(state: TimelineState, id: string): TimelineState {
   const { columns, tray } = detach(state, id);
   return {
     columns: columns.filter((c) => c.length > 0),
     tray: byContentOrder([...tray, id]),
   };
+}
+
+export function describeTimeline(state: TimelineState): string[] {
+  const names = (ids: string[]) => byContentOrder(ids).map((id) => topicById(id).name);
+  const lines: string[] = [];
+  const columns = state.columns.filter((c) => c.length > 0);
+  const phrase = (ids: string[], superlative: string) =>
+    `You place ${joinNames(names(ids))} as your ${superlative} ${ids.length === 1 ? "issue" : "issues"}.`;
+  if (columns.length > 0) lines.push(phrase(columns[0], "most important"));
+  if (columns.length > 1) lines.push(phrase(columns[columns.length - 1], "least important"));
+  if (state.tray.length > 0) {
+    const verb = state.tray.length === 1 ? "is" : "are";
+    lines.push(`You are not sure how important ${joinNames(names(state.tray))} ${verb}.`);
+  }
+  return lines;
 }

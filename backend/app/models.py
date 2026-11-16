@@ -70,3 +70,4 @@ class Profile(BaseModel):
     axes: Axes
     top_issues: list[str]
     not_sure: list[str]
+    importance_unsure: list[str]

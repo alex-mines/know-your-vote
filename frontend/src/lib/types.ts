@@ -72,6 +72,7 @@ export interface Profile {
   axes: { fiscal: ProfileAxis; social: ProfileAxis };
   top_issues: string[];
   not_sure: string[];
+  importance_unsure: string[];
 }
 
 export type SurveyStep = "location" | "statements" | "timeline" | "summary";

@@ -10,6 +10,7 @@ import { newDraft } from "@/lib/surveyFlow";
 import type { Stance } from "@/lib/types";
 import { resetNav, router } from "./navMock";
 import { ProfilePage } from "../ProfilePage";
+import { dragCard, placeAtEnd } from "./timelineDrag";
 
 vi.mock("next/navigation", async () => (await import("./navMock")).navigationModule);
 vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), geocode: vi.fn() }));
@@ -85,21 +86,44 @@ describe("ProfilePage: editing answers", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 
-  it("a topic that gains its first answer must be placed before saving", async () => {
+  it("a topic that gains its first answer lands in the tray and saves as not sure how important", async () => {
     const user = userEvent.setup();
     seed();
     render(<ProfilePage />);
     await change(user, "s14", "Agree");
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
-    expect(screen.getByText("Place every issue on the track to save.")).toBeInTheDocument();
     expect(within(screen.getByTestId("tray")).getByText("Gun policy")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Place Gun policy at the end of the track" }));
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    expect(screen.getByTestId("timeline-feedback")).toHaveTextContent("You are not sure how important Gun policy is.");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     const saved = getProfile()!;
-    const guns = saved.topics.find((t) => t.topic_id === "guns")!;
-    expect(guns).toMatchObject({ unsure: false, tier: 8 });
+    expect(saved.topics.find((t) => t.topic_id === "guns")).toMatchObject({ unsure: false, tier: null });
+    expect(saved.importance_unsure).toEqual(["guns"]);
     expect(saved.not_sure).not.toContain("guns");
+  });
+
+  it("placing the new topic on the track saves a tier for it", async () => {
+    const user = userEvent.setup();
+    seed();
+    render(<ProfilePage />);
+    await change(user, "s14", "Agree");
+    placeAtEnd("guns");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    const saved = getProfile()!;
+    expect(saved.topics.find((t) => t.topic_id === "guns")).toMatchObject({ unsure: false, tier: 8 });
+    expect(saved.importance_unsure).toEqual([]);
+  });
+
+  it("removing a placed topic from the track saves it as not sure how important", async () => {
+    const user = userEvent.setup();
+    seed();
+    render(<ProfilePage />);
+    const { fireEvent } = await import("@testing-library/react");
+    fireEvent.dragStart(screen.getByTestId("card-elections"));
+    fireEvent.drop(screen.getByTestId("tray"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    const saved = getProfile()!;
+    expect(saved.topics.find((t) => t.topic_id === "elections")!.tier).toBeNull();
+    expect(saved.importance_unsure).toContain("elections");
+    expect(saved.top_issues).not.toContain("elections");
   });
 
   it("a topic that becomes Not sure leaves the timeline and tiers stay dense", async () => {
@@ -141,7 +165,7 @@ describe("ProfilePage: editing answers", () => {
     const user = userEvent.setup();
     const before = seed();
     render(<ProfilePage />);
-    await user.click(screen.getByRole("button", { name: "Move Elections and voting earlier" }));
+    dragCard("elections", "gap-0");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     const after = getProfile()!;
     expect(after.profile_hash).not.toBe(before.profile_hash);

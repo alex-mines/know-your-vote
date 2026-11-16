@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  columnsToTiers, groupWith, initTimeline, isComplete, moveCard, place, placeAtEnd,
-  reconcile, tierPosition, unplace, type TimelineState,
-} from "../timeline";
+import { columnsToTiers, describeTimeline, initTimeline, place, reconcile, unplace, type TimelineState } from "../timeline";
 
 const state = (columns: string[][], tray: string[] = []): TimelineState => ({ columns, tray });
 
@@ -71,37 +68,6 @@ describe("place", () => {
     expect(next.columns).toEqual([["a"], ["c"], ["b"]]);
   });
 
-  it("placeAtEnd appends a new tier", () => {
-    expect(placeAtEnd(state([["a"]], ["b"]), "b").columns).toEqual([["a"], ["b"]]);
-  });
-});
-
-describe("keyboard moves", () => {
-  it("swaps a lone card with its neighbor", () => {
-    expect(moveCard(state([["a"], ["b"], ["c"]]), "b", "earlier").columns).toEqual([["b"], ["a"], ["c"]]);
-    expect(moveCard(state([["a"], ["b"], ["c"]]), "b", "later").columns).toEqual([["a"], ["c"], ["b"]]);
-  });
-
-  it("does nothing at the ends", () => {
-    const start = state([["a"], ["b"]]);
-    expect(moveCard(start, "a", "earlier")).toEqual(start);
-    expect(moveCard(start, "b", "later")).toEqual(start);
-  });
-
-  it("splits a card out of a tie to the requested side", () => {
-    expect(moveCard(state([["a", "b"], ["c"]]), "b", "earlier").columns).toEqual([["b"], ["a"], ["c"]]);
-    expect(moveCard(state([["a", "b"], ["c"]]), "a", "later").columns).toEqual([["b"], ["a"], ["c"]]);
-  });
-
-  it("groups with the neighbor tier and drops the empty one", () => {
-    expect(groupWith(state([["a"], ["b"], ["c"]]), "b", "earlier").columns).toEqual([["a", "b"], ["c"]]);
-    expect(groupWith(state([["a"], ["b"], ["c"]]), "b", "later").columns).toEqual([["a"], ["c", "b"]]);
-  });
-
-  it("group at the edge does nothing", () => {
-    const start = state([["a"], ["b"]]);
-    expect(groupWith(start, "a", "earlier")).toEqual(start);
-  });
 });
 
 describe("tray and reconcile", () => {
@@ -111,15 +77,7 @@ describe("tray and reconcile", () => {
     expect(next.tray).toEqual(["taxes_spending", "abortion"]);
   });
 
-  it("isComplete only when the tray is empty", () => {
-    expect(isComplete(state([["a"]], ["b"]))).toBe(false);
-    expect(isComplete(state([["a"]]))).toBe(true);
-  });
 
-  it("reports tier position for screen readers", () => {
-    expect(tierPosition(state([["a"], ["b", "c"]]), "c")).toEqual({ tier: 2, total: 2 });
-    expect(tierPosition(state([["a"]], ["b"]), "b")).toBeNull();
-  });
 
   it("reconcile removes topics that stop being shown and trays newly shown ones", () => {
     const next = reconcile(state([["guns"], ["abortion"]], ["education"]), ["abortion", "education", "healthcare"]);
@@ -130,5 +88,43 @@ describe("tray and reconcile", () => {
   it("reconcile keeps tiers dense after removing a whole column", () => {
     const next = reconcile(state([["guns"], ["abortion"]]), ["abortion"]);
     expect(columnsToTiers(next.columns)).toEqual({ abortion: 1 });
+  });
+});
+
+describe("describeTimeline", () => {
+  it("is empty when nothing is placed and nothing is in the tray", () => {
+    expect(describeTimeline({ columns: [], tray: [] })).toEqual([]);
+  });
+
+  it("names a single most important issue", () => {
+    expect(describeTimeline({ columns: [["guns"]], tray: [] })).toEqual([
+      "You place Gun policy as your most important issue.",
+    ]);
+  });
+
+  it("uses the plural for a tied top tier and names the least important tier", () => {
+    const lines = describeTimeline({ columns: [["taxes_spending", "guns"], ["abortion"], ["education"]], tray: [] });
+    expect(lines).toEqual([
+      "You place Taxes and state spending and Gun policy as your most important issues.",
+      "You place Public education as your least important issue.",
+    ]);
+  });
+
+  it("joins three or more names with commas and a final and", () => {
+    const lines = describeTimeline({ columns: [["taxes_spending", "healthcare", "guns"], ["abortion", "education"]], tray: [] });
+    expect(lines[0]).toBe("You place Taxes and state spending, Health care and Gun policy as your most important issues.");
+    expect(lines[1]).toBe("You place Public education and Abortion access as your least important issues.");
+  });
+
+  it("says nothing about least important when there is only one column", () => {
+    expect(describeTimeline({ columns: [["guns", "abortion"]], tray: [] })).toHaveLength(1);
+  });
+
+  it("reports issues left in the tray as not sure", () => {
+    expect(describeTimeline({ columns: [], tray: ["guns"] })).toEqual(["You are not sure how important Gun policy is."]);
+    expect(describeTimeline({ columns: [["education"]], tray: ["guns", "abortion"] })).toEqual([
+      "You place Public education as your most important issue.",
+      "You are not sure how important Abortion access and Gun policy are.",
+    ]);
   });
 });

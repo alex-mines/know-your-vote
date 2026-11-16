@@ -1,5 +1,6 @@
 import { TOPICS, statementsForTopic, topicById } from "./content";
-import { computeAxis, selectTopIssues, signedValue, stanceOf, computeTopics } from "./scoring";
+import { joinNames } from "./text";
+import { computeAxis, importanceUnsureIds, selectTopIssues, signedValue, stanceOf, computeTopics } from "./scoring";
 import type { Answer, AxisId, ProfileTopic, Stance } from "./types";
 
 export interface SummaryView {
@@ -9,6 +10,7 @@ export interface SummaryView {
   topIssuesTied: boolean;
   tiedGroups: string[][];
   notSure: string[];
+  importanceUnsure: string[];
 }
 
 function topicSignedMean(answers: Answer[], topicId: string): number | null {
@@ -17,11 +19,6 @@ function topicSignedMean(answers: Answer[], topicId: string): number | null {
     return stance === null || s.direction === 0 ? [] : [signedValue(stance as Stance, s.direction)];
   });
   return values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
-}
-
-function joinNames(names: string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 export function axisSentence(answers: Answer[], axis: AxisId): string {
@@ -65,6 +62,7 @@ export function buildSummary(answers: Answer[], topics: ProfileTopic[]): Summary
     topIssuesTied: top.tied,
     tiedGroups: groups,
     notSure: topics.filter((t) => t.unsure).map((t) => t.topic_id),
+    importanceUnsure: importanceUnsureIds(topics),
   };
 }
 

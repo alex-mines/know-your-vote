@@ -32,6 +32,7 @@ Out of scope:
 | Topic | A group of statements on one issue (for example Guns). |
 | Axis | `fiscal` or `social`. A statement may feed one axis or none. |
 | Tier | A column on the timeline. Tier 1 is most important. Topics in one tier are equally important. |
+| Importance unsure | A topic that has answers but was left in "Not placed yet". It has `tier = null`, `unsure = false`, and its id is in `importance_unsure`. |
 | Draft | Unconfirmed survey state. |
 | Profile | Confirmed result. Only a confirmed profile has `status = "complete"`. |
 
@@ -76,14 +77,15 @@ Profile {
     stance: number|null           // mean of answered stance values, -2..2
     stance_label: "disagree"|"mixed"|"agree"|null
     unsure: boolean               // true when every statement in the topic is null
-    tier: number|null             // 1 = most important. null when unsure.
+    tier: number|null             // 1 = most important. null when the stance is unsure OR the user left the topic unplaced.
   } ]
   axes: {
     fiscal: { score: -1..1|null, confidence: 0..1, label: string }
     social: { score: -1..1|null, confidence: 0..1, label: string }
   }
   top_issues: [ topic_id ]
-  not_sure: [ topic_id ]
+  not_sure: [ topic_id ]          // every statement was Not sure (stance unknown)
+  importance_unsure: [ topic_id ] // has answers, left in "Not placed yet" (importance unknown)
 }
 ```
 
@@ -124,7 +126,7 @@ Contract:
 1. `null` means no profile. The caller must not crash.
 2. `profile_hash` covers: every answer (sorted by statement id), every topic tier, and the location fields `state`, `county_fips` and `districts`. It excludes `updated_at`, `geocoded_at`, `context` and the county name. Use it as a cache key.
 3. `status` is `"none"`, `"complete"` or `"outdated"` (saved with an older schema version). `getProfile()` returns `null` for the first and last. `location.districts` is what Alex uses. The raw address never exists after lookup.
-4. Varsha reads `topics`, `axes`, `top_issues`, `not_sure`. A topic with `unsure = true` means unknown. It does not mean neutral.
+4. Varsha reads `topics`, `axes`, `top_issues`, `not_sure`, `importance_unsure`. A topic with `unsure = true` means the stance is unknown. It does not mean neutral. A topic in `importance_unsure` has a known stance but an unknown importance. Treat it as "not stated", not as "least important". A stored profile that lacks `importance_unsure` gets the list rebuilt from `topics` when it loads.
 5. Chris must not send `answers` or `location` into any prompt unless a feature needs it. This spec does not require it.
 
 ## 7. Content
@@ -265,26 +267,30 @@ Draft and resume:
 
 ### 8.4 Step 3: Timeline
 
-Purpose: rank topic importance by relative order only.
+Purpose: rank topic importance by relative order only. Placing topics is optional.
 
 Which topics appear: every topic with at least one answered statement (`stance != null`). Topics where every statement is Not sure are excluded. They get `tier = null` and appear in `not_sure`. When no topic qualifies, the whole timeline step is skipped.
 
 Layout:
 1. A horizontal track. Left end label: "Most important". Right end label: "Least important". No numbers, no scale marks.
-2. Topic cards start in a tray above the track.
+2. Topic cards start in a tray above the track, titled "Not placed yet".
 3. The user drags a card onto the track.
 4. Dropping a card into an existing column places it in the same tier as the other cards. Cards in one column are equally important.
 5. Dropping a card in a gap between columns, or past an end, creates a new column.
 6. Moving the last card out of a column removes the empty column.
-7. Continue is enabled only when every shown topic is on the track.
-8. On narrow screens the track becomes vertical. Top is most important.
-9. Keyboard and button alternative. Every card on the track has these actions, as buttons and as keys:
-   1. Arrow Left or Up, and the Earlier button: if the card is alone in its tier, swap tiers with the earlier neighbor. If the card shares a tier, split it into its own new tier just before the shared tier.
-   2. Arrow Right or Down, and the Later button: the same, toward the later side.
-   3. Group with earlier, Group with later: join the neighboring tier. An emptied tier disappears.
-   4. Remove: send the card back to the tray.
-   Tray cards have a Place button that adds the card as a new last tier. Focus stays on the moved card.
-   Cards expose names such as "Gun policy, tier 1 of 3" to screen readers only. Sighted users see no numbers.
+7. Continue is always enabled. The user does not have to place every topic.
+8. The page and the track are wide (page max width 1280 pixels, columns share the track width equally, the track scrolls sideways when there are many tiers). The layout targets desktop browsers only. There is no mobile layout.
+9. The timeline uses drag and drop only. It has no buttons and no keyboard controls. A card is only its draggable name:
+   1. Drag a card from the tray onto a column or a gap to place it.
+   2. Drag a placed card to another column or gap to move it.
+   3. Drag a placed card onto the tray area to take it off the track.
+10. A topic left in the tray means the user is not sure how important it is. It gets `tier = null` and its id goes in `importance_unsure`. It never counts toward top issues.
+
+Feedback text (shown under the timeline, updated after every drop, announced politely to screen readers). Topic names are listed in a fixed order, joined as "A", "A and B", or "A, B and C":
+1. When at least one column exists: "You place A as your most important issue." The word issue is plural ("issues") when the first column holds more than one topic.
+2. When at least two columns exist: "You place Z as your least important issue." This uses the last column and the same plural rule. With only one column, this line is not shown.
+3. When the tray is not empty: "You are not sure how important X is." The verb is "are" when the tray holds more than one topic.
+4. With no columns and an empty tray, no text is shown.
 
 Stored value: dense integer tiers. The leftmost column is 1. Next is 2. No gaps. The user never sees these numbers.
 
@@ -343,8 +349,9 @@ Summary screen shows, in this order:
 1. Fiscal views: label plus one templated sentence naming the topics that drove it.
 2. Social views: same.
 3. Top issues: topic names in tier order. Ties shown side by side.
-4. Not sure: topic names.
-5. Buttons: "Looks right, save" and "Edit my answers".
+4. Not sure: topic names whose stance is unknown.
+5. Not sure how important: topic names left unplaced. This section is hidden when the list is empty.
+6. Buttons: "Looks right, save" and "Edit my answers".
 
 Template wording (final):
 1. Lean: "You lean conservative on fiscal issues. Your answers pointed that way on taxes and state spending, and health care." Strong lean uses "You lean strongly conservative". Up to three topics are named. A topic is named only when its answers pointed the same way as the lean, strongest first.
@@ -378,8 +385,8 @@ Sections:
 
 Editing answers:
 1. User presses Change on a statement and picks a stance (or Not sure). The page recomputes the summary, topics and tiers immediately in a working copy. Nothing is stored until the user presses Save changes. Discard changes restores the stored values.
-2. If a topic becomes unsure or gains its first answer, the timeline needs a placement. The page shows the timeline editor with the new topic in the tray. The save is complete only after the user places it. Topics that become unsure are removed from the timeline and tiers are re-normalized.
-3. Save changes is enabled only when there are edits and every shown topic is placed. Save writes `kyv.profile.v1`, recomputes `profile_hash` and fires `onProfileChange`.
+2. A topic that gains its first answer appears in the tray. It stays "not sure how important" until the user drags it onto the track. Topics whose stance becomes unsure leave the timeline and tiers are re-normalized.
+3. Save changes is enabled when there are edits. Topics left in the tray are allowed. Save writes `kyv.profile.v1`, recomputes `profile_hash` and fires `onProfileChange`.
 
 Changing address:
 1. User enters a new address. Same flow and errors as Step 1.
@@ -446,7 +453,7 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 |---|---|---|
 | Alex, Ballot View | `getProfile().location` | County and district IDs. Listens to `onProfileChange`. |
 | Chris, Research and Chat | Nothing required | The profile stays out of the Research Agent. |
-| Varsha, Comparison and Detail | `topics`, `axes`, `top_issues`, `not_sure`, `profile_hash` | Neutral, deterministic profile. Use `profile_hash` as cache key. |
+| Varsha, Comparison and Detail | `topics`, `axes`, `top_issues`, `not_sure`, `importance_unsure`, `profile_hash` | Neutral, deterministic profile. Use `profile_hash` as cache key. |
 
 ## 15. Testing
 
@@ -474,7 +481,9 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 2. Summary sentences name topics, not individual statements (section 8.5).
 3. `useProfile()` also returns `ready`. It stops integration code from treating "storage not read yet" as "no profile".
 4. `profile_hash` excludes `geocoded_at`, `context` and the county name (section 6).
-5. Keyboard and button semantics for the timeline are defined in section 8.4.
+5. The timeline is drag and drop only, with no buttons, no keyboard controls and no mobile layout (2026-11-16 feedback).
+5a. Placing topics on the timeline is optional. Unplaced topics are recorded in `importance_unsure`.
+5b. The timeline shows feedback sentences such as "You place Gun policy as your most important issue." (section 8.4).
 6. The browser calls the backend through a Next.js rewrite at `/api/*`. No CORS setup is needed.
 7. Profile page edits use an explicit Save changes and Discard changes pair.
 8. Redo mode shows Keep this location and Cancel and keep my current profile buttons.
@@ -505,4 +514,4 @@ Regression policy: every behavior in this spec has a test. Each fix was checked 
 
 Known gaps:
 1. The Anthropic call is covered by a fake client only. No live model call runs in tests.
-2. Drag and drop is tested with synthetic events. Keyboard and button paths are the accessible alternative.
+2. Drag and drop is tested with synthetic events, not a real browser. Because the timeline has no keyboard alternative, it is not usable without a mouse.

@@ -12,7 +12,7 @@ import { StorageUnavailableError, clearAll, clearDraft, saveProfile, useProfile 
 import { WELCOME_ROUTE } from "@/lib/routing";
 import { buildProfile, computeTopics, shownTopicIds, stanceOf } from "@/lib/scoring";
 import { STANCES } from "./StatementCard";
-import { columnsToTiers, initTimeline, isComplete, reconcile, type TimelineState } from "@/lib/timeline";
+import { columnsToTiers, initTimeline, reconcile, type TimelineState } from "@/lib/timeline";
 import type { Answer, Profile, ProfileLocation, Stance } from "@/lib/types";
 
 export function ProfilePage() {
@@ -49,7 +49,7 @@ function ProfileEditor({ profile }: { profile: Profile }) {
   const current = reconcile(timeline, shown);
   const tiers = columnsToTiers(current.columns);
   const topics = computeTopics(answers, tiers);
-  const canSave = dirty && isComplete(current);
+  const canSave = dirty;
 
   function guarded(action: () => void) {
     try {
@@ -179,7 +179,6 @@ function ProfileEditor({ profile }: { profile: Profile }) {
             }}
           />
         )}
-        {dirty && !isComplete(current) && <p className="hint">Place every issue on the track to save.</p>}
         <div className="row">
           <button type="button" className="primary" disabled={!canSave} onClick={save}>
             Save changes

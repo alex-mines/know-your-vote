@@ -43,6 +43,12 @@ export function SummaryPanel({ answers, topics }: Props) {
         <h3>Not sure</h3>
         {view.notSure.length === 0 ? <p>None.</p> : <p>{view.notSure.map(topicName).join(", ")}</p>}
       </section>
+      {view.importanceUnsure.length > 0 && (
+        <section>
+          <h3>Not sure how important</h3>
+          <p>{view.importanceUnsure.map(topicName).join(", ")}</p>
+        </section>
+      )}
       <p className="hint">{SUMMARY_DISCLAIMER}</p>
     </div>
   );

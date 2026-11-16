@@ -50,3 +50,12 @@ def test_rejects_non_complete_status():
     data["status"] = "draft"
     with pytest.raises(ValidationError):
         Profile.model_validate(data)
+
+
+def test_importance_unsure_is_required_and_a_list_of_topic_ids():
+    data = load()
+    assert data["importance_unsure"], "sample should include a topic the user was not sure how to rank"
+    Profile.model_validate(data)
+    del data["importance_unsure"]
+    with pytest.raises(ValidationError):
+        Profile.model_validate(data)

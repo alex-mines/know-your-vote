@@ -1,11 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { topicById } from "@/lib/content";
-import {
-  groupWith, locate, moveCard, place, placeAtEnd, tierPosition, unplace,
-  type DropTarget, type TimelineState,
-} from "@/lib/timeline";
+import { describeTimeline, place, unplace, type DropTarget, type TimelineState } from "@/lib/timeline";
 
 interface Props {
   state: TimelineState;
@@ -15,26 +12,24 @@ interface Props {
 export function Timeline({ state, onChange }: Props) {
   const dragging = useRef<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
-  const focusId = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (focusId.current) {
-      document.querySelector<HTMLElement>(`[data-topic-card="${focusId.current}"]`)?.focus();
-      focusId.current = null;
-    }
-  });
-
-  function change(next: TimelineState, id: string) {
-    focusId.current = id;
-    onChange(next);
+  function draggedId(event: React.DragEvent): string | null | undefined {
+    const id = dragging.current ?? event.dataTransfer?.getData("text/plain");
+    dragging.current = null;
+    setOver(null);
+    return id;
   }
 
   function drop(event: React.DragEvent, target: DropTarget) {
     event.preventDefault();
-    const id = dragging.current ?? event.dataTransfer?.getData("text/plain");
-    dragging.current = null;
-    setOver(null);
+    const id = draggedId(event);
     if (id) onChange(place(state, id, target));
+  }
+
+  function dropOnTray(event: React.DragEvent) {
+    event.preventDefault();
+    const id = draggedId(event);
+    if (id) onChange(unplace(state, id));
   }
 
   function allowDrop(event: React.DragEvent, key: string) {
@@ -42,64 +37,23 @@ export function Timeline({ state, onChange }: Props) {
     setOver(key);
   }
 
-  function onKeyDown(event: React.KeyboardEvent, id: string) {
-    if (locate(state, id) === -1) return;
-    const earlier = event.key === "ArrowLeft" || event.key === "ArrowUp";
-    const later = event.key === "ArrowRight" || event.key === "ArrowDown";
-    if (!earlier && !later) return;
-    event.preventDefault();
-    change(moveCard(state, id, earlier ? "earlier" : "later"), id);
-  }
-
-  function card(id: string, placed: boolean) {
-    const name = topicById(id).name;
-    const position = tierPosition(state, id);
-    const label = position ? `${name}, tier ${position.tier} of ${position.total}` : `${name}, not placed`;
+  function card(id: string) {
     return (
-      <li key={id} className="topic-card">
-        <button
-          type="button"
-          className="topic-handle"
-          data-topic-card={id}
-          draggable
-          aria-label={label}
-          onDragStart={(event) => {
-            dragging.current = id;
-            event.dataTransfer?.setData("text/plain", id);
-          }}
-          onDragEnd={() => {
-            dragging.current = null;
-            setOver(null);
-          }}
-          onKeyDown={(event) => onKeyDown(event, id)}
-        >
-          {name}
-        </button>
-        {placed ? (
-          <div className="card-actions">
-            <button type="button" aria-label={`Move ${name} earlier`} onClick={() => change(moveCard(state, id, "earlier"), id)}>
-              Earlier
-            </button>
-            <button type="button" aria-label={`Move ${name} later`} onClick={() => change(moveCard(state, id, "later"), id)}>
-              Later
-            </button>
-            <button type="button" aria-label={`Group ${name} with earlier tier`} onClick={() => change(groupWith(state, id, "earlier"), id)}>
-              Group with earlier
-            </button>
-            <button type="button" aria-label={`Group ${name} with later tier`} onClick={() => change(groupWith(state, id, "later"), id)}>
-              Group with later
-            </button>
-            <button type="button" aria-label={`Remove ${name} from the track`} onClick={() => change(unplace(state, id), id)}>
-              Remove
-            </button>
-          </div>
-        ) : (
-          <div className="card-actions">
-            <button type="button" aria-label={`Place ${name} at the end of the track`} onClick={() => change(placeAtEnd(state, id), id)}>
-              Place
-            </button>
-          </div>
-        )}
+      <li
+        key={id}
+        className="topic-card"
+        data-testid={`card-${id}`}
+        draggable
+        onDragStart={(event) => {
+          dragging.current = id;
+          event.dataTransfer?.setData("text/plain", id);
+        }}
+        onDragEnd={() => {
+          dragging.current = null;
+          setOver(null);
+        }}
+      >
+        {topicById(id).name}
       </li>
     );
   }
@@ -109,25 +63,33 @@ export function Timeline({ state, onChange }: Props) {
       key={`gap-${index}`}
       className={`gap${over === `gap-${index}` ? " over" : ""}`}
       data-testid={`gap-${index}`}
-      aria-hidden="true"
       onDragOver={(event) => allowDrop(event, `gap-${index}`)}
       onDragLeave={() => setOver(null)}
       onDrop={(event) => drop(event, { kind: "gap", index })}
     />
   );
 
+  const feedback = describeTimeline(state);
+
   return (
     <div className="timeline">
       <h3>Not placed yet</h3>
-      <ul className="tray" data-testid="tray" aria-label="Issues not placed yet">
-        {state.tray.map((id) => card(id, false))}
+      <ul
+        className={`tray${over === "tray" ? " over" : ""}`}
+        data-testid="tray"
+        aria-label="Issues not placed yet"
+        onDragOver={(event) => allowDrop(event, "tray")}
+        onDragLeave={() => setOver(null)}
+        onDrop={dropOnTray}
+      >
+        {state.tray.map((id) => card(id))}
       </ul>
       <div className="track-labels" aria-hidden="true">
         <span>Most important</span>
         <span>Least important</span>
       </div>
       <ol className="track" data-testid="track" aria-label="Issues from most important to least important">
-        {state.columns.length === 0 && <li className="empty-track">Drag an issue here, or press Place.</li>}
+        {state.columns.length === 0 && <li className="empty-track">Drag an issue here.</li>}
         {gap(0)}
         {state.columns.map((column, index) => (
           <Fragment key={column.join("|")}>
@@ -138,15 +100,21 @@ export function Timeline({ state, onChange }: Props) {
               onDragLeave={() => setOver(null)}
               onDrop={(event) => drop(event, { kind: "column", index })}
             >
-              <ul>{column.map((id) => card(id, true))}</ul>
+              <ul>{column.map((id) => card(id))}</ul>
             </li>
             {gap(index + 1)}
           </Fragment>
         ))}
       </ol>
       <p className="hint">
-        Issues in the same column count as equally important. Use the arrow keys on a focused issue to move it.
+        Drag issues onto the track. Issues in the same column count as equally important. Issues left in Not placed yet
+        count as not sure. Drag an issue back to the top area to remove it from the track.
       </p>
+      <ul className="timeline-feedback" data-testid="timeline-feedback" aria-live="polite">
+        {feedback.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
     </div>
   );
 }

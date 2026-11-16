@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { columnsToTiers, type TimelineState } from "@/lib/timeline";
+import type { TimelineState } from "@/lib/timeline";
 import { Timeline } from "../Timeline";
+import { dragCard } from "./timelineDrag";
 
 let latest: TimelineState;
 
@@ -23,67 +23,54 @@ describe("Timeline", () => {
     expect(screen.getByTestId("track").textContent).not.toMatch(/\d/);
   });
 
-  it("places a tray card at the end with the Place button", async () => {
-    const user = userEvent.setup();
+  it("has no buttons at all and every topic is a draggable card", () => {
+    start([["guns"], ["education"]], ["abortion"]);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    for (const id of ["guns", "education", "abortion"]) {
+      expect(screen.getByTestId(`card-${id}`)).toHaveAttribute("draggable", "true");
+    }
+  });
+
+  it("ignores keyboard input on cards", () => {
+    start([["guns"], ["abortion"]], ["education"]);
+    for (const key of ["Enter", "ArrowRight", "ArrowLeft", "Delete"]) {
+      fireEvent.keyDown(screen.getByTestId("card-guns"), { key });
+      fireEvent.keyDown(screen.getByTestId("card-education"), { key });
+    }
+    expect(latest).toEqual({ columns: [["guns"], ["abortion"]], tray: ["education"] });
+  });
+
+  it("drops onto an existing column to tie", () => {
     start([["guns"]], ["abortion"]);
-    await user.click(screen.getByRole("button", { name: "Place Abortion access at the end of the track" }));
-    expect(latest).toEqual({ columns: [["guns"], ["abortion"]], tray: [] });
-  });
-
-  it("moves a focused card with the arrow keys", async () => {
-    const user = userEvent.setup();
-    start([["guns"], ["abortion"]], []);
-    screen.getByRole("button", { name: "Gun policy, tier 1 of 2" }).focus();
-    await user.keyboard("{ArrowRight}");
-    expect(latest.columns).toEqual([["abortion"], ["guns"]]);
-    expect(screen.getByRole("button", { name: "Gun policy, tier 2 of 2" })).toHaveFocus();
-    await user.keyboard("{ArrowLeft}");
-    expect(latest.columns).toEqual([["guns"], ["abortion"]]);
-  });
-
-  it("ignores arrow keys on tray cards", async () => {
-    const user = userEvent.setup();
-    start([["guns"]], ["abortion"]);
-    screen.getByRole("button", { name: "Abortion access, not placed" }).focus();
-    await user.keyboard("{ArrowRight}");
-    expect(latest).toEqual({ columns: [["guns"]], tray: ["abortion"] });
-  });
-
-  it("groups with the neighbor to make a tie and exposes the tie in the tier label", async () => {
-    const user = userEvent.setup();
-    start([["guns"], ["abortion"]], []);
-    await user.click(screen.getByRole("button", { name: "Group Abortion access with earlier tier" }));
-    expect(latest.columns).toEqual([["guns", "abortion"]]);
-    expect(columnsToTiers(latest.columns)).toEqual({ guns: 1, abortion: 1 });
-    expect(screen.getByRole("button", { name: "Abortion access, tier 1 of 1" })).toBeInTheDocument();
-  });
-
-  it("removes a card from the track back to the tray", async () => {
-    const user = userEvent.setup();
-    start([["guns"], ["abortion"]], []);
-    await user.click(screen.getByRole("button", { name: "Remove Gun policy from the track" }));
-    expect(latest).toEqual({ columns: [["abortion"]], tray: ["guns"] });
-  });
-
-  it("supports drag and drop onto an existing column to tie", () => {
-    start([["guns"]], ["abortion"]);
-    fireEvent.dragStart(screen.getByRole("button", { name: "Abortion access, not placed" }));
-    fireEvent.dragOver(screen.getByTestId("column-0"));
-    fireEvent.drop(screen.getByTestId("column-0"));
+    dragCard("abortion", "column-0");
     expect(latest.columns).toEqual([["guns", "abortion"]]);
     expect(latest.tray).toEqual([]);
   });
 
-  it("supports drag and drop into a gap to create a new tier", () => {
+  it("drops into a gap to create a new tier", () => {
     start([["guns"], ["education"]], ["abortion"]);
-    fireEvent.dragStart(screen.getByRole("button", { name: "Abortion access, not placed" }));
-    fireEvent.drop(screen.getByTestId("gap-1"));
+    dragCard("abortion", "gap-1");
     expect(latest.columns).toEqual([["guns"], ["abortion"], ["education"]]);
+  });
+
+  it("moves a placed card to another column", () => {
+    start([["guns"], ["abortion"]], []);
+    dragCard("guns", "column-1");
+    expect(latest.columns).toEqual([["abortion", "guns"]]);
+  });
+
+  it("drags a placed card back to the tray to make it not placed", () => {
+    start([["guns"], ["abortion"]], []);
+    fireEvent.dragStart(screen.getByTestId("card-guns"));
+    fireEvent.dragOver(screen.getByTestId("tray"));
+    expect(screen.getByTestId("tray")).toHaveClass("over");
+    fireEvent.drop(screen.getByTestId("tray"));
+    expect(latest).toEqual({ columns: [["abortion"]], tray: ["guns"] });
   });
 
   it("highlights drop targets during drag over", () => {
     start([["guns"]], ["abortion"]);
-    fireEvent.dragStart(screen.getByRole("button", { name: "Abortion access, not placed" }));
+    fireEvent.dragStart(screen.getByTestId("card-abortion"));
     fireEvent.dragOver(screen.getByTestId("gap-0"));
     expect(screen.getByTestId("gap-0")).toHaveClass("over");
   });
@@ -92,5 +79,37 @@ describe("Timeline", () => {
     start([["guns"]], ["abortion"]);
     expect(within(screen.getByTestId("tray")).getByText("Abortion access")).toBeInTheDocument();
     expect(within(screen.getByTestId("track")).getByText("Gun policy")).toBeInTheDocument();
+  });
+});
+
+describe("Timeline feedback text", () => {
+  const feedback = () => screen.getByTestId("timeline-feedback").textContent;
+
+  it("is empty before anything is placed except the not-sure line", () => {
+    start([], ["guns", "abortion"]);
+    expect(feedback()).toBe("You are not sure how important Abortion access and Gun policy are.");
+  });
+
+  it("updates as the user drags, saying most and least important", () => {
+    start([], ["guns", "abortion", "education"]);
+    dragCard("guns", "gap-0");
+    expect(feedback()).toContain("You place Gun policy as your most important issue.");
+    expect(feedback()).not.toContain("least important");
+    dragCard("education", "gap-1");
+    expect(feedback()).toContain("You place Public education as your least important issue.");
+    dragCard("abortion", "column-0");
+    expect(feedback()).toContain("You place Abortion access and Gun policy as your most important issues.");
+    expect(feedback()).not.toContain("not sure");
+  });
+
+  it("drops the not-sure line once the tray is empty", () => {
+    start([], ["guns"]);
+    dragCard("guns", "gap-0");
+    expect(feedback()).not.toContain("not sure");
+  });
+
+  it("is announced politely to screen readers", () => {
+    start([], ["guns"]);
+    expect(screen.getByTestId("timeline-feedback")).toHaveAttribute("aria-live", "polite");
   });
 });

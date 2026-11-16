@@ -8,6 +8,7 @@ import { DRAFT_KEY, PROFILE_KEY, getDraft, getProfile, saveDraft, saveProfile } 
 import { buildProfile } from "@/lib/scoring";
 import { newDraft, setLocation } from "@/lib/surveyFlow";
 import { navigationModule, resetNav, router } from "./navMock";
+import { dragCard, placeAllFromTray } from "./timelineDrag";
 import { SurveyFlow } from "../SurveyFlow";
 
 vi.mock("next/navigation", async () => (await import("./navMock")).navigationModule);
@@ -32,15 +33,6 @@ async function answerStatements(user: ReturnType<typeof userEvent.setup>, label:
 
 async function answerContext(user: ReturnType<typeof userEvent.setup>) {
   for (let i = 0; i < CONTEXT_ITEMS.length; i += 1) await user.click(await screen.findByRole("button", { name: "Yes" }));
-}
-
-async function placeAll(user: ReturnType<typeof userEvent.setup>) {
-  for (;;) {
-    const tray = within(await screen.findByTestId("tray"));
-    const next = tray.queryAllByRole("button", { name: /^Place / })[0];
-    if (!next) return;
-    await user.click(next);
-  }
 }
 
 describe("SurveyFlow: new user", () => {
@@ -119,9 +111,8 @@ describe("SurveyFlow: new user", () => {
     await screen.findByText(CONTEXT_ITEMS[0].text);
     await answerContext(user);
     expect(await screen.findByRole("heading", { name: "What matters most to you?" })).toBeInTheDocument();
-    const next = screen.getByRole("button", { name: "Continue" });
-    expect(next).toBeDisabled();
-    await placeAll(user);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+    placeAllFromTray();
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByTestId("summary")).toBeInTheDocument();
     expect(window.localStorage.getItem(PROFILE_KEY)).toBeNull();
@@ -131,6 +122,7 @@ describe("SurveyFlow: new user", () => {
     expect(profile.location).toEqual(LOCATION);
     expect(profile.context.first_time_colorado_voter).toBe(true);
     expect(profile.topics.every((t) => t.tier !== null)).toBe(true);
+    expect(profile.importance_unsure).toEqual([]);
     expect(profile.top_issues.length).toBeGreaterThanOrEqual(3);
     expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(window.localStorage.getItem(PROFILE_KEY)).not.toMatch(/Bannock/);
@@ -143,14 +135,51 @@ describe("SurveyFlow: new user", () => {
     await enterAddress(user);
     await answerStatements(user, "Agree");
     await answerContext(user);
-    await placeAll(user);
-    await user.click(await screen.findByRole("button", { name: `Group ${TOPICS[1].name} with earlier tier` }));
+    placeAllFromTray();
+    await screen.findByTestId("track");
+    dragCard(TOPICS[1].id, "column-0");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(await screen.findByRole("button", { name: "Looks right, save" }));
     const topics = getProfile()!.topics;
     expect(topics[0].tier).toBe(1);
     expect(topics[1].tier).toBe(1);
     expect(topics[2].tier).toBe(2);
+  });
+
+  it("lets the user continue without placing anything and records every topic as not sure how important", async () => {
+    const user = userEvent.setup();
+    render(<SurveyFlow />);
+    await enterAddress(user);
+    await answerStatements(user, "Agree");
+    await answerContext(user);
+    expect(await screen.findByTestId("timeline-feedback")).toHaveTextContent(/You are not sure how important/);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    const summary = within(await screen.findByTestId("summary"));
+    expect(summary.getByRole("heading", { name: "Not sure how important" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Looks right, save" }));
+    const profile = getProfile()!;
+    expect(profile.topics.every((t) => t.tier === null && !t.unsure)).toBe(true);
+    expect(profile.importance_unsure).toHaveLength(TOPICS.length);
+    expect(profile.top_issues).toEqual([]);
+    expect(profile.not_sure).toEqual([]);
+  });
+
+  it("keeps partly placed topics: placed ones get tiers, the rest are not sure how important", async () => {
+    const user = userEvent.setup();
+    render(<SurveyFlow />);
+    await enterAddress(user);
+    await answerStatements(user, "Agree");
+    await answerContext(user);
+    await screen.findByTestId("track");
+    dragCard("guns", "gap-0");
+    expect(screen.getByTestId("timeline-feedback")).toHaveTextContent("You place Gun policy as your most important issue.");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Looks right, save" }));
+    const profile = getProfile()!;
+    expect(profile.topics.find((t) => t.topic_id === "guns")!.tier).toBe(1);
+    expect(profile.importance_unsure).not.toContain("guns");
+    expect(profile.importance_unsure).toHaveLength(TOPICS.length - 1);
+    expect(profile.top_issues).toEqual(["guns"]);
   });
 
   it("skips the timeline when every statement is Not sure and saves a profile with no tiers", async () => {
@@ -174,7 +203,7 @@ describe("SurveyFlow: new user", () => {
     await enterAddress(user);
     await answerStatements(user, "Agree");
     await answerContext(user);
-    await placeAll(user);
+    placeAllFromTray();
     await user.click(await screen.findByRole("button", { name: "Continue" }));
     await user.click(await screen.findByRole("button", { name: "Edit my answers" }));
     expect(await screen.findByText(STATEMENTS[0].text)).toBeInTheDocument();
@@ -256,7 +285,7 @@ describe("SurveyFlow: returning users", () => {
     await user.click(await screen.findByRole("button", { name: "Keep this location" }));
     await answerStatements(user, "Disagree");
     await answerContext(user);
-    await placeAll(user);
+    placeAllFromTray();
     await user.click(await screen.findByRole("button", { name: "Continue" }));
     await user.click(await screen.findByRole("button", { name: "Looks right, save" }));
     expect(getProfile()!.profile_hash).not.toBe(old.profile_hash);

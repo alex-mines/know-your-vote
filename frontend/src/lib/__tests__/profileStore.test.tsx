@@ -34,6 +34,15 @@ describe("profile store", () => {
     expect(parseProfile(JSON.stringify({ schema_version: 1, status: "complete" })).status).toBe("none");
   });
 
+  it("fills importance_unsure for profiles saved before the field existed", () => {
+    const { importance_unsure, ...legacy } = buildProfile({
+      answers: allConservative(), context: { first_time_colorado_voter: null }, tiers: { guns: 1 }, location: LOCATION,
+    });
+    expect(importance_unsure.length).toBeGreaterThan(0);
+    window.localStorage.setItem(PROFILE_KEY, JSON.stringify(legacy));
+    expect(getProfile()!.importance_unsure).toEqual(importance_unsure);
+  });
+
   it("flags an older schema version as outdated", () => {
     window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ schema_version: 0 }));
     expect(getProfile()).toBeNull();

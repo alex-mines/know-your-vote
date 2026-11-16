@@ -118,6 +118,10 @@ export function computeProfileHash(answers: Answer[], topics: ProfileTopic[], lo
   );
 }
 
+export function importanceUnsureIds(topics: ProfileTopic[]): string[] {
+  return topics.filter((t) => !t.unsure && t.tier === null).map((t) => t.topic_id);
+}
+
 export interface ProfileInput {
   answers: Answer[];
   context: ProfileContext;
@@ -145,5 +149,6 @@ export function buildProfile(input: ProfileInput): Profile {
     axes: { fiscal: computeAxis(answers, "fiscal"), social: computeAxis(answers, "social") },
     top_issues: selectTopIssues(topics).ids,
     not_sure: topics.filter((t) => t.unsure).map((t) => t.topic_id),
+    importance_unsure: importanceUnsureIds(topics),
   };
 }

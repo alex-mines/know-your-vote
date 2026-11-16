@@ -16,7 +16,7 @@ import {
   TOTAL_ITEMS, answerContext, answerStatement, continueFromTimeline, currentItem, editAnswers,
   goBack, newDraft, setLocation, setTiers,
 } from "@/lib/surveyFlow";
-import { columnsToTiers, initTimeline, isComplete, reconcile, type TimelineState } from "@/lib/timeline";
+import { columnsToTiers, initTimeline, reconcile, type TimelineState } from "@/lib/timeline";
 import type { ProfileLocation, ProfileStatus, SurveyDraft } from "@/lib/types";
 
 const STORAGE_MESSAGE = "Your browser could not save your answers. Free some storage space and try again.";
@@ -200,13 +200,13 @@ function TimelineStep({ draft, shown, header, onTiers, onBack, onContinue }: Tim
     <div className="stack">
       {header}
       <h1>What matters most to you?</h1>
-      <p>Put the issues in order from most important to least important. Place issues side by side when they matter equally.</p>
+      <p>Drag the issues in order from most important to least important. Drop issues in the same column when they matter equally. Leave an issue in Not placed yet if you are not sure how important it is.</p>
       <Timeline state={current} onChange={change} />
       <div className="row">
         <button type="button" onClick={onBack}>
           Back
         </button>
-        <button type="button" className="primary" disabled={!isComplete(current)} onClick={onContinue}>
+        <button type="button" className="primary" onClick={onContinue}>
           Continue
         </button>
       </div>
