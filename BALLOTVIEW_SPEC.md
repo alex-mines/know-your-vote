@@ -353,7 +353,7 @@ None. This module calls:
    3. No other district's House race appears.
 4. Saved list tests: save, unsave, ballot order, drop on district change, removal on clear, corrupt JSON, unknown ID.
 5. Component tests: groups and filter, item click navigates, Save and "Ask about this" do not navigate, badge on 200 and none on 404 or error, binding and rebinding the chat panel, county link fallback, banner text.
-6. Geocoder format check: one real `POST /geocode` call per format assumption (section 5.1, rule 4). Record the result in this spec.
+6. Geocoder format: verified 2026-11-16 with a live Census call (1500 Illinois St, Golden): congressional `BASENAME = "7"`, state senate `"22"`, state house `"27"`, county GEOID `"08059"`. Matches section 5.1, rule 4.
 
 Regression policy: the same as SPEC.md section 18. Every behavior has a test, and each test was seen failing once by breaking the code on purpose.
 
