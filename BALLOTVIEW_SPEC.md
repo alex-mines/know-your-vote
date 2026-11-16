@@ -1,6 +1,6 @@
 # Ballot View: Specification
 
-Owner: Alex. Status: draft v0.1, not implemented. Last updated 2026-11-12.
+Owner: Alex. Status: draft v0.1, not implemented. Last updated 2026-11-16.
 
 This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2. The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot it links to are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
 
@@ -83,13 +83,14 @@ Contest {
   number: string | null           // measures only ("81", "136", "JJ")
   ballot_title: string | null     // measures only: the full official ballot title, verbatim. null for offices.
   district: { kind: "congressional", id: string } | null   // null = statewide
-  candidates: [ { name: string, party: string, running_mate: string | null } ]   // candidate contests only, in ballot order. [] for measures.
+  candidates: [ { id: string, name: string, party: string, running_mate: string | null } ]   // candidate contests only, in ballot order. [] for measures.
   official_urls: [ string ]       // SOS page, Blue Book page, measure text
 }
 ```
 
 Field rules:
-1. `title` matches the RESEARCH_SPEC.md section 7 field. `ballot_title` and `running_mate` are additions. **[OPEN]** Chris confirms (section 16, item 1).
+1. `title` matches the RESEARCH_SPEC.md section 7 field. `ballot_title`, `running_mate` and the `ContestFile` wrapper are additions. `backend/app/research/contests.py` already accepts the wrapper and passes extra fields to the agent unchanged (checked 2026-11-16). Chris documents them in RESEARCH_SPEC.md section 7 (section 16, item 1).
+1a. Candidate `id` follows RESEARCH_SPEC.md section 7: `<contest id>--<name slug>`, for example `co-2026-us-senate--jane-doe`. The slug is the name in lowercase ASCII with every run of other characters turned into one hyphen. A ticket uses the top candidate's name. The file always gives `id` explicitly, so the frontend and the detail view read it and never derive it. `contests.py` rejects the file if an `id` does not start with its contest ID or repeats within the contest.
 2. `party` is the party name exactly as the SOS list prints it. Unaffiliated candidates use the SOS wording.
 3. `running_mate` is set for the Governor and Lieutenant Governor ticket only. Otherwise `null`.
 4. `district.id` is the bare district number as a string, exactly as `POST /geocode` returns it (`"7"`, not `"07"` or `"District 7"`). Section 8.1 depends on an exact string match.
@@ -331,14 +332,15 @@ None. This module calls:
 |---|---|---|
 | Aaron, Survey and Profile | `useProfile()`, `onProfileChange`, `location.districts`, `location.county_fips`, `location.county_name` | Nothing. This module never writes the profile keys. |
 | Chris, Research and Chat | `GET /research/{id}?cached_only=1`, `POST /chat` | The contest file and the ID scheme, for `get_contest`. |
-| Varsha, Comparison and Detail | The detail route `/ballot/{contest_id}` | `getContest(id)`. Navigation from each list item. |
+| Varsha, Comparison and Detail | The detail route `/ballot/{contest_id}` | `getContest(id)`, with each candidate's `id` (the `candidate_id` in `ResearchResult`). Navigation from each list item. |
 | Dashboard owner **[OPEN]** | Nothing | `getSavedContestIds()`, `useSavedContests()`, `onSavedChange`, `getContest(id)`. |
 
 ## 14. Testing
 
 1. Validation test for the contest file (frontend vitest):
    1. `schema_version` is 1. Every `sources` entry has a URL and `retrieved_at`.
-   2. Every ID is unique and matches `^co-2026-[a-z0-9-]+$`.
+   2. Every contest ID is unique and matches `^co-2026-[a-z0-9]+(?:-[a-z0-9]+)*$` (the same pattern as `contests.py`; a double hyphen is reserved for candidate IDs).
+   2a. Every candidate has an `id` that equals `<contest id>--<slug of name>` by the rule in section 5.1, rule 1a, and is unique within its contest.
    3. Exactly 14 measures. Exactly 8 US House contests, with `district.id` `"1"` to `"8"`.
    4. Every `district.id` matches `^[1-8]$`. Every `district.kind` is `"congressional"`.
    5. Candidate contests have at least one candidate and `ballot_title = null`. Measures have no candidates, and `number` and `ballot_title` are set.
@@ -374,7 +376,7 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 
 ## 16. Open questions
 
-1. **Contest record additions** (Chris): confirm the `ContestFile` wrapper and the `ballot_title` and `running_mate` fields (section 5.1). RESEARCH_SPEC.md section 7 then points here for the shape.
+1. **Contest record additions** (Chris): `contests.py` already accepts the `ContestFile` wrapper and the `ballot_title` and `running_mate` fields (checked 2026-11-16). Still to do: document them in RESEARCH_SPEC.md section 7, or point that section here for the shape.
 2. **Chat panel component** (Chris or Alex): who builds the panel UI that consumes the SSE stream. This spec covers only the binding.
 3. **Dashboard and PDF export owner**: SPEC.md section 2 names Alex, the README ownership table names no one.
 4. **Badge calls** (Chris): one `cached_only` call per contest is about 25 calls per page load. A batch endpoint such as `GET /research?cached_only=1&ids=...` would replace them.
