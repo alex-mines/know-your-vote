@@ -1,6 +1,6 @@
 # Research Agent and Chatbot: Specification
 
-Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` (answers from stored research) implemented. Chat web search not built yet. Last updated 2026-11-16.
+Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` (answers from stored research) implemented. Chat web search not built yet. Last updated 2026-11-17.
 
 This spec covers the research agent and the chatbot. It follows the submitted proposal and [outline.md](outline.md). The survey and the profile are in [SPEC.md](SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 19).
 
@@ -424,6 +424,8 @@ How it is built (decided 2026-11-16):
 3. **A stale result is still used.** A result built with an older `PROMPT_VERSION` or past the TTL is still sourced and verified, so the chat answers from it instead of starting a rebuild. Only a result with an older schema version, or no result, starts a build.
 4. **Each question is a `chat` run** in the `runs` table, with usage and cost, and a copy of its build's `s1`..`sN` so the evaluation can find each cited snapshot by run. The question and the answer are not stored.
 5. The chat prompt has its own version, `CHAT_PROMPT_VERSION`, recorded on chat runs. Changing it never makes a stored result stale.
+6. **Refusals fall back to another model.** Chat requests send server-side `fallbacks: "default"`, like builds. If the model declines mid-answer, the fallback model continues from the partial text on the same stream, so text already sent stays valid. The run records the model that served the answer (`served_by`) and prices the usage at that model's rates (no cost when it has no listed price). A refusal with no fallback is `MODEL_REFUSED`.
+7. **Earlier answers go back without markers.** The `[sN]` markers in the thread's assistant turns are removed before they reach the model, so the model never sees markers it did not get from the citation feature and never writes its own.
 
 Chat rules:
 1. Plain English, under 200 words unless the user asks for more.
@@ -447,7 +449,7 @@ event: error    data: {"code": "..."}
 
 1. `delta` text includes the markers, for example `"... a graduated income tax [s1]."`.
 2. `sources` lists the cited sources in the order first cited, with the same fields as `ResearchResult.sources` (lean and provenance included, so the panel shows the AllSides attribution). `citations` has every cited passage, so the panel can show the quote behind each marker. `unverified_markers` lists source IDs with at least one passage not found in the snapshot.
-3. `error` codes inside the stream: `RESEARCH_FAILED`, `MODEL_REFUSED`, `RESEARCH_UNAVAILABLE`, `RATE_LIMITED` (a needed build is over the build limit), `BUILD_PENDING` (from the research step), `MODEL_ERROR`, `CHAT_UNAVAILABLE` (the API key was rejected) and `CHAT_FAILED` (anything else). An error ends the stream with no `sources` or `done`.
+3. `error` codes inside the stream: `RESEARCH_FAILED`, `MODEL_REFUSED`, `RESEARCH_UNAVAILABLE`, `RATE_LIMITED` (a needed build is over the build limit), `BUILD_PENDING` (from the research step), `MODEL_ERROR` (including an answer cut off at the output limit), `CHAT_UNAVAILABLE` (the API key was rejected) and `CHAT_FAILED` (anything else, in the research step or the answer). Every stream ends with `done` or `error`; an error ends it with no `sources` or `done`.
 4. If the model fails after text has started, the client keeps the partial text, as in `/survey/ask`. If the client disconnects, the run is marked failed.
 
 ## 10. Store and freshness

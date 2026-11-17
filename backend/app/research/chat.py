@@ -9,7 +9,9 @@ POST /chat streams Server-Sent Events. For one question:
    with up to CONTEXT_CHARS of context around each (less when the page is quoted often). That material is the same for every question about a contest, so it
    sits in the prompt cache; the thread and the question come after it.
 3. The answer streams as `delta` events. The API attaches citations to the text blocks it cites; when a cited
-   block ends, its source markers (" [s3]") are streamed after it.
+   block ends, its source markers (" [s3]") are streamed after it. A refusal is retried on a fallback model by
+   the API (server-side fallbacks); on a stream the fallback continues from the partial text, so the client
+   still sees one answer. An answer cut off at max_tokens ends with an error, not `done`.
 4. Every cited passage is checked in code against the source's full stored snapshot (the same snapshot the
    build verified against). A failure is reported in `unverified_markers`, so the sources panel can flag it.
 5. Each question is logged as a `chat` run with its usage and cost. The question and the answer are not stored.
@@ -21,7 +23,9 @@ the model says the sources do not answer the question instead.
 
 import asyncio
 import json
+import logging
 import os
+import re
 from collections.abc import AsyncIterator, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
@@ -29,6 +33,7 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.research.agent import (
+    BETAS,
     MODEL_ERROR,
     MODEL_REFUSED,
     RESEARCH_FAILED,
@@ -51,10 +56,13 @@ MAX_TURN_CHARS = 2000
 CONTEXT_CHARS = 1500  # around each quoted passage, half before and half after, shrunk to fit MAX_DOCUMENT_CHARS
 MAX_DOCUMENT_CHARS = 6000
 EXCERPT_GAP = " [...] "
+MARKER = re.compile(r" ?\[s\d+\]")  # the source markers the stream adds after cited text
 SUMMARY_FIELDS = ("contest_id", "contest_type", "built_at", "candidate", "measure", "gaps", "conflicts", "balance", "outcome")
 
 CHAT_UNAVAILABLE = "CHAT_UNAVAILABLE"
 CHAT_FAILED = "CHAT_FAILED"
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------- request
@@ -187,7 +195,7 @@ def build_messages(contest: dict, result: dict, documents: list[Document], reque
         *(d.block for d in documents),
         {"type": "text", "text": f"{chat_material_intro(contest)}\n\n{summary}", "cache_control": {"type": "ephemeral"}},
     ]
-    turns = [(t.role, t.text) for t in request.thread] + [("user", request.question)]
+    turns = [(t.role, _history_text(t)) for t in request.thread] + [("user", request.question)]
     messages = []
     for index, (role, text) in enumerate(turns):
         if index == 0:
@@ -195,6 +203,14 @@ def build_messages(contest: dict, result: dict, documents: list[Document], reque
         else:
             messages.append({"role": role, "content": text})
     return messages
+
+
+def _history_text(turn: ChatTurn) -> str:
+    """An earlier answer goes back without its [sN] markers. The stream added them after cited text; left in,
+    they would teach the model to write markers itself, and those would have no citation behind them."""
+    if turn.role != "assistant":
+        return turn.text
+    return MARKER.sub("", turn.text).strip() or turn.text
 
 
 # ---------------------------------------------------------------- model client
@@ -293,22 +309,28 @@ class ChatAgent:
             "messages": messages,
             "thinking": {"type": "adaptive"},
             "output_config": {"effort": self.effort},
+            # A refusal is retried on a fallback model chosen by the API. Mid-answer, the fallback continues the
+            # partial text on the same stream, so the deltas already sent stay valid.
+            "betas": BETAS,
+            "fallbacks": "default",
         }
 
     async def answer(self, contest: dict, stored: StoredResult, request: ChatRequest) -> AsyncIterator[tuple[str, dict]]:
         """(event name, data) pairs for the SSE stream, ending with `done` or `error`."""
-        documents = await asyncio.to_thread(build_documents, stored, self.store)
         run_id = await asyncio.to_thread(self.store.start_run, "chat", contest["id"], CHAT_PROMPT_VERSION, self.model)
         usage, served_by, passages, finished = Usage(), self.model, [], False
 
         def finish(status: str, error: str | None = None) -> None:
             nonlocal finished
             finished = True
+            # Top-level usage covers the attempt that produced the answer, so it is priced at that model's rates
+            # (None when a fallback model has no price listed).
             self.store.finish_run(
-                run_id, status, 0, {**_usage_dict(usage), "served_by": served_by}, usage.cost(self.model), None, error
+                run_id, status, 0, {**_usage_dict(usage), "served_by": served_by}, usage.cost(served_by), None, error
             )
 
         try:
+            documents = await asyncio.to_thread(build_documents, stored, self.store)
             # The chat run gets the build's s1..sN, so the evaluation can read each cited snapshot by run.
             await asyncio.to_thread(self.store.copy_sources, stored.run_id, run_id)
             yield "status", {"state": "answering"}
@@ -329,8 +351,10 @@ class ChatAgent:
                 elif event.kind == "end":
                     usage.add(event.usage)
                     served_by = event.model or served_by
-                    if event.stop_reason == "refusal":
+                    if event.stop_reason == "refusal":  # declined by the fallback model too, or none was available
                         raise ResearchError(MODEL_REFUSED, "refusal")
+                    if event.stop_reason == "max_tokens":  # the answer was cut off
+                        raise ResearchError(MODEL_ERROR, "response hit max_tokens")
             sources = _sources_event(stored.result, passages)
             await asyncio.to_thread(finish, "succeeded")
             yield "sources", sources
@@ -340,6 +364,7 @@ class ChatAgent:
             code = {MODEL_REFUSED: MODEL_REFUSED, RESEARCH_UNAVAILABLE: CHAT_UNAVAILABLE}.get(exc.code, MODEL_ERROR)
             yield "error", {"code": code}
         except Exception as exc:
+            logger.exception("chat run %s failed", run_id)
             await asyncio.to_thread(finish, "failed", f"INTERNAL_ERROR: {type(exc).__name__}")
             yield "error", {"code": CHAT_FAILED}
         finally:
@@ -402,18 +427,23 @@ async def chat_events(
     agent_factory: Callable[[], ChatAgent],
     allow_build: Callable[[], bool],
 ) -> AsyncIterator[str]:
-    """The SSE body for one question (section 9.3)."""
-    stored = await service.cached(contest["id"])
-    if stored is None:
-        yield sse("status", {"state": "researching"})
-        try:
-            await service.get(contest["id"], allow_build=allow_build)
-        except ServiceError as exc:
-            yield sse("error", {"code": exc.code})
-            return
+    """The SSE body for one question (section 9.3). Every stream ends with `done` or `error`: a failure the
+    research step or the agent does not turn into a code becomes CHAT_FAILED."""
+    try:
         stored = await service.cached(contest["id"])
         if stored is None:
-            yield sse("error", {"code": RESEARCH_FAILED})
-            return
-    async for name, data in agent_factory().answer(contest, stored, request):
-        yield sse(name, data)
+            yield sse("status", {"state": "researching"})
+            try:
+                await service.get(contest["id"], allow_build=allow_build)
+            except ServiceError as exc:
+                yield sse("error", {"code": exc.code})
+                return
+            stored = await service.cached(contest["id"])
+            if stored is None:
+                yield sse("error", {"code": RESEARCH_FAILED})
+                return
+        async for name, data in agent_factory().answer(contest, stored, request):
+            yield sse(name, data)
+    except Exception:
+        logger.exception("chat for %s failed", contest["id"])
+        yield sse("error", {"code": CHAT_FAILED})

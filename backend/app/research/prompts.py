@@ -10,7 +10,7 @@ recorded on chat runs, so changing it never makes a stored result stale.
 """
 
 PROMPT_VERSION = "research-2026-11-14.4"
-CHAT_PROMPT_VERSION = "chat-2026-11-16.1"
+CHAT_PROMPT_VERSION = "chat-2026-11-17.1"
 
 BUILD_SYSTEM = """\
 You research one item on the Colorado 2026 general election ballot, a candidate race or a ballot measure, \

@@ -189,6 +189,7 @@ def test_request_has_cited_documents_then_cached_summary_then_question(store):
     assert params["system"] == CHAT_SYSTEM
     assert params["model"] == chat_module.MODEL and params["output_config"] == {"effort": chat_module.EFFORT}
     assert params["thinking"] == {"type": "adaptive"}
+    assert params["betas"] == ["server-side-fallback-2026-07-01"] and params["fallbacks"] == "default"
     assert "tools" not in params and "output_config" in params and "format" not in params["output_config"]
     [message] = params["messages"]
     document, summary, question = message["content"]
@@ -205,13 +206,22 @@ def test_request_has_cited_documents_then_cached_summary_then_question(store):
 def test_thread_follows_the_material(store):
     seed(store)
     model = FakeChatModel()
-    thread = [{"role": "user", "text": "Hi"}, {"role": "assistant", "text": "Hello [s1]."}]
+    thread = [{"role": "user", "text": "Hi [s2]"}, {"role": "assistant", "text": "Hello [s1] [s3].\n\nMore [s12]"}]
     ask(make_client(store, model)[0], question="And then?", thread=thread)
     messages = model.calls[0]["messages"]
     assert [m["role"] for m in messages] == ["user", "assistant", "user"]
-    assert messages[0]["content"][-1] == {"type": "text", "text": "Hi"}
+    assert messages[0]["content"][-1] == {"type": "text", "text": "Hi [s2]"}  # the user's own text is kept as is
     assert messages[0]["content"][-2]["cache_control"] == {"type": "ephemeral"}
-    assert messages[1:] == [{"role": "assistant", "content": "Hello [s1]."}, {"role": "user", "content": "And then?"}]
+    # The markers the stream added to an earlier answer are removed before it goes back to the model.
+    assert messages[1:] == [{"role": "assistant", "content": "Hello.\n\nMore"}, {"role": "user", "content": "And then?"}]
+
+
+def test_answer_that_is_only_markers_is_sent_unchanged(store):
+    seed(store)
+    model = FakeChatModel()
+    thread = [{"role": "user", "text": "Hi"}, {"role": "assistant", "text": "[s1]"}]
+    ask(make_client(store, model)[0], question="And then?", thread=thread)
+    assert model.calls[0]["messages"][1] == {"role": "assistant", "content": "[s1]"}
 
 
 def test_material_is_identical_for_every_question(store):
@@ -261,6 +271,32 @@ def test_failed_research_is_an_error_event_and_no_model_call(store):
     assert model.calls == []
 
 
+def test_unexpected_research_failure_is_an_error_event(store, monkeypatch):
+    async def broken(self, contest_id):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(chat_module.ResearchService, "cached", broken)
+    model = FakeChatModel()
+    evts = events(ask(make_client(store, model)[0]))
+    assert evts == [("error", {"code": CHAT_FAILED})]
+    assert model.calls == []
+
+
+def test_unexpected_failure_building_the_material_is_an_error_event(store, monkeypatch):
+    seed(store)
+
+    def broken(stored, store_):
+        raise KeyError("sources")
+
+    monkeypatch.setattr(chat_module, "build_documents", broken)
+    model = FakeChatModel()
+    evts = events(ask(make_client(store, model)[0]))
+    assert evts == [("error", {"code": CHAT_FAILED})]
+    assert model.calls == []
+    [run] = chat_runs(store)
+    assert (run.status, run.error) == ("failed", "INTERNAL_ERROR: KeyError")
+
+
 def test_build_rate_limit_is_an_error_event(store):
     client, log = make_client(store, FakeChatModel(), build_limit=0)
     assert events(ask(client))[-1] == ("error", {"code": "RATE_LIMITED"})
@@ -293,6 +329,28 @@ def test_refusal_is_an_error_event(store):
     evts = events(ask(make_client(store, FakeChatModel([end("refusal")]))[0]))
     assert evts[-1] == ("error", {"code": MODEL_REFUSED})
     assert chat_runs(store)[0].error.startswith(MODEL_REFUSED)
+
+
+def test_answer_cut_off_at_max_tokens_is_an_error_event(store):
+    seed(store)
+    script = [text("creates a graduated"), cite(SENTENCE), END_BLOCK, end("max_tokens")]
+    evts = events(ask(make_client(store, FakeChatModel(script))[0]))
+    assert answer_text(evts) == "creates a graduated [s1]"  # the client keeps the partial text
+    assert evts[-1] == ("error", {"code": MODEL_ERROR})
+    assert "sources" not in dict(evts) and "done" not in dict(evts)
+    [run] = chat_runs(store)
+    assert run.status == "failed" and "max_tokens" in run.error
+
+
+def test_answer_from_a_fallback_model_is_logged_as_served_by_it(store):
+    seed(store)
+    fallback_end = ModelEvent("end", stop_reason="end_turn", usage=USAGE, model="claude-opus-4-8")
+    script = [text("Partial "), END_BLOCK, ModelEvent("block_end"), text("rest."), END_BLOCK, fallback_end]
+    evts = events(ask(make_client(store, FakeChatModel(script))[0]))
+    assert answer_text(evts) == "Partial rest." and evts[-1] == ("done", {})
+    [run] = chat_runs(store)
+    assert run.status == "succeeded" and run.usage["served_by"] == "claude-opus-4-8"
+    assert run.cost_usd is None  # no price listed for the fallback model, rather than the wrong one
 
 
 async def test_client_disconnect_marks_the_run_failed(store):
