@@ -107,7 +107,7 @@ class BuildOutcome:
 
 
 @dataclass
-class _Usage:
+class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_input_tokens: int = 0
@@ -198,7 +198,7 @@ class ResearchAgent:
             store=self.store, run_id=run_id, contest=contest, search=self.search, fetcher=self.fetcher,
             lean=self.lean, budgets=self.budgets, clock=self.clock,
         )
-        usage, state = _Usage(), _State(served_by=self.model)
+        usage, state = Usage(), _State(served_by=self.model)
         try:
             async with asyncio.timeout(self.hard_timeout):
                 result, report = await self._loop(contest, run_id, tools, usage, state)
@@ -360,7 +360,7 @@ class ResearchAgent:
             usage.cost(self.model), dropped, f"{code}: {detail}" if detail else code,
         )
 
-    def _usage_dict(self, usage: _Usage, state: _State, tools: ResearchTools) -> dict:
+    def _usage_dict(self, usage: Usage, state: _State, tools: ResearchTools) -> dict:
         return {
             "requests": usage.requests,
             "input_tokens": usage.input_tokens,

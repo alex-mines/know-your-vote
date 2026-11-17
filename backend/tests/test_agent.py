@@ -723,7 +723,7 @@ def test_prompt_topic_list_matches_the_survey():
 
 
 def test_cost_uses_cache_prices():
-    usage_ = agent_module._Usage()
+    usage_ = agent_module.Usage()
     usage_.add(usage(input_tokens=1_000_000, output_tokens=100_000, read=2_000_000, write=1_000_000))
     assert usage_.cost("claude-opus-5-5") == pytest.approx(4 + 2 + 0.4 + 5)
     assert usage_.cost("some-other-model") is None
