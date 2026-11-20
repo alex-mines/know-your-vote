@@ -86,7 +86,7 @@ class FakeSearch:
         self.error = error
         self.queries = []
 
-    async def search(self, query, recency="any"):
+    async def search(self, query, recency="any", before=None):
         self.queries.append((query, recency))
         if self.error:
             raise SearchError(self.error)
@@ -275,7 +275,10 @@ async def test_requests_keep_a_stable_cacheable_prefix(store):
         assert {k: v for k, v in earlier.items() if k != "messages"} == {k: v for k, v in later.items() if k != "messages"}
         assert later["messages"][: len(earlier["messages"])] == earlier["messages"]
     assert CONTEST["id"] not in json.dumps(first["tools"]) + first["system"]
-    assert first["messages"] == [{"role": "user", "content": f"Research contest {CONTEST['id']}."}]
+    assert first["messages"] == [{"role": "user", "content": (
+        f"Research contest {CONTEST['id']}. Research date: November 2, 2026, before election day. "
+        "Use only sources published before November 3, 2026."
+    )}]
 
 
 async def test_tool_results_reach_the_model(store):

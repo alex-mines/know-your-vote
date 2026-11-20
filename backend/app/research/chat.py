@@ -8,17 +8,21 @@ POST /chat streams Server-Sent Events. For one question:
    Each document is the source's stored snapshot trimmed to the passages the result quotes, each kept whole,
    with up to CONTEXT_CHARS of context around each (less when the page is quoted often). That material is the same for every question about a contest, so it
    sits in the prompt cache; the thread and the question come after it.
-3. The answer streams as `delta` events. The API attaches citations to the text blocks it cites; when a cited
+3. When that material does not answer the question, the model may search the web (chat_tools.py): at most
+   3 searches and 4 pages per question. Fetched pages come back as citable search results, are stored as new
+   sources of the chat run, and never change the stored ResearchResult. While tools run, the stream says
+   "searching".
+4. The answer streams as `delta` events. The API attaches citations to the text blocks it cites; when a cited
    block ends, its source markers (" [s3]") are streamed after it. A refusal is retried on a fallback model by
    the API (server-side fallbacks); on a stream the fallback continues from the partial text, so the client
    still sees one answer. An answer cut off at max_tokens ends with an error, not `done`.
-4. Every cited passage is checked in code against the source's full stored snapshot (the same snapshot the
+5. Every cited passage is checked in code against the source's full stored snapshot (the same snapshot the
    build verified against). A failure is reported in `unverified_markers`, so the sources panel can flag it.
-5. Each question is logged as a `chat` run with its usage and cost. The question and the answer are not stored.
+6. Each question is logged as a `chat` run with its usage, cost, searches and pages. The question and the answer are not stored.
 
 The chat agent never sees the profile: the request model forbids extra fields, so a profile sent by mistake
-is a 422. Searching the web when the stored material does not answer (section 9.2 step 4) is not built yet;
-the model says the sources do not answer the question instead.
+is a 422. Search queries are written by the model about the contest; the prompt tells it never to put the
+voter's personal details in them.
 """
 
 import asyncio
@@ -34,6 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.research.agent import (
     BETAS,
+    _tool_result,
     MODEL_ERROR,
     MODEL_REFUSED,
     RESEARCH_FAILED,
@@ -42,14 +47,20 @@ from app.research.agent import (
     Usage,
     _api_message,
 )
+from app.research.cutoff import parse_day
+from app.research.chat_tools import CHAT_BUDGETS, CHAT_TOOL_DEFINITIONS, ChatTools
+from app.research.lean import LeanTable, default_table
 from app.research.prompts import CHAT_PROMPT_VERSION, CHAT_SYSTEM, chat_material_intro
+from app.research.search import SearchProvider
 from app.research.service import ResearchService, ServiceError
-from app.research.store import ResearchStore, StoredResult
+from app.research.store import CachingFetcher, ResearchStore, StoredResult
+from app.research.tools import Budgets
 from app.research.verify import ELLIPSIS, normalize
 
 MODEL = os.environ.get("KYV_CHAT_MODEL", "claude-opus-5-5")
 EFFORT = os.environ.get("KYV_CHAT_EFFORT", "medium")
 MAX_TOKENS = 4000  # adaptive thinking plus an answer of about 200 words
+MAX_TURNS = 6  # model requests per question: the answer, plus rounds of searching and reading
 MAX_QUESTION_CHARS = 500
 MAX_THREAD_TURNS = 6
 MAX_TURN_CHARS = 2000
@@ -193,7 +204,11 @@ def build_messages(contest: dict, result: dict, documents: list[Document], reque
     summary = json.dumps({key: result.get(key) for key in SUMMARY_FIELDS}, separators=(",", ":"))
     material = [
         *(d.block for d in documents),
-        {"type": "text", "text": f"{chat_material_intro(contest)}\n\n{summary}", "cache_control": {"type": "ephemeral"}},
+        {
+            "type": "text",
+            "text": f"{chat_material_intro(contest, parse_day(result.get('sources_before')))}\n\n{summary}",
+            "cache_control": {"type": "ephemeral"},
+        },
     ]
     turns = [(t.role, _history_text(t)) for t in request.thread] + [("user", request.question)]
     messages = []
@@ -222,11 +237,15 @@ class ModelEvent:
 
     kind: Literal["text", "citation", "block_end", "end"]
     text: str = ""
-    document_index: int | None = None
+    document_index: int | None = None  # a citation of a stored document
     cited_text: str = ""
+    search_result_index: int | None = None  # a citation of a page fetched for this question, by block range
+    start_block: int | None = None
+    end_block: int | None = None
     stop_reason: str | None = None
     usage: Any = None
     model: str | None = None
+    content: Any = None  # the final message's content blocks, on `end`
 
 
 class ChatModel(Protocol):
@@ -255,6 +274,9 @@ class AnthropicChatModel:
                             yield ModelEvent(
                                 "citation", document_index=getattr(citation, "document_index", None),
                                 cited_text=getattr(citation, "cited_text", "") or "",
+                                search_result_index=getattr(citation, "search_result_index", None),
+                                start_block=getattr(citation, "start_block_index", None),
+                                end_block=getattr(citation, "end_block_index", None),
                             )
                     elif event.type == "content_block_stop":
                         yield ModelEvent("block_end")
@@ -265,7 +287,9 @@ class AnthropicChatModel:
             raise ResearchError(MODEL_ERROR, f"HTTP {exc.status_code}: {_api_message(exc)}") from exc
         except errors.APIError as exc:
             raise ResearchError(MODEL_ERROR, type(exc).__name__) from exc
-        yield ModelEvent("end", stop_reason=final.stop_reason, usage=final.usage, model=final.model)
+        yield ModelEvent(
+            "end", stop_reason=final.stop_reason, usage=final.usage, model=final.model, content=final.content
+        )
 
 
 # ---------------------------------------------------------------- agent
@@ -295,14 +319,34 @@ def passage_found(quote: str, normal_text: str) -> bool:
 
 
 class ChatAgent:
-    def __init__(self, *, model_client: ChatModel, store: ResearchStore, model: str = MODEL, effort: str = EFFORT):
+    """Answers one question. With a search provider it can also search the web (section 9.2 step 4); without
+    one (tests, or answering from stored research only) the request has no tools."""
+
+    def __init__(
+        self,
+        *,
+        model_client: ChatModel,
+        store: ResearchStore,
+        search: SearchProvider | None = None,
+        fetcher: CachingFetcher | None = None,
+        lean: LeanTable | None = None,
+        budgets: Budgets = CHAT_BUDGETS,
+        model: str = MODEL,
+        effort: str = EFFORT,
+        max_turns: int = MAX_TURNS,
+    ):
         self.model_client = model_client
         self.store = store
+        self.search = search
+        self.fetcher = fetcher or (CachingFetcher(store) if search is not None else None)
+        self.lean = lean
+        self.budgets = budgets
         self.model = model
         self.effort = effort
+        self.max_turns = max_turns
 
     def request_params(self, messages: list) -> dict:
-        return {
+        params = {
             "model": self.model,
             "max_tokens": MAX_TOKENS,
             "system": CHAT_SYSTEM,
@@ -314,19 +358,36 @@ class ChatAgent:
             "betas": BETAS,
             "fallbacks": "default",
         }
+        if self.search is not None:
+            params["tools"] = CHAT_TOOL_DEFINITIONS
+            # A second breakpoint that moves to the end of each request, so a round of searching reads the
+            # earlier rounds (and the pages they fetched) from the cache.
+            params["cache_control"] = {"type": "ephemeral"}
+        return params
+
+    def _tools(self, run_id: str, contest: dict) -> ChatTools | None:
+        if self.search is None:
+            return None
+        return ChatTools(
+            store=self.store, run_id=run_id, contest=contest, search=self.search, fetcher=self.fetcher,
+            lean=self.lean or default_table(), budgets=self.budgets,
+        )
 
     async def answer(self, contest: dict, stored: StoredResult, request: ChatRequest) -> AsyncIterator[tuple[str, dict]]:
         """(event name, data) pairs for the SSE stream, ending with `done` or `error`."""
         run_id = await asyncio.to_thread(self.store.start_run, "chat", contest["id"], CHAT_PROMPT_VERSION, self.model)
         usage, served_by, passages, finished = Usage(), self.model, [], False
+        tools = self._tools(run_id, contest)
 
         def finish(status: str, error: str | None = None) -> None:
             nonlocal finished
             finished = True
             # Top-level usage covers the attempt that produced the answer, so it is priced at that model's rates
             # (None when a fallback model has no price listed).
+            searched = tools.usage() if tools else {"tool_calls": 0, "searches": 0, "pages": 0}
             self.store.finish_run(
-                run_id, status, 0, {**_usage_dict(usage), "served_by": served_by}, usage.cost(served_by), None, error
+                run_id, status, searched["tool_calls"], {**_usage_dict(usage), **searched, "served_by": served_by},
+                usage.cost(served_by), None, error,
             )
 
         try:
@@ -334,28 +395,49 @@ class ChatAgent:
             # The chat run gets the build's s1..sN, so the evaluation can read each cited snapshot by run.
             await asyncio.to_thread(self.store.copy_sources, stored.run_id, run_id)
             yield "status", {"state": "answering"}
-            block: list[str] = []  # source IDs cited by the text block being streamed
-            params = self.request_params(build_messages(contest, stored.result, documents, request))
-            async for event in self.model_client.stream(**params):
-                if event.kind == "text":
-                    yield "delta", {"text": event.text}
-                elif event.kind == "citation":
-                    passage = self._check(event, documents)
-                    passages.append(passage)
-                    if passage.source_id and passage.source_id not in block:
-                        block.append(passage.source_id)
-                elif event.kind == "block_end":
-                    if block:
-                        yield "delta", {"text": "".join(f" [{sid}]" for sid in block)}
-                    block = []
-                elif event.kind == "end":
-                    usage.add(event.usage)
-                    served_by = event.model or served_by
-                    if event.stop_reason == "refusal":  # declined by the fallback model too, or none was available
-                        raise ResearchError(MODEL_REFUSED, "refusal")
-                    if event.stop_reason == "max_tokens":  # the answer was cut off
-                        raise ResearchError(MODEL_ERROR, "response hit max_tokens")
-            sources = _sources_event(stored.result, passages)
+            messages = build_messages(contest, stored.result, documents, request)
+            wrote = False  # answer text already streamed, in this turn or an earlier one
+            for turn in range(self.max_turns):
+                block: list[str] = []  # source IDs cited by the text block being streamed
+                content, stop_reason, turn_wrote = None, None, False
+                async for event in self.model_client.stream(**self.request_params(messages)):
+                    if event.kind == "text":
+                        if wrote and not turn_wrote:  # text after a round of searching starts a new paragraph
+                            yield "delta", {"text": "\n\n"}
+                        turn_wrote = True
+                        yield "delta", {"text": event.text}
+                    elif event.kind == "citation":
+                        passage = self._check(event, documents, tools)
+                        passages.append(passage)
+                        if passage.source_id and passage.source_id not in block:
+                            block.append(passage.source_id)
+                    elif event.kind == "block_end":
+                        if block:
+                            yield "delta", {"text": "".join(f" [{sid}]" for sid in block)}
+                        block = []
+                    elif event.kind == "end":
+                        usage.add(event.usage)
+                        served_by = event.model or served_by
+                        if event.stop_reason == "refusal":  # declined by the fallback model too, or none was available
+                            raise ResearchError(MODEL_REFUSED, "refusal")
+                        if event.stop_reason == "max_tokens":  # the answer was cut off
+                            raise ResearchError(MODEL_ERROR, "response hit max_tokens")
+                        content, stop_reason = event.content, event.stop_reason
+                wrote = wrote or turn_wrote
+                calls = [b for b in content or [] if _field(b, "type") == "tool_use"]
+                if stop_reason != "tool_use" or not calls or tools is None:
+                    break
+                if turn == self.max_turns - 1:
+                    raise ResearchError(MODEL_ERROR, f"no answer after {self.max_turns} turns")
+                yield "status", {"state": "searching"}
+                messages.append({"role": "assistant", "content": content})
+                outcomes = await asyncio.gather(*(tools.run(_field(c, "name"), _field(c, "input") or {}) for c in calls))
+                messages.append({
+                    "role": "user",
+                    "content": [_tool_result(_field(c, "id"), o.content, o.is_error) for c, o in zip(calls, outcomes)],
+                })
+                yield "status", {"state": "answering"}
+            sources = _sources_event(stored.result, passages, tools.sources if tools else {})
             await asyncio.to_thread(finish, "succeeded")
             yield "sources", sources
             yield "done", {}
@@ -372,7 +454,14 @@ class ChatAgent:
                 finish("failed", "client disconnected")
 
     @staticmethod
-    def _check(event: ModelEvent, documents: list[Document]) -> CitedPassage:
+    def _check(event: ModelEvent, documents: list[Document], tools: ChatTools | None = None) -> CitedPassage:
+        if event.search_result_index is not None:  # a page fetched for this question
+            if tools is None:
+                return CitedPassage(None, event.cited_text, False)
+            source_id, sent = tools.cited(event.search_result_index, event.start_block, event.end_block)
+            if source_id is None or sent is None:
+                return CitedPassage(source_id, event.cited_text, False)
+            return CitedPassage(source_id, sent, passage_found(sent, tools.snapshots.get(source_id, "")))
         index = event.document_index
         if index is None or not 0 <= index < len(documents):
             return CitedPassage(None, event.cited_text, False)
@@ -380,8 +469,9 @@ class ChatAgent:
         return CitedPassage(document.source_id, event.cited_text, passage_found(event.cited_text, document.full_text))
 
 
-def _sources_event(result: dict, passages: list[CitedPassage]) -> dict:
-    by_id = {s["id"]: s for s in result["sources"]}
+def _sources_event(result: dict, passages: list[CitedPassage], fetched: dict | None = None) -> dict:
+    """Cited sources in the order first cited: the stored result's, and pages fetched for this question."""
+    by_id = {**(fetched or {}), **{s["id"]: s for s in result["sources"]}}
     cited = list(dict.fromkeys(p.source_id for p in passages if p.source_id in by_id))
     unverified = list(dict.fromkeys(p.source_id for p in passages if p.source_id and not p.verified))
     return {
@@ -389,6 +479,11 @@ def _sources_event(result: dict, passages: list[CitedPassage]) -> dict:
         "citations": [p.as_dict() for p in passages],
         "unverified_markers": unverified,
     }
+
+
+def _field(block, name: str):
+    """A content block field, from an SDK object or a plain dict."""
+    return block.get(name) if isinstance(block, dict) else getattr(block, name, None)
 
 
 def _usage_dict(usage: Usage) -> dict:

@@ -487,10 +487,15 @@ async def test_sdk_events_become_model_events():
         SimpleNamespace(type="content_block_stop"),
         delta(type="text_delta", text="Hi"),
         delta(type="citations_delta", citation=SimpleNamespace(document_index=0, cited_text="Quote.")),
+        delta(type="citations_delta", citation=SimpleNamespace(
+            type="search_result_location", search_result_index=1, start_block_index=2, end_block_index=4,
+            cited_text="Page.", source="https://x", title="s5: X",
+        )),
         SimpleNamespace(type="content_block_stop"),
         SimpleNamespace(type="message_stop"),
     ]
-    final = SimpleNamespace(stop_reason="end_turn", usage=USAGE, model="claude-opus-5-5")
+    blocks = [SimpleNamespace(type="text", text="Hi")]
+    final = SimpleNamespace(stop_reason="end_turn", usage=USAGE, model="claude-opus-5-5", content=blocks)
     seen = {}
 
     def stream(**params):
@@ -499,7 +504,274 @@ async def test_sdk_events_become_model_events():
 
     client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=stream)))
     out = [e async for e in AnthropicChatModel(client).stream(model="m")]
-    assert [e.kind for e in out] == ["block_end", "text", "citation", "block_end", "end"]
+    assert [e.kind for e in out] == ["block_end", "text", "citation", "citation", "block_end", "end"]
     assert (out[1].text, out[2].document_index, out[2].cited_text) == ("Hi", 0, "Quote.")
-    assert (out[-1].stop_reason, out[-1].model) == ("end_turn", "claude-opus-5-5")
+    assert out[2].search_result_index is None
+    assert (out[3].search_result_index, out[3].start_block, out[3].end_block, out[3].document_index) == (1, 2, 4, None)
+    assert (out[-1].stop_reason, out[-1].model, out[-1].content) == ("end_turn", "claude-opus-5-5", blocks)
     assert seen == {"model": "m"}
+
+
+# ---------------------------------------------------------------- web search (section 9.2 step 4)
+
+from app.research.chat_tools import ANSWER_NOW, CHAT_TOOL_DEFINITIONS, ChatTools, citable_blocks  # noqa: E402
+from app.research.lean import default_table  # noqa: E402
+from app.research.store import CachingFetcher  # noqa: E402
+from tests.test_agent import FakeSafeFetcher, FakeSearch  # noqa: E402
+
+NEWS = "https://coloradosun.com/2026/10/28/amendment-87-poll/"
+NEWS_FIRST = "A poll released Oct. 20 found 52 percent of likely voters support Amendment 87."
+NEWS_TEXT = NEWS_FIRST + " The tax takes effect in 2027.\n\nThe measure was backed by the state teachers union."
+
+
+def news_page(url=NEWS, text_=NEWS_TEXT):
+    return FetchedPage(
+        url=url, final_url=url, domain=url.split("/")[2], content_type="text/html", title="Amendment 87 poll",
+        outlet="The Colorado Sun", published_at="2026-10-28", text=text_,
+    )
+
+
+def tool_call(name, tool_id, **tool_input):
+    return SimpleNamespace(type="tool_use", id=tool_id, name=name, input=tool_input)
+
+
+def tool_turn(*calls, before=()):
+    """A model turn that writes `before` (text events) and then calls tools."""
+    content = [SimpleNamespace(type="thinking", thinking="...", signature="sig"), *calls]
+    return [*before, ModelEvent("end", stop_reason="tool_use", usage=USAGE, model="claude-opus-5-5", content=content)]
+
+
+def cite_result(cited_text, index=0, start=0, end=1):
+    return ModelEvent("citation", cited_text=cited_text, search_result_index=index, start_block=start, end_block=end)
+
+
+SEARCH = tool_call("search_web", "t1", query="Amendment 87 election result", recency="month")
+FETCH = tool_call("fetch_page", "t2", url=NEWS, start=None, find=None)
+WEB_ANSWER = [
+    text("A poll found 52 percent support"), cite_result(NEWS_FIRST), END_BLOCK,
+    text("."), END_BLOCK,
+    end(),
+]
+
+
+class FakeTurns:
+    """One script per model request, in order."""
+
+    def __init__(self, *scripts):
+        self.scripts = list(scripts)
+        self.calls = []
+
+    async def stream(self, **params):
+        self.calls.append({**params, "messages": list(params["messages"])})
+        for item in self.scripts[len(self.calls) - 1]:
+            if isinstance(item, BaseException):
+                raise item
+            yield item
+
+
+def web_agent(store, model, *, pages=None, search=None, **kwargs):
+    safe = FakeSafeFetcher(pages=pages if pages is not None else {NEWS: news_page()})
+    return ChatAgent(
+        model_client=model, store=store, search=search or FakeSearch(), fetcher=CachingFetcher(store, fetcher=safe),
+        **kwargs,
+    )
+
+
+def web_client(store, model, **kwargs):
+    service, _ = make_service(store)
+    app = create_app(
+        FakeGeocoder(RESULT), FakeHelper(), research=service, chat_agent_factory=lambda: web_agent(store, model, **kwargs),
+        chat_configured=lambda: True,
+    )
+    return TestClient(app)
+
+
+def test_request_offers_search_tools_when_search_is_configured(store):
+    seed(store)
+    model = FakeTurns(ANSWER)
+    assert ask(web_client(store, model)).status_code == 200
+    params = model.calls[0]
+    assert [t["name"] for t in params["tools"]] == ["fetch_page", "search_web"]
+    assert params["tools"] is CHAT_TOOL_DEFINITIONS and all(t["strict"] for t in params["tools"])
+    assert params["cache_control"] == {"type": "ephemeral"}
+    assert params["messages"][0]["content"][-2]["cache_control"] == {"type": "ephemeral"}  # the material
+
+
+def test_question_the_material_does_not_answer_is_searched_and_the_page_cited(store):
+    build_run = seed(store)
+    model = FakeTurns(tool_turn(SEARCH), tool_turn(FETCH), WEB_ANSWER)
+    evts = events(ask(web_client(store, model), question="What do polls show?"))
+
+    states = [data["state"] for name, data in evts if name == "status"]
+    assert states == ["answering", "searching", "answering", "searching", "answering"]
+    assert answer_text(evts) == "A poll found 52 percent support [s2]."
+    assert evts[-1] == ("done", {})
+    sources = evts[-2][1]
+    [source] = sources["sources"]
+    assert (source["id"], source["url"], source["outlet"], source["kind"]) == ("s2", NEWS, "The Colorado Sun", "news")
+    assert source["lean_provenance"].startswith("AllSides") and source["lean_url"].startswith("https://www.allsides.com/")
+    # The quote is the cited block as sent, not the API's cited_text.
+    quote = NEWS_FIRST + " The tax takes effect in 2027."
+    assert sources["citations"] == [{"source_id": "s2", "quote": quote, "verified": True}]
+    assert sources["unverified_markers"] == []
+
+    # The search went out as a tool result; the page came back as a citable search result.
+    second, third = model.calls[1]["messages"], model.calls[2]["messages"]
+    assert second[-2]["content"] is not None and second[-2]["role"] == "assistant"
+    [search_result] = second[-1]["content"]
+    assert search_result["tool_use_id"] == "t1" and "Sun story" in search_result["content"]
+    [page_result] = third[-1]["content"]
+    [block] = page_result["content"]  # a tool result with a search_result may hold nothing else
+    assert block["type"] == "search_result" and block["source"] == NEWS
+    assert block["title"] == (
+        "s2: Amendment 87 poll | The Colorado Sun, kind news, lean lean_left, published 2026-10-28 | "
+        f"characters 0 to {len(NEWS_TEXT)} of {len(NEWS_TEXT)}, end of page"
+    )
+    assert block["citations"] == {"enabled": True}
+    assert [b["text"] for b in block["content"]] == [
+        NEWS_FIRST + " The tax takes effect in 2027.", "The measure was backed by the state teachers union.",
+    ]
+
+    # The page is a source of the chat run; the stored result is unchanged.
+    [run] = chat_runs(store)
+    assert [s.source_id for s in store.sources_for_run(run.run_id)] == ["s1", "s2"]
+    assert (run.usage["searches"], run.usage["pages"], run.usage["tool_calls"], run.usage["requests"]) == (1, 1, 2, 3)
+    assert store.get_result(CID).run_id == build_run
+    assert [s["id"] for s in store.get_result(CID).result["sources"]] == ["s1"]
+
+
+def test_text_written_before_a_search_is_followed_by_a_paragraph_break(store):
+    seed(store)
+    model = FakeTurns(tool_turn(SEARCH, before=[text("Let me check."), END_BLOCK]), WEB_ANSWER[-3:])
+    evts = events(ask(web_client(store, model)))
+    assert answer_text(evts) == "Let me check.\n\n."
+
+
+def test_citation_of_a_search_result_this_question_did_not_send_is_unverified(store):
+    seed(store)
+    model = FakeTurns(tool_turn(FETCH), [text("Claim"), cite_result("Made up.", index=3), END_BLOCK, end()])
+    evts = events(ask(web_client(store, model)))
+    assert answer_text(evts) == "Claim"
+    assert evts[-2][1]["citations"] == [{"source_id": None, "quote": "Made up.", "verified": False}]
+
+
+def test_a_fetched_page_the_build_already_cited_keeps_its_source_id(store):
+    seed(store)
+    url = "https://leg.colorado.gov/x"  # the seeded build's s1, still in the page cache
+    fetch = tool_call("fetch_page", "t2", url=url, start=None, find="graduated")
+    answer = [text("It creates a graduated income tax"), cite_result(SENTENCE, start=0, end=2), END_BLOCK, end()]
+    model = FakeTurns(tool_turn(fetch), answer)
+    evts = events(ask(web_client(store, model, pages={})))
+    assert answer_text(evts) == "It creates a graduated income tax [s1]"
+    [citation] = evts[-2][1]["citations"]
+    assert citation["source_id"] == "s1" and citation["verified"] and SENTENCE in citation["quote"]
+    [block] = model.calls[1]["messages"][-1]["content"][0]["content"]
+    assert block["title"].startswith("s1: Blue Book | Legislative Council, kind official, lean unrated")
+    assert block["title"].endswith(f"find 'graduated': matches at {PAGE_TEXT.lower().find('graduated')}")
+
+
+def test_an_answer_that_keeps_searching_ends_with_an_error(store):
+    seed(store)
+    model = FakeTurns(*[tool_turn(SEARCH)] * 3)
+    evts = events(ask(web_client(store, model, max_turns=3)))
+    assert evts[-1] == ("error", {"code": MODEL_ERROR})
+    assert len(model.calls) == 3
+    [run] = chat_runs(store)
+    assert run.status == "failed" and "no answer after 3 turns" in run.error
+
+
+def test_failed_fetch_is_a_tool_error_and_the_answer_continues(store):
+    seed(store)
+    model = FakeTurns(tool_turn(FETCH), [text("I could not find that."), END_BLOCK, end()])
+    evts = events(ask(web_client(store, model, pages={})))
+    assert evts[-1] == ("done", {})
+    [result] = model.calls[1]["messages"][-1]["content"]
+    assert result["is_error"] is True and result["content"].startswith("FETCH_ERROR")
+
+
+# ---------------------------------------------------------------- chat tools
+
+
+def chat_tools(store, *, pages=None, search=None, budgets=None, clock=None):
+    run_id = store.start_run("chat", CID, CHAT_PROMPT_VERSION, "m")
+    safe = FakeSafeFetcher(pages=pages if pages is not None else {
+        f"https://coloradosun.com/{i}": news_page(f"https://coloradosun.com/{i}") for i in range(6)
+    })
+    kwargs = {"budgets": budgets} if budgets else {}
+    if clock:
+        kwargs["clock"] = clock
+    return ChatTools(
+        store=store, run_id=run_id, contest={"id": CID}, search=search or FakeSearch(),
+        fetcher=CachingFetcher(store, fetcher=safe), lean=default_table(), **kwargs,
+    )
+
+
+async def test_chat_tools_allow_three_searches_and_four_pages(store):
+    tools = chat_tools(store)
+    searches = [await tools.run("search_web", {"query": f"q{i}", "recency": "any"}) for i in range(4)]
+    assert [o.is_error for o in searches] == [False, False, False, True]
+    assert searches[-1].content == f"BUDGET_EXCEEDED: search budget used up. {ANSWER_NOW}"
+    fetches = [await tools.run("fetch_page", {"url": f"https://coloradosun.com/{i}", "start": None, "find": None}) for i in range(5)]
+    assert [o.is_error for o in fetches] == [False, False, False, False, True]
+    again = await tools.run("fetch_page", {"url": "https://coloradosun.com/0", "start": 10, "find": None})
+    assert not again.is_error  # another window of a page already read is free
+    assert tools.usage() == {"tool_calls": 8, "searches": 3, "pages": 4}
+    assert (await tools.run("fetch_page", {"url": "https://coloradosun.com/1", "start": 0, "find": None})).is_error
+
+
+async def test_chat_tools_have_only_search_and_fetch(store):
+    tools = chat_tools(store)
+    for name in ("get_contest", "submit_result", "get_source_lean"):
+        outcome = await tools.run(name, {})
+        assert outcome.is_error and outcome.content.startswith("UNKNOWN_TOOL")
+
+
+async def test_chat_tools_time_budget(store):
+    now = [0.0]
+    tools = chat_tools(store, clock=lambda: now[0])
+    now[0] = 61.0
+    outcome = await tools.run("search_web", {"query": "q", "recency": "any"})
+    assert outcome.is_error and outcome.content.startswith("BUDGET_EXCEEDED: time budget")
+
+
+async def test_chat_tools_search_error_and_bad_input(store):
+    tools = chat_tools(store, search=FakeSearch(error="SEARCH_ERROR"))
+    assert (await tools.run("search_web", {"query": "q", "recency": "any"})).content.startswith("SEARCH_ERROR")
+    assert (await tools.run("search_web", {"query": "q"})).content.startswith("BAD_INPUT")
+
+
+async def test_fetch_window_past_the_end_is_an_error(store):
+    tools = chat_tools(store)
+    outcome = await tools.run("fetch_page", {"url": "https://coloradosun.com/0", "start": 10_000, "find": None})
+    assert outcome.is_error and outcome.content.startswith("BAD_INPUT")
+
+
+async def test_cited_maps_block_ranges_to_the_text_sent(store):
+    tools = chat_tools(store)
+    await tools.run("fetch_page", {"url": "https://coloradosun.com/0", "start": None, "find": None})
+    blocks = tools.results[0].blocks
+    assert tools.cited(0, 0, 2) == ("s1", " ".join(blocks))
+    assert tools.cited(0, 1, 9) == ("s1", None)
+    assert tools.cited(1, 0, 1) == (None, None)
+
+
+def test_citable_blocks_pack_sentences_within_paragraphs():
+    sentence = "This is a sentence of about forty chars."
+    text_ = "Heading\n\n" + " ".join([sentence] * 30) + "\n\nLast   paragraph\nwith a line break."
+    blocks = citable_blocks(text_, size=200)
+    assert blocks[0] == "Heading"
+    assert blocks[-1] == "Last paragraph with a line break."
+    middle = blocks[1:-1]
+    assert all(len(b) <= 200 for b in middle) and " ".join(middle) == " ".join([sentence] * 30)
+    assert citable_blocks("x" * 900, size=200) == ["x" * 900]  # one long sentence stays whole
+    assert citable_blocks("  \n\n ") == []
+
+
+def test_window_edges_drop_half_words():
+    from app.research.chat_tools import _whole_words
+
+    text_ = "Colorado's income tax rate is flat today."
+    assert _whole_words(text_, 3, 30) == "income tax rate is "  # starts mid-word, ends on a word edge
+    assert _whole_words(text_, 11, 20) == "income"  # ends mid-word
+    assert _whole_words(text_, 0, len(text_)) == text_
+    assert _whole_words(text_, 2, 6) == ""

@@ -26,6 +26,7 @@ from app.research.agent import (
     ResearchError,
 )
 from app.research.contests import UNKNOWN_CONTEST, ContestError, get_contest
+from app.research.cutoff import sources_before
 from app.research.models import SCHEMA_VERSION
 from app.research.prompts import PROMPT_VERSION
 from app.research.search import default_provider
@@ -137,4 +138,11 @@ class ResearchService:
 
 
 def _current(stored) -> bool:
-    return stored is not None and stored.result.get("schema_version") == SCHEMA_VERSION
+    """Current schema, and built with the configured research date, so a result that may cite post-election
+    pages is never served while the cutoff is on (RESEARCH_SPEC.md section 8.8)."""
+    cutoff = sources_before()
+    return (
+        stored is not None
+        and stored.result.get("schema_version") == SCHEMA_VERSION
+        and stored.result.get("sources_before") == (cutoff.isoformat() if cutoff else None)
+    )

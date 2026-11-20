@@ -12,7 +12,9 @@ from app.ratelimit import RateLimiter
 from app.research.chat import CHAT_UNAVAILABLE, AnthropicChatModel, ChatAgent, ChatRequest, chat_events
 from app.research.contests import UNKNOWN_CONTEST, ContestError
 from app.research.models import ResearchResult
+from app.research.search import default_provider
 from app.research.service import ResearchService, ServiceError
+from app.research.store import CachingFetcher
 
 GEOCODE_STATUS = {NOT_IN_CO: 422, NO_MATCH: 404, SERVICE_ERROR: 502}
 
@@ -59,7 +61,13 @@ def create_app(
             return chat_agent_factory()
         if services["chat_model"] is None:
             services["chat_model"] = AnthropicChatModel()
-        return ChatAgent(model_client=services["chat_model"], store=research_service().store)
+            services["chat_search"] = default_provider()
+        store = research_service().store
+        # The chat can search the web when the stored research does not answer (RESEARCH_SPEC.md 9.2 step 4).
+        # Without the search key, search_web returns an error and the model says what the sources do not cover.
+        return ChatAgent(
+            model_client=services["chat_model"], store=store, search=services["chat_search"], fetcher=CachingFetcher(store)
+        )
 
     @app.get("/health")
     async def health():
