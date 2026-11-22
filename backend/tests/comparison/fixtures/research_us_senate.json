@@ -1,0 +1,251 @@
+{
+  "schema_version": 2,
+  "contest_id": "co-2026-us-senate",
+  "contest_type": "candidate",
+  "built_at": "2026-11-14T11:00:00Z",
+  "prompt_version": "research-v3",
+  "model": "claude-opus-5-5",
+  "candidate": {
+    "office": "US Senate",
+    "candidates": [
+      {
+        "candidate_id": "co-2026-us-senate--alex-rivera",
+        "name": "Alex Rivera",
+        "party": "Democratic",
+        "incumbent": false,
+        "website": null,
+        "bio": [
+          {
+            "id": "r0",
+            "text": "Alex Rivera served two terms in the Colorado House.",
+            "citations": [
+              {
+                "source_id": "s1",
+                "quote": "served two terms in the state House",
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "positions": [
+          {
+            "issue_label": "Taxes",
+            "topic_ids": [
+              "taxes_spending"
+            ],
+            "claims": [
+              {
+                "id": "r1",
+                "text": "Supports raising federal taxes on income above $400,000 to fund child care.",
+                "citations": [
+                  {
+                    "source_id": "s1",
+                    "quote": "raise taxes on income above $400,000",
+                    "verified": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "issue_label": "Abortion",
+            "topic_ids": [
+              "abortion"
+            ],
+            "claims": [
+              {
+                "id": "r2",
+                "text": "Supports a federal law protecting access to abortion.",
+                "citations": [
+                  {
+                    "source_id": "s2",
+                    "quote": "a federal law protecting abortion access",
+                    "verified": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "issue_label": "Energy",
+            "topic_ids": [
+              "energy_climate"
+            ],
+            "claims": [
+              {
+                "id": "r3",
+                "text": "Supports tax credits for wind and solar projects.",
+                "citations": [
+                  {
+                    "source_id": "s2",
+                    "quote": "tax credits for wind and solar",
+                    "verified": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "issue_label": "Veterans",
+            "topic_ids": [],
+            "claims": [
+              {
+                "id": "r4",
+                "text": "Wants more veterans' clinics in rural Colorado.",
+                "citations": [
+                  {
+                    "source_id": "s1",
+                    "quote": "more veterans clinics in rural areas",
+                    "verified": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "news": []
+      },
+      {
+        "candidate_id": "co-2026-us-senate--jordan-lee",
+        "name": "Jordan Lee",
+        "party": "Republican",
+        "incumbent": true,
+        "website": null,
+        "bio": [
+          {
+            "id": "l0",
+            "text": "Jordan Lee has represented Colorado in the Senate since 2021.",
+            "citations": [
+              {
+                "source_id": "s3",
+                "quote": "in the Senate since 2021",
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "positions": [
+          {
+            "issue_label": "Taxes",
+            "topic_ids": [
+              "taxes_spending"
+            ],
+            "claims": [
+              {
+                "id": "l1",
+                "text": "Supports making the 2017 federal tax cuts permanent.",
+                "citations": [
+                  {
+                    "source_id": "s3",
+                    "quote": "make the 2017 tax cuts permanent",
+                    "verified": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "issue_label": "Immigration",
+            "topic_ids": [
+              "immigration"
+            ],
+            "claims": [
+              {
+                "id": "l2",
+                "text": "Supports more federal funding for border enforcement.",
+                "citations": [
+                  {
+                    "source_id": "s3",
+                    "quote": "more funding for border enforcement",
+                    "verified": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "news": []
+      },
+      {
+        "candidate_id": "co-2026-us-senate--sam-ortiz",
+        "name": "Sam Ortiz",
+        "party": "Libertarian",
+        "incumbent": false,
+        "website": null,
+        "bio": [
+          {
+            "id": "o0",
+            "text": "Sam Ortiz owns a small business in Pueblo.",
+            "citations": [
+              {
+                "source_id": "s1",
+                "quote": "owns a small business in Pueblo",
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "positions": [],
+        "news": []
+      }
+    ]
+  },
+  "measure": null,
+  "gaps": [
+    {
+      "about": "Sam Ortiz's policy positions",
+      "searched_for": "Sam Ortiz Senate positions"
+    }
+  ],
+  "conflicts": [],
+  "balance": {
+    "left": 1,
+    "center": 1,
+    "right": 1,
+    "unrated": 0,
+    "balanced": true,
+    "note": null
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://coloradosun.com/a87",
+      "title": "Meet the US Senate candidates",
+      "outlet": "The Colorado Sun",
+      "domain": "coloradosun.com",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "allsides",
+      "lean_url": "https://www.allsides.com/news-source/the-colorado-sun",
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-14T09:00:00+00:00"
+    },
+    {
+      "id": "s2",
+      "url": "https://denverpost.com/a87",
+      "title": "Rivera outlines priorities",
+      "outlet": "The Denver Post",
+      "domain": "denverpost.com",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "allsides",
+      "lean_url": "https://www.allsides.com/news-source/the-denver-post",
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-14T09:00:00+00:00"
+    },
+    {
+      "id": "s3",
+      "url": "https://washingtonexaminer.com/a87",
+      "title": "Lee on taxes and the border",
+      "outlet": "Washington Examiner",
+      "domain": "washingtonexaminer.com",
+      "kind": "news",
+      "lean": "right",
+      "lean_provenance": "allsides",
+      "lean_url": "https://www.allsides.com/news-source/washington-examiner",
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-14T09:00:00+00:00"
+    }
+  ],
+  "outcome": null
+}

@@ -1,0 +1,294 @@
+{
+  "schema_version": 2,
+  "contest_id": "co-2026-amendment-87",
+  "contest_type": "measure",
+  "built_at": "2026-11-14T10:00:00Z",
+  "prompt_version": "research-v3",
+  "model": "claude-opus-5-5",
+  "candidate": null,
+  "measure": {
+    "number": "Amendment 87",
+    "title": "Amendment 87",
+    "summary": [
+      {
+        "id": "m1",
+        "text": "Replaces Colorado's flat state income tax with graduated rates that rise with income.",
+        "citations": [
+          {
+            "source_id": "src1",
+            "quote": "replace the flat income tax rate with graduated rates",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      },
+      {
+        "id": "m9",
+        "text": "The measure would apply to tax years starting on January 1, 2027.",
+        "citations": [
+          {
+            "source_id": "src1",
+            "quote": "tax years beginning on or after January 1, 2027",
+            "verified": true
+          }
+        ],
+        "topic_ids": []
+      }
+    ],
+    "yes_effect": [
+      {
+        "id": "m2",
+        "text": "A yes vote sets higher rates on income above $250,000 and exempts this tax from TABOR's single-rate rule.",
+        "citations": [
+          {
+            "source_id": "src1",
+            "quote": "income above $250,000",
+            "verified": true
+          },
+          {
+            "source_id": "src1",
+            "quote": "exempt from the single-rate requirement",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      }
+    ],
+    "no_effect": [
+      {
+        "id": "m3",
+        "text": "A no vote keeps the single flat income tax rate for everyone.",
+        "citations": [
+          {
+            "source_id": "src1",
+            "quote": "keeps the current flat income tax rate",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      }
+    ],
+    "fiscal_impact": [
+      {
+        "id": "m4",
+        "text": "Legislative staff estimate about $1.1 billion in new state revenue in the first full year.",
+        "citations": [
+          {
+            "source_id": "src1",
+            "quote": "an estimated $1.1 billion in the first full fiscal year",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      },
+      {
+        "id": "m5",
+        "text": "A business-backed analysis estimates about $700 million, because some high earners may move income out of state.",
+        "citations": [
+          {
+            "source_id": "src3",
+            "quote": "closer to $700 million",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      },
+      {
+        "id": "m6",
+        "text": "Half of the new revenue would go to K-12 school funding.",
+        "citations": [
+          {
+            "source_id": "src1",
+            "quote": "50 percent to the state education fund",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "education"
+        ]
+      },
+      {
+        "id": "m7",
+        "text": "The other half would go to lowering health insurance costs for low and middle income residents.",
+        "citations": [
+          {
+            "source_id": "src1",
+            "quote": "reduce health insurance premiums",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "healthcare"
+        ]
+      }
+    ],
+    "supporters": [
+      {
+        "name": "Fair Share Colorado",
+        "kind": "issue_committee",
+        "claims": [
+          {
+            "id": "m12",
+            "text": "Fair Share Colorado is the registered issue committee supporting the measure.",
+            "citations": [
+              {
+                "source_id": "src2",
+                "quote": "Fair Share Colorado, the committee backing Amendment 87",
+                "verified": true
+              }
+            ],
+            "topic_ids": []
+          }
+        ]
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Keep Colorado Flat",
+        "kind": "issue_committee",
+        "claims": [
+          {
+            "id": "m13",
+            "text": "Keep Colorado Flat is the registered issue committee opposing the measure.",
+            "citations": [
+              {
+                "source_id": "src3",
+                "quote": "Keep Colorado Flat, which opposes the measure",
+                "verified": true
+              }
+            ],
+            "topic_ids": []
+          }
+        ]
+      }
+    ],
+    "arguments_for": [
+      {
+        "id": "m8",
+        "text": "Supporters say the money would reduce class sizes and raise teacher pay.",
+        "citations": [
+          {
+            "source_id": "src2",
+            "quote": "smaller class sizes and higher teacher pay",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "education"
+        ]
+      }
+    ],
+    "arguments_against": [
+      {
+        "id": "m10",
+        "text": "Opponents say businesses that pay the new rates would pass on higher energy costs.",
+        "citations": [
+          {
+            "source_id": "src3",
+            "quote": "higher energy costs passed on to customers",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "energy_climate"
+        ]
+      },
+      {
+        "id": "m11",
+        "text": "Opponents say the measure weakens TABOR, the state's limit on tax increases and spending.",
+        "citations": [
+          {
+            "source_id": "src3",
+            "quote": "weakens the Taxpayer's Bill of Rights",
+            "verified": true
+          }
+        ],
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      }
+    ],
+    "topic_ids": [
+      "taxes_spending",
+      "education",
+      "healthcare",
+      "energy_climate"
+    ],
+    "full_text_url": "https://leg.colorado.gov/bluebook/a87"
+  },
+  "gaps": [
+    {
+      "about": "Effect on local property taxes",
+      "searched_for": "Amendment 87 property tax impact"
+    }
+  ],
+  "conflicts": [
+    {
+      "about": "First-year revenue estimate",
+      "claim_ids": [
+        "m4",
+        "m5"
+      ]
+    }
+  ],
+  "balance": {
+    "left": 1,
+    "center": 0,
+    "right": 0,
+    "unrated": 2,
+    "balanced": false,
+    "note": "Few rated sources covered this measure."
+  },
+  "sources": [
+    {
+      "id": "src1",
+      "url": "https://leg.colorado.gov/a87",
+      "title": "2026 State Ballot Information Booklet",
+      "outlet": "Colorado Legislative Council",
+      "domain": "leg.colorado.gov",
+      "kind": "official",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-14T09:00:00+00:00"
+    },
+    {
+      "id": "src2",
+      "url": "https://coloradosun.com/a87",
+      "title": "Amendment 87 would fund schools and health care",
+      "outlet": "The Colorado Sun",
+      "domain": "coloradosun.com",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "allsides",
+      "lean_url": "https://www.allsides.com/news-source/the-colorado-sun",
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-14T09:00:00+00:00"
+    },
+    {
+      "id": "src3",
+      "url": "https://commonsenseinstituteco.org/a87",
+      "title": "Analysis of Amendment 87",
+      "outlet": "Common Sense Institute",
+      "domain": "commonsenseinstituteco.org",
+      "kind": "advocacy",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-14T09:00:00+00:00"
+    }
+  ],
+  "outcome": null
+}
