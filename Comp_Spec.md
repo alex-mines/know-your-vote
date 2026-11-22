@@ -18,37 +18,51 @@ Profile (localStorage)  ---->    POST /compare
                                    |-- reads stored research (Research Agent, SQLite)
                                    |-- runs the comparison agent
                                    v
-"Comparision" panel <----  ComparisonResult (JSON)
+"How this fits you" <----  ComparisonResult (JSON)
 ```
 
 - The **profile** comes from the survey. It lives only in the browser and is sent with each request.
-- The **research** comes from the Research Agent. It is the same for every user and is read from the research store.
+- The **research** comes from the Research Agent. It is the same for every user and is read through the research service.
 - The **result** is shown in the "How this fits you" panel on the Detail View.
 
 ## Inputs
 
 | Input | Source | What is used |
 |---|---|---|
-| Profile | Request body (`SPEC.md` 5.1) | Statement answers, topics, tiers, axes, top issues, not-sure topics, `profile_hash` |
-| Research result | `ResearchStore.get_result(contest_id)` (`RESEARCH_SPEC.md` 5) | Claims, quotes, sources, topic tags, gaps, conflicts, balance |
+| Profile | Request body (`SPEC.md` 5.1) | Statement answers, topics, tiers, axes, top issues, not-sure topics, importance-unsure topics, `profile_hash` (not `location`, `context` or `updated_at`) |
+| Research result | `await research_service.get(contest_id, cached_only=True, allow_build=lambda: False)` (`RESEARCH_SPEC.md` 5) | Schema v2 research, including nested claims, sources, topic tags, candidate IDs, gaps, conflicts and balance |
 
-The two are matched by the 12 shared topic IDs (`taxes_spending`, `healthcare`, `education`, and so on).
+Accept stored research only when it is compatible. Map `NOT_BUILT` and incompatible research to `needs_research`. The cached-only comparison lookup never starts a build. The comparison reads the source cutoff through a small shim, so the same code works before and after Chris's cutoff change.
+
+**On current `main`:** there is no cutoff module, no `ResearchService.cached()` and no `sources_before` field. Compatibility means the schema version only, and `KYV_SOURCES_BEFORE` has no effect yet.
+
+**After Chris's cutoff change lands:** ResearchResult schema v2 gains an optional `sources_before`, an ISO date string or null. A value of `"2026-11-03"` means every source was published before November 3, so the research reads as of November 2. The schema version remains 2. Read the configured cutoff with `app.research.cutoff.sources_before()` and compare its `.isoformat()` value with the result's `sources_before`. With an active cutoff, a missing, null or different value yields `needs_research`, including older v2 results that may cite election calls. A direct store read requires the same check. If `ResearchService.cached()` ships, it can be used for the lookup. When the configured cutoff is disabled, use the research service's off-mode compatibility behavior.
+
+Match the profile and research by the 12 shared topic IDs (`taxes_spending`, `healthcare`, `education`, and so on). A measure claim uses its own `topic_ids`, including for tagged supporter and opponent claims. A candidate's position applies its `topic_ids` to all of its claims. The measure-wide tags describe the measure as a whole.
+
+Build a claim lookup by ID from the measure sections, supporter and opponent entries, and candidate bios and positions. IDs are unique within a research result. Use the lookup to resolve citations and conflicts. Only topic-tagged measure claims and candidate positions enter the alignment comparison.
+
+New builds always return `outcome: null`. The Detail View must support that value and present the comparison without a passed, failed, won or lost result.
 
 Key points about the profile:
 
-- Stance is a number from -2 (strongly disagree) to 2 (strongly agree). `null` means Not sure.
-- Importance is the topic tier. Tier 1 is the most important.
+- Stance is a number from -2 (strongly disagree) to 2 (strongly agree). `0` is a real Neutral answer and is compared. `null` means Not sure.
+- Importance is the topic tier. Tier 1 is the most important. Tied topics follow the survey topic order.
+- A topic that is answered but left unplaced on the timeline (`importance_unsure`) has `tier: null`. It is still compared, listed after the ranked topics under "Importance not stated", and never treated as Not sure or as low priority.
 - Location and context are never sent to the model.
 
 ## Output
 
 One result per contest. A measure has one subject. A candidate race has one subject per candidate.
+Each candidate subject includes the research `candidate_id` so the Detail View can match it to the ballot data.
 
 ```json
 {
   "status": "ok",
   "contest_id": "co-2026-amendment-87",
   "contest_type": "measure",
+  "profile_hash": "830c...",
+  "research_built_at": "2026-11-14T10:00:00Z",
   "subjects": [
     {
       "name": "Amendment 87",
@@ -59,8 +73,10 @@ One result per contest. A measure has one subject. A candidate race has one subj
         {
           "topic_id": "taxes_spending",
           "tier": 1,
+          "statements": [{"statement_id": "s03", "stance": -2}],
+          "contest_detail": "Replaces the flat income tax with graduated rates",
           "alignment": "differs",
-          "explanation": "1 to 3 plain sentences",
+          "explanation": "You strongly disagreed with higher tax rates for higher incomes. The measure would introduce graduated rates, so it differs from your answer.",
           "claim_ids": ["c4", "c5"]
         }
       ],
@@ -68,8 +84,8 @@ One result per contest. A measure has one subject. A candidate race has one subj
       "difference_points": ["..."],
       "not_answered": ["energy_climate"],
       "not_in_research": ["water_lands"],
-      "uncategorized": [{"label": "Rural broadband", "claim_ids": ["c9"]}],
-      "narrative": "Short summary. Ends by leaving the decision to the user."
+      "uncategorized": [{"label": "Summary", "claim_ids": ["c9"]}],
+      "narrative": "Three of your topics could be compared. Your answers match the measure on two topics and differ on one. The final decision is yours."
     }
   ],
   "claims": [],
@@ -83,6 +99,7 @@ One result per contest. A measure has one subject. A candidate race has one subj
 There is no overall verdict label. The result describes the evidence and stops there.
 
 The example is shortened: `issues` shows one entry, and the five fields at the bottom are shown empty.
+The `needs_profile` and `needs_research` responses contain only `status` and `contest_id`.
 
 ### Field reference
 
@@ -90,9 +107,11 @@ The example is shortened: `issues` shows one entry, and the five fields at the b
 
 | Field | Meaning |
 |---|---|
-| `status` | `ok`: a comparison was produced. `needs_research`: no research is stored for the contest yet. `needs_profile`: the user has not done the survey. |
+| `status` | `ok`: a comparison was produced. `needs_research`: no compatible research is stored for the contest. `needs_profile`: no usable survey profile was provided. |
 | `contest_id` | Which contest this is, in the shared ID scheme. |
 | `contest_type` | `measure` or `candidate`. |
+| `profile_hash` | The hash from the submitted profile. |
+| `research_built_at` | The timestamp from the stored research result. |
 | `subjects` | The things compared with the user. One entry for a measure, one per candidate for a race. |
 
 **Inside a subject**
@@ -101,13 +120,14 @@ The example is shortened: `issues` shows one entry, and the five fields at the b
 |---|---|
 | `name` | The measure's name or the candidate's name. |
 | `kind` | `measure` or `candidate`. |
+| `candidate_id` | Stable ID copied from the research for each candidate. Omitted for measures. |
 | `tally` | Counts of how the topics came out. See below. |
-| `issues` | The topics that were looked at, one entry each, most important first. |
+| `issues` | The topics that were looked at, one entry each, most important first. Ties follow the survey topic order. Topics with importance not stated come last. |
 | `alignment_points` | Short sentences on where the user's answers match. Shown under "Where you align". |
 | `difference_points` | Short sentences on where they differ. Shown under "Where you differ". |
 | `not_answered` | Topics the research covers, but the user chose Not sure. The user can fix this by answering in the survey. |
 | `not_in_research` | Topics the user ranks as top issues, but the sources have no position on. A limit of the sources. |
-| `uncategorized` | Research positions with no topic tag, so they could not be matched to any survey topic. Each has a `label` and its `claim_ids`. Shown with citations, never compared. |
+| `uncategorized` | Candidate positions and claims in the measure's summary, effects, fiscal impact and argument sections with empty `topic_ids`. Each has a `label` and its `claim_ids`. Bios, outcome and untagged supporter and opponent claims are excluded. |
 | `narrative` | A short plain-English summary. Always ends by leaving the decision to the user. |
 
 **Inside an issue**
@@ -115,7 +135,9 @@ The example is shortened: `issues` shows one entry, and the five fields at the b
 | Field | Meaning |
 |---|---|
 | `topic_id` | Which of the 12 survey topics this is about. |
-| `tier` | How important the user ranked the topic. 1 is most important. Used only for ordering. |
+| `tier` | How important the user ranked the topic. 1 is most important. Used only for ordering. `null` when the user answered the topic but did not state its importance; those issues come last. |
+| `statements` | The survey answers the explanation uses. Each entry has a `statement_id` from the survey and the user's exact non-null `stance` from the submitted profile. |
+| `contest_detail` | A short description of the measure or candidate position supported by the issue's claims. |
 | `alignment` | How the user's answers relate to what the measure would do, or to the candidate's position. `matches`: they point the same way. `differs`: they point opposite ways. `mixed`: parts of the topic point both ways. `unclear`: the research does not say enough to tell. |
 | `explanation` | 1 to 3 sentences saying why, starting from the user's own answer. |
 | `claim_ids` | The research claims that back the explanation. They point into `claims`. |
@@ -136,52 +158,42 @@ The example is shortened: `issues` shows one entry, and the five fields at the b
 
 The counts always add up: `total = compared + unclear + not_answered + not_in_research`. In the example, 5 = 3 + 0 + 1 + 1. The code checks this before returning.
 
-The panel shows the tally as, for example: "3 of 5 topics could be compared: 2 match, 1 differs." When `uncategorized` is not zero, it adds a line such as: "1 position from the research could not be matched to a survey topic. It is listed below but not counted above." This way the user does not assume all the research was compared.
+The panel shows the tally as, for example, "3 of 5 topics could be compared: 2 match, 1 differs." When there are uncategorized entries, it shows them with citations and explains their absence from the topic tally. For example, "1 research item could not be matched to a survey topic. It is listed below and excluded from the topic count."
 
 **Bottom: copied from the research result**
 
 | Field | Meaning |
 |---|---|
-| `claims` | The full text of every claim cited above, with the exact quote from the source. |
+| `claims` | Claims referenced by the subjects and copied conflicts, assembled from the nested research by ID with their exact quotes. |
 | `sources` | The pages those quotes come from: title, link, outlet and lean. |
-| `gaps` | Things the research agent looked for and could not find. |
-| `conflicts` | Places where two sources disagree. |
+| `gaps` | Things the research agent looked for and could not find. All of them are copied. |
+| `conflicts` | Places where two sources disagree. All of them are copied. |
 | `balance` | How many sources came from the left, center and right, and whether that mix is balanced. |
 
 ### Who writes what
 
 - **The model** writes only `issues`, `alignment_points`, `difference_points` and `narrative`, and cites by claim ID.
-- **The code** fills `tally`, `not_answered`, `not_in_research` and `uncategorized`, and copies the five bottom fields from the research result. Quotes and links are never written by the model.
+- **The code** supplies subject identity, fills `tally`, `not_answered`, `not_in_research` and `uncategorized`, resolves `claims` and `sources`, and copies `gaps`, `conflicts` and `balance` from research. Quotes and links come from the stored research.
 
 ## Rules
 
 1. **Neutral.** Show both sides. Never say how to vote and never give an overall verdict. End by leaving the decision to the user.
 2. **Cited.** Every fact about the contest points to a claim in the research result. Nothing is invented.
 3. **Honest about gaps.** Missing or conflicting information is reported, not guessed. A candidate's position is never assumed from their party.
-4. **Not sure is not Neutral.** Skipped topics are never compared. They are listed under `not_answered`.
+4. **Not sure is not Neutral.** Not sure answers and topics marked Not sure (`unsure = true`) are never compared; those topics are listed under `not_answered`. A Neutral (`0`) answer is compared, and so is an answered topic whose importance was not stated.
 5. **No web access.** The agent reads only the profile and the stored research. It never starts a research build.
 6. **Fair to candidates.** Every candidate gets the same fields and tone, in the same order as the research. No ranking.
 7. **Tiers order, they do not score.** Tier 1 topics are shown first. No weights or scores are calculated from tiers.
 8. **Private.** The server does not store or log the profile.
+9. **Attribution.** Wherever the panel displays a lean label, show the AllSides attribution from `backend/data/source_lean.json` with links to its ratings page and the CC BY-NC 4.0 license. Show `unrated` as “Not rated.”
 
 ## How it works
 
-The agent runs a short tool-use loop (at most 8 turns) with four tools:
-
-| Tool | Purpose |
-|---|---|
-| `get_user_profile()` | Returns the parts of the profile the model may see |
-| `get_ballot_information(contest_id)` | Returns the stored research for the contest |
-| `compare_positions(topic_ids)` | Matches research to profile topics and returns them in tier order (no LLM, no weights) |
-| `get_citations(claim_ids)` | Returns claim text, quotes and source details |
-
-Steps:
-
-1. Load the profile and the research.
-2. Match them by topic, most important topic first.
-3. Judge each match (`matches`, `differs`, `mixed`, `unclear`) and write a short explanation.
-4. Code counts the tally and fills the unknown and uncategorized lists.
-5. Return the JSON, which is validated before it leaves the backend. Any unknown claim, topic or statement ID is rejected.
+1. Load the profile and the stored schema v2 research.
+2. In code, index the nested claims and match research to answered survey topics in tier order. Gather the evidence and build the unknown and uncategorized lists.
+3. Make one structured model call for the whole contest. The model judges each match (`matches`, `differs`, `mixed`, `unclear`) and writes the explanations and summaries.
+4. In code, assemble the citations and calculate the tally from the validated issues and lists.
+5. Validate the response before returning it. Claim IDs must resolve to research evidence. Topic IDs must be valid for the subject. Every referenced statement ID must belong to that issue's topic, and its stance must exactly match a non-null answer in the submitted profile. Retry the model once with validation errors if its output is invalid.
 
 No LLM call is made when there is no profile, no stored research, or no topic can be compared.
 
@@ -194,16 +206,15 @@ POST /compare
 
 Returns the output above. An unknown contest ID returns 404 `UNKNOWN_CONTEST`.
 
-In Python: `compare(profile, contest_id) -> ComparisonResult`.
+In Python: `await compare(profile, contest_id)` returns a `ComparisonResult`.
 
 ## Code layout
 
 ```
 backend/app/comparison/
-  agent.py      tool-use loop and compare()
-  tools.py      the four tools
+  agent.py      comparison flow, model call and validation
   schemas.py    output models (Pydantic)
-  data.py       access to the research store and survey content
+  data.py       research service access, survey content and evidence preparation
   prompts.py    system prompt
 backend/tests/comparison/                    tests and fixtures
 frontend/src/components/ComparisonPanel.tsx  "How this fits you" panel
@@ -215,10 +226,11 @@ frontend/src/components/ComparisonPanel.tsx  "How this fits you" panel
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Model access, backend only | none |
 | `KYV_COMPARISON_MODEL` | Model used by the agent | `claude-sonnet-5-5` |
+| `KYV_SOURCES_BEFORE` | Research source publication cutoff, exclusive. `off` disables the cutoff and restores unrestricted source dates. No effect until Chris's cutoff change lands. | `2026-11-03` |
 
 ## Caching
 
-Results are cached in memory by `(profile_hash, contest_id, research built_at, prompt version)`. Editing the profile changes `profile_hash`, so the old result is no longer used. Nothing is written to disk.
+Results are cached in memory by `(profile_hash, contest_id, research built_at, configured sources_before, prompt version)`. Normalize the configured cutoff to an ISO date or null when off. Check research compatibility before returning a cached comparison. Profile edits and cutoff changes invalidate the old comparison. The cache is bounded in size, and nothing is written to disk.
 
 ## Testing
 
@@ -226,12 +238,17 @@ Tests use pytest with a fake model client. One live test runs only with `pytest 
 
 - Amendment 87 with a fiscally conservative, socially liberal profile: taxes `differs`, education and health care `matches`.
 - The tally is computed by code, `compared` equals `matches + differs + mixed`, and `total` equals `compared + unclear + not_answered + not_in_research`.
-- A position with no topic tag appears in `uncategorized`, is counted only in `tally.uncategorized`, and never changes `total`.
+- Untagged candidate positions and measure-section claims appear in `uncategorized` and leave `total` unchanged. Untagged background claims are excluded.
+- Nested claims and conflicts resolve by ID, and measure claims match only their own tags.
 - Not-sure topics appear in `not_answered` and are never compared.
 - Topics with no research position appear in `not_in_research`, not in `not_answered`.
-- Issues are in tier order, and no weight or score appears in the output.
-- Unknown claim IDs are rejected.
-- No research gives `needs_research`. No profile gives `needs_profile`.
-- A candidate race gives one subject per candidate.
+- Issues are in tier order (ties in survey topic order, importance not stated last), and no weight or score appears in the output.
+- Neutral (`0`) answers and answered topics with importance not stated are compared.
+- Unknown claim IDs and topic IDs are rejected. Invalid statement references, wrong-topic statements, skipped answers and altered stances are rejected.
+- Missing, old-schema or cutoff-incompatible research gives `needs_research` without a model call or build. No profile gives `needs_profile`.
+- On current `main`, only the schema version is checked. Once Chris's cutoff change lands (tests skipped until then): with an active cutoff, missing, null and mismatched `sources_before` are rejected. Matching dates are accepted. Changing the cutoff invalidates a cached comparison. `off` follows the service's unrestricted-date behavior.
+- The Detail View renders current research with `outcome: null` and no election-result status.
+- A candidate race gives one subject per candidate with the original `candidate_id`.
+- A valid comparison uses one model call for the contest. The panel displays AllSides attribution alongside lean ratings.
 - The output has no vote recommendation and no overall verdict.
 
