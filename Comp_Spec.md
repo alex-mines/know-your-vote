@@ -32,11 +32,11 @@ Profile (localStorage)  ---->    POST /compare
 | Profile | Request body (`SPEC.md` 5.1) | Statement answers, topics, tiers, axes, top issues, not-sure topics, importance-unsure topics, `profile_hash` (not `location`, `context` or `updated_at`) |
 | Research result | `await research_service.get(contest_id, cached_only=True, allow_build=lambda: False)` (`RESEARCH_SPEC.md` 5) | Schema v2 research, including nested claims, sources, topic tags, candidate IDs, gaps, conflicts and balance |
 
-Accept stored research only when it is compatible. Map `NOT_BUILT` and incompatible research to `needs_research`. The cached-only comparison lookup never starts a build. The comparison reads the source cutoff through a small shim, so the same code works before and after Chris's cutoff change.
+Accept stored research only when it is compatible. Map `NOT_BUILT` and incompatible research to `needs_research`. The cached-only comparison lookup never starts a build. The comparison reads the source cutoff through a small shim, so the same code works before and after the Research agent's cutoff change.
 
 **On current `main`:** there is no cutoff module, no `ResearchService.cached()` and no `sources_before` field. Compatibility means the schema version only, and `KYV_SOURCES_BEFORE` has no effect yet.
 
-**After Chris's cutoff change lands:** ResearchResult schema v2 gains an optional `sources_before`, an ISO date string or null. A value of `"2026-11-03"` means every source was published before November 3, so the research reads as of November 2. The schema version remains 2. Read the configured cutoff with `app.research.cutoff.sources_before()` and compare its `.isoformat()` value with the result's `sources_before`. With an active cutoff, a missing, null or different value yields `needs_research`, including older v2 results that may cite election calls. A direct store read requires the same check. If `ResearchService.cached()` ships, it can be used for the lookup. When the configured cutoff is disabled, use the research service's off-mode compatibility behavior.
+**After Research agent's cutoff change lands:** ResearchResult schema v2 gains an optional `sources_before`, an ISO date string or null. A value of `"2026-11-03"` means every source was published before November 3, so the research reads as of November 2. The schema version remains 2. Read the configured cutoff with `app.research.cutoff.sources_before()` and compare its `.isoformat()` value with the result's `sources_before`. With an active cutoff, a missing, null or different value yields `needs_research`, including older v2 results that may cite election calls. A direct store read requires the same check. If `ResearchService.cached()` ships, it can be used for the lookup. When the configured cutoff is disabled, use the research service's off-mode compatibility behavior.
 
 Match the profile and research by the 12 shared topic IDs (`taxes_spending`, `healthcare`, `education`, and so on). A measure claim uses its own `topic_ids`, including for tagged supporter and opponent claims. A candidate's position applies its `topic_ids` to all of its claims. The measure-wide tags describe the measure as a whole.
 
@@ -226,7 +226,7 @@ frontend/src/components/ComparisonPanel.tsx  "How this fits you" panel
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Model access, backend only | none |
 | `KYV_COMPARISON_MODEL` | Model used by the agent | `claude-sonnet-5-5` |
-| `KYV_SOURCES_BEFORE` | Research source publication cutoff, exclusive. `off` disables the cutoff and restores unrestricted source dates. No effect until Chris's cutoff change lands. | `2026-11-03` |
+| `KYV_SOURCES_BEFORE` | Research source publication cutoff, exclusive. `off` disables the cutoff and restores unrestricted source dates. No effect until the Research agent's cutoff change lands. | `2026-11-03` |
 
 ## Caching
 
@@ -246,7 +246,7 @@ Tests use pytest with a fake model client. One live test runs only with `pytest 
 - Neutral (`0`) answers and answered topics with importance not stated are compared.
 - Unknown claim IDs and topic IDs are rejected. Invalid statement references, wrong-topic statements, skipped answers and altered stances are rejected.
 - Missing, old-schema or cutoff-incompatible research gives `needs_research` without a model call or build. No profile gives `needs_profile`.
-- On current `main`, only the schema version is checked. Once Chris's cutoff change lands (tests skipped until then): with an active cutoff, missing, null and mismatched `sources_before` are rejected. Matching dates are accepted. Changing the cutoff invalidates a cached comparison. `off` follows the service's unrestricted-date behavior.
+- On current `main`, only the schema version is checked. Once the Research agent's cutoff change lands (tests skipped until then): with an active cutoff, missing, null and mismatched `sources_before` are rejected. Matching dates are accepted. Changing the cutoff invalidates a cached comparison. `off` follows the service's unrestricted-date behavior.
 - The Detail View renders current research with `outcome: null` and no election-result status.
 - A candidate race gives one subject per candidate with the original `candidate_id`.
 - A valid comparison uses one model call for the contest. The panel displays AllSides attribution alongside lean ratings.
