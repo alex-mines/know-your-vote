@@ -1,4 +1,5 @@
 import os
+from collections.abc import Callable
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -8,8 +9,12 @@ from app.ask import AnthropicHelper, AskRequest, LLMClient, build_messages, buil
 from app.content import get_statement
 from app.geocode import NO_MATCH, NOT_IN_CO, SERVICE_ERROR, CensusGeocoder, GeocodeError
 from app.ratelimit import RateLimiter
+from app.research.chat import CHAT_UNAVAILABLE, AnthropicChatModel, ChatAgent, ChatRequest, chat_events
+from app.research.contests import UNKNOWN_CONTEST, ContestError
 from app.research.models import ResearchResult
+from app.research.search import default_provider
 from app.research.service import ResearchService, ServiceError
+from app.research.store import CachingFetcher
 
 GEOCODE_STATUS = {NOT_IN_CO: 422, NO_MATCH: 404, SERVICE_ERROR: 502}
 
@@ -32,19 +37,37 @@ def create_app(
     limiter: RateLimiter | None = None,
     research: ResearchService | None = None,
     build_limiter: RateLimiter | None = None,
+    chat_limiter: RateLimiter | None = None,
+    chat_agent_factory: Callable[[], ChatAgent] | None = None,
+    chat_configured: Callable[[], bool] | None = None,
 ) -> FastAPI:
     app = FastAPI(title="Know Your Vote CO")
     geocoder = geocoder or CensusGeocoder()
     helper = helper or AnthropicHelper()
     limiter = limiter or RateLimiter()
     build_limiter = build_limiter or RateLimiter(limit=5, window_seconds=3600.0)  # new research builds per client
-    services: dict = {"research": research}
+    chat_limiter = chat_limiter or RateLimiter()  # 20 questions per client per 10 minutes, like /survey/ask
+    chat_configured = chat_configured or (lambda: bool(os.environ.get("ANTHROPIC_API_KEY")))
+    services: dict = {"research": research, "chat_model": None}
 
     def research_service() -> ResearchService:
         # Created on first use, so importing the app does not open the research database.
         if services["research"] is None:
             services["research"] = ResearchService.default()
         return services["research"]
+
+    def chat_agent() -> ChatAgent:
+        if chat_agent_factory is not None:
+            return chat_agent_factory()
+        if services["chat_model"] is None:
+            services["chat_model"] = AnthropicChatModel()
+            services["chat_search"] = default_provider()
+        store = research_service().store
+        # The chat can search the web when the stored research does not answer (RESEARCH_SPEC.md 9.2 step 4).
+        # Without the search key, search_web returns an error and the model says what the sources do not cover.
+        return ChatAgent(
+            model_client=services["chat_model"], store=store, search=services["chat_search"], fetcher=CachingFetcher(store)
+        )
 
     @app.get("/health")
     async def health():
@@ -95,6 +118,29 @@ def create_app(
             )
         except ServiceError as error:
             raise HTTPException(status_code=error.status, detail={"code": error.code})
+
+    @app.post("/chat")
+    async def chat(body: ChatRequest, request: Request):
+        """Answers one question about one contest as Server-Sent Events (RESEARCH_SPEC.md section 9)."""
+        service = research_service()
+        try:
+            contest = service.contests(body.contest_id)
+        except ContestError as error:
+            if error.code == UNKNOWN_CONTEST:
+                raise HTTPException(status_code=404, detail={"code": UNKNOWN_CONTEST})
+            raise HTTPException(status_code=502, detail={"code": CHAT_UNAVAILABLE})
+        key = client_key(request)
+        if not chat_limiter.allow(key):
+            raise HTTPException(status_code=429, detail={"code": "RATE_LIMITED"})
+        if not chat_configured():
+            raise HTTPException(status_code=502, detail={"code": CHAT_UNAVAILABLE})
+        events = chat_events(
+            contest=contest, request=body, service=service, agent_factory=chat_agent,
+            allow_build=lambda: build_limiter.allow(key),
+        )
+        return StreamingResponse(
+            events, media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+        )
 
     return app
 

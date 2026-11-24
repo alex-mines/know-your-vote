@@ -202,6 +202,9 @@ class ResearchResult(_Strict):
     balance: Balance
     sources: list[Source]
     outcome: Outcome | None
+    # Sources are only from before this date (ISO, exclusive), or null when the research had no cutoff. Added
+    # 2026-11-20 without a schema bump: older stored results lack it and are rebuilt (service._current).
+    sources_before: str | None = None
 
 
 # ---------------------------------------------------------------- strict tool schema

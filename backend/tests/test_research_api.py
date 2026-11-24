@@ -45,6 +45,7 @@ def result_for(contest_id, built_at="2026-11-14T12:00:00+00:00"):
                      "domain": "leg.colorado.gov", "kind": "official", "lean": "unrated", "lean_provenance": "none",
                      "lean_url": None, "published_at": None, "retrieved_at": "2026-11-14T00:00:00+00:00"}],
         "outcome": None,
+        "sources_before": "2026-11-03",
     }
 
 
