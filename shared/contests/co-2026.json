@@ -1,0 +1,1085 @@
+{
+  "schema_version": 1,
+  "election": {
+    "date": "2026-11-03",
+    "name": "2026 Colorado General Election"
+  },
+  "sources": [
+    {
+      "name": "Colorado SOS, 2026 General Election Official Candidate List",
+      "url": "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html",
+      "retrieved_at": "2026-11-25"
+    },
+    {
+      "name": "Colorado SOS, 2026 General Election Ballot Order for Major & Minor Party Candidates",
+      "url": "https://www.sos.state.co.us/pubs/elections/vote/generalBallotOrder.html",
+      "retrieved_at": "2026-11-25"
+    },
+    {
+      "name": "Colorado SOS, Amendments and Propositions on the 2026 Ballot",
+      "url": "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+      "retrieved_at": "2026-11-25"
+    },
+    {
+      "name": "Colorado Legislative Council, 2026 State Ballot Information Booklet (Blue Book)",
+      "url": "https://content.leg.colorado.gov/publications/2026-statewide-ballot-information-booklet",
+      "retrieved_at": "2026-11-25"
+    }
+  ],
+  "contests": [
+    {
+      "id": "co-2026-us-senate",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US Senate",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [
+        {
+          "id": "co-2026-us-senate--mark-baisley",
+          "name": "Mark Baisley",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-senate--john-hickenlooper",
+          "name": "John Hickenlooper",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-senate--bob-chew",
+          "name": "Bob Chew",
+          "party": "Forward Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-senate--christopher-baum",
+          "name": "Christopher Baum",
+          "party": "Approval Voting Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-senate--blake-huber",
+          "name": "Blake Huber",
+          "party": "Libertarian Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-senate--adam-withrow",
+          "name": "Adam Withrow",
+          "party": "Unity Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-1",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 1",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "1"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-1--melat-kiros",
+          "name": "Melat Kiros",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-1--christy-peterson",
+          "name": "Christy Peterson",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-1--critter-milton",
+          "name": "Critter Milton",
+          "party": "Unity Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-1--chad-humphrey",
+          "name": "Chad Humphrey",
+          "party": "Libertarian Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-1--shimon-blau",
+          "name": "Shimon Blau",
+          "party": "Unaffiliated",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-2",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 2",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "2"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-2--joe-neguse",
+          "name": "Joe Neguse",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-2--kelley-anne-dennison",
+          "name": "Kelley Anne Dennison",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-2--gaylon-kent",
+          "name": "Gaylon Kent",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-3",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 3",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "3"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-3--dwayne-l-romero",
+          "name": "Dwayne L. Romero",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-3--jeff-hurd",
+          "name": "Jeff Hurd",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-3--cory-robertson",
+          "name": "Cory Robertson",
+          "party": "Libertarian Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-3--clifton-brown",
+          "name": "Clifton Brown",
+          "party": "Unaffiliated",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-4",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 4",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "4"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-4--lauren-boebert",
+          "name": "Lauren Boebert",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-4--eileen-laubacher",
+          "name": "Eileen Laubacher",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-4--douglas-mangeris",
+          "name": "Douglas Mangeris",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-5",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 5",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "5"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-5--jeff-crank",
+          "name": "Jeff Crank",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-5--jessica-killin",
+          "name": "Jessica Killin",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-5--christopher-mitchell",
+          "name": "Christopher Mitchell",
+          "party": "American Constitution Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-5--mark-marky-jr-elworth",
+          "name": "Mark \"Marky Jr\" Elworth",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-6",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 6",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "6"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-6--jason-crow",
+          "name": "Jason Crow",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-6--jason-clark",
+          "name": "Jason Clark",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-6--patty-mcmahon",
+          "name": "Patty McMahon",
+          "party": "Libertarian Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-6--meredith-ryan",
+          "name": "Meredith Ryan",
+          "party": "Unity Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-6--samir-witta",
+          "name": "Samir Witta",
+          "party": "Unaffiliated",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-7",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 7",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "7"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-7--tim-bennett",
+          "name": "Tim Bennett",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-7--brittany-pettersen",
+          "name": "Brittany Pettersen",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-7--susan-hall",
+          "name": "Susan Hall",
+          "party": "Unity Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-7--lawrence-kyle-clark",
+          "name": "Lawrence Kyle Clark",
+          "party": "American Constitution Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-7--dan-kilo-sallis",
+          "name": "Dan \"Kilo\" Sallis",
+          "party": "Libertarian Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-7--joe-krzeczkowski",
+          "name": "Joe Krzeczkowski",
+          "party": "Unaffiliated",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-us-house-8",
+      "type": "candidate",
+      "level": "federal",
+      "title": "US House of Representatives, District 8",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "8"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-us-house-8--gabe-evans",
+          "name": "Gabe Evans",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-8--manny-rutinel",
+          "name": "Manny Rutinel",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-us-house-8--dave-wood",
+          "name": "Dave Wood",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-governor",
+      "type": "candidate",
+      "level": "state",
+      "title": "Governor and Lieutenant Governor",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [
+        {
+          "id": "co-2026-governor--victor-marx",
+          "name": "Victor Marx",
+          "party": "Republican Party",
+          "running_mate": "George Washington Markert"
+        },
+        {
+          "id": "co-2026-governor--phil-weiser",
+          "name": "Phil Weiser",
+          "party": "Democratic Party",
+          "running_mate": "Lesley Dahlkemper"
+        },
+        {
+          "id": "co-2026-governor--stephen-t-hamilton",
+          "name": "Stephen T. Hamilton",
+          "party": "American Constitution Party",
+          "running_mate": "James K Treibert"
+        },
+        {
+          "id": "co-2026-governor--eric-mulder",
+          "name": "Eric Mulder",
+          "party": "Libertarian Party",
+          "running_mate": "Wayne Harlos"
+        },
+        {
+          "id": "co-2026-governor--jeff-peckman",
+          "name": "Jeff Peckman",
+          "party": "Unity Party",
+          "running_mate": "T.J. Cole"
+        },
+        {
+          "id": "co-2026-governor--erik-underwood",
+          "name": "Erik Underwood",
+          "party": "Approval Voting Party",
+          "running_mate": "Frank Atwood"
+        },
+        {
+          "id": "co-2026-governor--greg-lopez",
+          "name": "Greg Lopez",
+          "party": "Unaffiliated",
+          "running_mate": "Taralyn Romero"
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-secretary-of-state",
+      "type": "candidate",
+      "level": "state",
+      "title": "Secretary of State",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [
+        {
+          "id": "co-2026-secretary-of-state--amanda-gonzalez",
+          "name": "Amanda Gonzalez",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-secretary-of-state--james-wiley",
+          "name": "James Wiley",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-secretary-of-state--sean-vadney",
+          "name": "Sean Vadney",
+          "party": "Libertarian Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-secretary-of-state--amanda-campbell",
+          "name": "Amanda Campbell",
+          "party": "American Constitution Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-secretary-of-state--celeste-landry",
+          "name": "Celeste Landry",
+          "party": "Forward Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-treasurer",
+      "type": "candidate",
+      "level": "state",
+      "title": "State Treasurer",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [
+        {
+          "id": "co-2026-treasurer--jeff-bridges",
+          "name": "Jeff Bridges",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-treasurer--kevin-grantham",
+          "name": "Kevin Grantham",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-treasurer--jodie-barr",
+          "name": "Jodie Barr",
+          "party": "Libertarian Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-treasurer--marilee-langner-sturgis",
+          "name": "Marilee Langner Sturgis",
+          "party": "Approval Voting Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-attorney-general",
+      "type": "candidate",
+      "level": "state",
+      "title": "Attorney General",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [
+        {
+          "id": "co-2026-attorney-general--michael-j-allen",
+          "name": "Michael J. Allen",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-attorney-general--jena-griswold",
+          "name": "Jena Griswold",
+          "party": "Democratic Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-state-board-of-education-1",
+      "type": "candidate",
+      "level": "state",
+      "title": "State Board of Education, District 1",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "1"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-state-board-of-education-1--lisa-escarcega",
+          "name": "Lisa Escárcega",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-state-board-of-education-1--frederick-espinoza",
+          "name": "Frederick Espinoza",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-state-board-of-education-1--clayton-casciato",
+          "name": "Clayton Casciato",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-state-board-of-education-3",
+      "type": "candidate",
+      "level": "state",
+      "title": "State Board of Education, District 3",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "3"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-state-board-of-education-3--sherri-m-wright",
+          "name": "Sherri M Wright",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-state-board-of-education-3--barb-clementi",
+          "name": "Barb Clementi",
+          "party": "Democratic Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-state-board-of-education-7",
+      "type": "candidate",
+      "level": "state",
+      "title": "State Board of Education, District 7",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "7"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-state-board-of-education-7--karla-esser",
+          "name": "Karla Esser",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-state-board-of-education-7--steve-barton",
+          "name": "Steve Barton",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-state-board-of-education-7--ross-klopf",
+          "name": "Ross Klopf",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-cu-regent-2",
+      "type": "candidate",
+      "level": "state",
+      "title": "University of Colorado Board of Regents, District 2",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "2"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-cu-regent-2--marty-neilson",
+          "name": "Marty Neilson",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-cu-regent-2--edie-hooton",
+          "name": "Edie Hooton",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-cu-regent-2--richard-friend",
+          "name": "Richard Friend",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-cu-regent-6",
+      "type": "candidate",
+      "level": "state",
+      "title": "University of Colorado Board of Regents, District 6",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "6"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-cu-regent-6--veanessa-burbage",
+          "name": "Veanessa Burbage",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-cu-regent-6--ilana-spiegel",
+          "name": "Ilana Spiegel",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-cu-regent-6--joe-johnson",
+          "name": "Joe Johnson",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-cu-regent-7",
+      "type": "candidate",
+      "level": "state",
+      "title": "University of Colorado Board of Regents, District 7",
+      "number": null,
+      "ballot_title": null,
+      "ballot_title_table": null,
+      "district": {
+        "kind": "congressional",
+        "id": "7"
+      },
+      "candidates": [
+        {
+          "id": "co-2026-cu-regent-7--paul-mueller",
+          "name": "Paul Mueller",
+          "party": "Republican Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-cu-regent-7--nolbert-chavez",
+          "name": "Nolbert Chavez",
+          "party": "Democratic Party",
+          "running_mate": null
+        },
+        {
+          "id": "co-2026-cu-regent-7--betterose-ryan",
+          "name": "BetteRose Ryan",
+          "party": "Libertarian Party",
+          "running_mate": null
+        }
+      ],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/vote/generalCandidates.html"
+      ]
+    },
+    {
+      "id": "co-2026-amendment-81",
+      "type": "measure",
+      "level": "state",
+      "title": "Amendment 81: Law Enforcement Reporting Requirements to Federal Authorities",
+      "number": "81",
+      "ballot_title": "Shall there be an amendment to the Colorado Constitution requiring law enforcement to notify the department of homeland security when a person is charged with either a violent crime or any crime if the person has a prior felony conviction if law enforcement cannot determine that the person is lawfully present in the United States?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/95Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-amendment-82",
+      "type": "measure",
+      "level": "state",
+      "title": "Amendment 82: Right to Natural Gas",
+      "number": "82",
+      "ballot_title": "Shall there be an amendment to the Colorado Constitution creating new law granting the right for consumers to purchase natural gas for cooking or heating in homes or businesses and for distributors and utilities to sell natural gas to consumers?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/177Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-amendment-83",
+      "type": "measure",
+      "level": "state",
+      "title": "Amendment 83: Constitutional Right to Hunt and Fish",
+      "number": "83",
+      "ballot_title": "Shall there be an amendment to the Colorado Constitution creating a constitutional right to hunt, fish, and harvest fish and wildlife by traditional methods, including all species of fish and wildlife managed by the state except non-game species, endangered species, or any species that is illegal to hunt under federal law, and, in connection therewith, establishing hunting and fishing as the preferred means of managing fish and wildlife populations; and preserving the right of the state to regulate hunting, fishing, and wildlife management if necessary for sound scientific wildlife conservation and management, public safety, or to preserve the future of hunting and fishing opportunities for all species?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/302Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-amendment-84",
+      "type": "measure",
+      "level": "state",
+      "title": "Amendment 84: Mail Ballot Voter Identification",
+      "number": "84",
+      "ballot_title": "Shall there be an amendment to the Colorado Constitution requiring a voter to sign and include the last four digits of their social security number or their Colorado driver’s license or identification card number on the outside of their mail ballot for any federal or state election, and, in connection therewith, allowing the voter to correct missing or incorrect information, including with alternative forms of identification; and prohibiting a county clerk and recorder from counting the mail ballot unless the problem is fixed?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/362Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-amendment-85",
+      "type": "measure",
+      "level": "state",
+      "title": "Amendment 85: Plain Language Ballot Questions",
+      "number": "85",
+      "ballot_title": "Shall there be an amendment to the Colorado Constitution concerning ballot question language, and, in connection therewith, requiring all state and local ballot questions to be written in plain language and at no more than an 8th grade reading level and prohibiting a state statute from requiring language that conflicts with these requirements in ballot questions for citizen-initiated measures?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/234Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-amendment-86",
+      "type": "measure",
+      "level": "state",
+      "title": "Amendment 86: Congressional Redistricting",
+      "number": "86",
+      "ballot_title": "Shall there be an amendment to the Colorado Constitution concerning congressional redistricting, and, in connection therewith, reenacting the current process for congressional redistricting in the Colorado Constitution and prohibiting modifications to a final map unless at least three public meetings are held, the modifications do not have the effect of dividing communities of interest or purposefully favoring one political party, and are approved by the congressional redistricting commission and the Colorado Supreme Court?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/256Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-amendment-87",
+      "type": "measure",
+      "level": "state",
+      "title": "Amendment 87: Graduated Income Tax",
+      "number": "87",
+      "ballot_title": "SHALL STATE TAXES BE INCREASED $2.7 BILLION ANNUALLY, IN ORDER TO INCREASE OR IMPROVE LEVELS OF PUBLIC SERVICES, INCLUDING K-12 PUBLIC SCHOOL EDUCATION, HEALTH CARE, AND EARLY CHILD CARE AND EDUCATION SERVICES, BY AN AMENDMENT TO THE COLORADO CONSTITUTION AND A CHANGE TO THE COLORADO REVISED STATUTES REPEALING EXISTING LAW AND CREATING NEW LAW TO REPLACE THE UNIFORM STATE INCOME TAX RATE WITH A GRADUATED INCOME TAX STRUCTURE, AND, IN CONNECTION THEREWITH, AMENDING THE TAXPAYER’S BILL OF RIGHTS TO ELIMINATE THE CONSTITUTIONAL REQUIREMENT FOR ALL TAXABLE NET INCOME TO BE TAXED AT ONE RATE WITH NO ADDED TAX ON INCOME; ESTABLISHING VARIOUS INCOME TAX RATES BASED ON THE AMOUNT OF TAXABLE INCOME EARNED BY INDIVIDUALS, ESTATES, TRUSTS, AND CORPORATIONS, WHILE MAINTAINING THE CURRENT 4.4% TAX ON INCOME FROM THE SALE OF A PRINCIPAL RESIDENCE, WHICH WILL RESULT IN THE ESTIMATED CHANGE IN INCOME TAXES OWED BY INDIVIDUALS AS IDENTIFIED IN THE FOLLOWING TABLE; AND AUTHORIZING THE STATE TO RETAIN AND SPEND ANY INCREASED REVENUE FROM THE NEW TAX STRUCTURE, AS A VOTER-APPROVED REVENUE CHANGE, TO SUPPLEMENT CURRENT LEVELS OF FUNDING FOR K-12 PUBLIC SCHOOL EDUCATION, HEALTH CARE, AND EARLY CHILD CARE AND EDUCATION PROGRAMS?",
+      "ballot_title_table": {
+        "caption": "Initiative 195 Change in Income Taxes Owed by Income Category",
+        "columns": [
+          "Income Categories",
+          "Current Average Income Tax Owed",
+          "Proposed Average Income Tax Owed",
+          "Proposed Change in Average Income Tax Owed if Passed + or -"
+        ],
+        "rows": [
+          [
+            "$25,000 or less",
+            "$59",
+            "$50",
+            "-$9"
+          ],
+          [
+            "$25,001 - $50,000",
+            "$751",
+            "$632",
+            "-$119"
+          ],
+          [
+            "$50,001 - $100,000",
+            "$1,877",
+            "$1,666",
+            "-$210"
+          ],
+          [
+            "$100,001 - $200,000",
+            "$4,126",
+            "$3,828",
+            "-$298"
+          ],
+          [
+            "$200,001 - $500,000",
+            "$9,344",
+            "$9,019",
+            "-$325"
+          ],
+          [
+            "$500,001 - $1,000,000",
+            "$19,288",
+            "$18,963",
+            "-$325"
+          ],
+          [
+            "$1,000,001 - $2,000,000",
+            "$29,432",
+            "$34,196",
+            "+$4,764"
+          ],
+          [
+            "$2,000,001 - $5,000,000",
+            "$41,196",
+            "$55,110",
+            "+$13,914"
+          ]
+        ],
+        "note": "Income categories use adjusted gross income reported to the federal Internal Revenue Service."
+      },
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/195Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-proposition-nn",
+      "type": "measure",
+      "level": "state",
+      "title": "Proposition NN: State Public K-12 Education Funding",
+      "number": "NN",
+      "ballot_title": "Shall state investment in K-12 public education increase two percent each year for the next ten years, with investments used to increase teacher pay, improve teacher retention, lower class sizes, and increase access to career and technical courses, without raising taxes but instead funded by raising the annual limit on state fiscal year spending only by the amount spent on public K-12 education as a voter-approved revenue change, and requiring an annual publicly released, independent audit to show how the new investments are spent?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://leg.colorado.gov/bill_files/116503/download",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-proposition-132",
+      "type": "measure",
+      "level": "state",
+      "title": "Proposition 132: Penalties for Fentanyl Crimes",
+      "number": "132",
+      "ballot_title": "Shall there be a change to the Colorado Revised Statutes concerning criminal penalties for fentanyl and certain synthetic opioids, and, in connection therewith, increasing the felony classifications of drug-related crimes for distribution, manufacturing, dispensing, sale, or possession of fentanyl and certain synthetic opioids; creating mandated treatment for certain drug felony violations based on possession amount; and changing sentencing provisions to narrow or eliminate exemptions for crimes related to fentanyl and certain synthetic opioids and drug-related deaths?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/85Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-proposition-133",
+      "type": "measure",
+      "level": "state",
+      "title": "Proposition 133: Penalties for Human Trafficking of a Minor",
+      "number": "133",
+      "ballot_title": "Shall there be a change to the Colorado Revised Statutes modifying existing law concerning human trafficking of a minor for sexual servitude, and, in connection therewith, creating new law expanding human trafficking of a minor for sexual servitude to include knowingly trading anything of monetary value to buy or sell sexual activity with a minor and increasing the penalty to be life in prison without parole or release?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/108Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-proposition-134",
+      "type": "measure",
+      "level": "state",
+      "title": "Proposition 134: Male and Female Participation in School Sports",
+      "number": "134",
+      "ballot_title": "Shall there be a change to the Colorado Revised Statutes creating new law restricting participation in all K-12 and collegiate school sports based on the participant’s sex as determined by certain aspects of their biological reproductive system, and, in connection therewith, requiring a school, institution of higher education, or athletic association to designate each school or intramural athletic team or sport as male, female, or coeducational; only allowing participants to compete on the team or sport of their designated sex or to compete on a coeducational team; creating an exception to allow a female to participate on a male-designated team or sport if there is no female team available; prohibiting a government entity, licensing or accrediting organization, or athletic association from entertaining a complaint, opening an investigation, or taking other adverse action against a school for maintaining separate teams or sports for females; and providing the commissioner of education with the authority to enforce the proposed initiative for K-12 school districts?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/109Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-proposition-135",
+      "type": "measure",
+      "level": "state",
+      "title": "Proposition 135: Prohibit Certain Surgeries on Minors",
+      "number": "135",
+      "ballot_title": "Shall there be a change to the Colorado Revised Statutes modifying existing law by prohibiting surgery on a minor for the purpose of altering the minor’s biological sex characteristics, and, in connection therewith, prohibiting any health-care professional or other person from knowingly performing, prescribing, administering, or providing any surgery to a minor for the purpose of altering the minor’s biological sex characteristics and prohibiting the use of state or federal funds, Medicaid reimbursement, or insurance coverage to pay for this type of surgery?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/110Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-proposition-136",
+      "type": "measure",
+      "level": "state",
+      "title": "Proposition 136: Income Tax Rate Cap",
+      "number": "136",
+      "ballot_title": "Shall there be a change to the Colorado Revised Statutes capping the state income tax rate at 4.4% of federal taxable income for individuals and corporations?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/232FinalCorrected.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    },
+    {
+      "id": "co-2026-proposition-137",
+      "type": "measure",
+      "level": "state",
+      "title": "Proposition 137: Designate Sporting Goods Sales Tax Revenue for Conservation",
+      "number": "137",
+      "ballot_title": "Shall there be a change to the Colorado Revised Statutes creating new law to increase water and land conservation funding without raising taxes, and, in connection therewith, through a voter-approved revenue change, allowing the state to keep and spend a portion of revenue from the state sales tax on sporting goods and equipment to conserve and protect Colorado’s water, land, and forests, prevent wildfires, support outdoor recreation training and activities, and reduce revenue spent on these conservation purposes if necessary to preserve funding for certain tax credits?",
+      "ballot_title_table": null,
+      "district": null,
+      "candidates": [],
+      "official_urls": [
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+        "https://www.coloradosos.gov/pubs/elections/Initiatives/titleBoard/filings/2025-2026/308Final.pdf",
+        "https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf"
+      ]
+    }
+  ]
+}

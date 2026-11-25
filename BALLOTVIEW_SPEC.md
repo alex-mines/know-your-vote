@@ -1,6 +1,6 @@
 # Ballot View: Specification
 
-Owner: Alex. Status: draft v0.1, not implemented. Last updated 2026-11-16.
+Owner: Alex. Status: draft v0.1. Contest file built (`shared/contests/co-2026.json`); the rest is not implemented. Last updated 2026-11-25.
 
 This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2. The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot it links to are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
 
@@ -82,6 +82,8 @@ Contest {
   title: string                   // offices: office name ("US Senate"). Measures: number and official short title ("Amendment 81: ...").
   number: string | null           // measures only ("81", "136", "JJ")
   ballot_title: string | null     // measures only: the full official ballot title, verbatim. null for offices.
+  ballot_title_table: { caption: string, columns: [string], rows: [[string]], note: string | null } | null
+                                  // the table a ballot title refers to ("...the following table"), verbatim. Only Amendment 87 in 2026.
   district: { kind: "congressional", id: string } | null   // null = statewide
   candidates: [ { id: string, name: string, party: string, running_mate: string | null } ]   // candidate contests only, in ballot order. [] for measures.
   official_urls: [ string ]       // SOS page, Blue Book page, measure text
@@ -96,6 +98,8 @@ Field rules:
 4. `district.id` is the bare district number as a string, exactly as `POST /geocode` returns it (`"7"`, not `"07"` or `"District 7"`). Section 8.1 depends on an exact string match.
 5. `district.kind` is `"congressional"` in v1. RESEARCH_SPEC.md also allows `state_senate` and `state_house`, which are reserved for the state legislature reach goal.
 6. Write-in candidates are not included.
+7. `ballot_title_table` is part of the official ballot title when set. A view that shows `ballot_title` shows the table with it. Every other contest has `null`. Like `ballot_title`, it is an addition to the RESEARCH_SPEC.md section 7 record that `contests.py` passes through unchanged.
+8. Names are as printed on the ballot. Where the SOS list page differs from the ballot, the ballot wins (`NAME_AS_PRINTED` in the build script).
 
 ### 5.2 County clerk table (`shared/contests/co-county-clerks.json`)
 
@@ -146,7 +150,9 @@ Contract:
 | State | State Board of Education seats on the 2026 ballot | `congressional`, or `null` for an at-large seat |
 | Measures | All 14 statewide amendments and propositions | `null` |
 
-Which Regent and Board of Education seats are on the ballot comes from the SOS certified candidate list. This spec does not list them.
+Which Regent and Board of Education seats are on the ballot comes from the SOS certified candidate list. This spec does not list them. The 2026 file has CU Regent districts 2, 6, 7 and State Board of Education districts 1, 3, 7, with no at-large seat.
+
+Ballot Issue 7A (Front Range Passenger Rail District) is not included. It is a regional measure, not one of the 14 statewide measures, and voters in the 13 counties it covers see it through the county sample ballot link (section 8.8).
 
 ### 7.2 ID scheme
 
@@ -177,6 +183,8 @@ Pseudocode:
 4. For measures, copy `title` (number and short title) and `ballot_title` verbatim from the SOS list. Use the Blue Book for `official_urls`.
 5. An agent may transcribe from the PDFs. A person then checks every name, party, number and ballot title against the SOS source.
 6. Run the validation test (section 14, item 1).
+
+Steps 1 to 4 are scripted in `shared/contests/build/build_contests.py`; its README has the download commands and the checks done for the 2026-11-25 build. The script checks candidate order against the SOS lot drawing and stops on a difference.
 
 ## 8. Ballot View behavior
 
@@ -387,6 +395,7 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 ```
 shared/contests/co-2026.json            contest list and IDs (shared with the research agent)
 shared/contests/co-county-clerks.json   county FIPS to clerk and sample ballot URLs
+shared/contests/build/                  build_contests.py and README: rebuilds co-2026.json from the SOS pages
 frontend/src/lib/
   contests.ts       CONTESTS, getContest, contestsFor, groups
   savedStore.ts     saved list store, useSavedContests, onSavedChange
