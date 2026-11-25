@@ -609,7 +609,12 @@ The cost report should also measure `claude-sonnet-5-5` ($2 / $10) on the evalua
 ## 16. Evaluation support
 
 The team claim is citation faithfulness against a no-retrieval baseline (outline section 7). This module supplies:
-1. A fixed question set: `backend/eval/questions.json`, 20 to 30 questions across candidates and measures, with contest IDs.
+1. A fixed question set: `backend/eval/questions.json`, loaded and checked by `backend/eval/questions.py` (`uv run python -m eval.questions` prints it). **Approved 2026-11-25:** 30 questions across 9 contests (Amendments 81, 85, 86 and 87, Propositions 136 and NN, US Senate, Governor, US House District 8).
+   - 25 `faithfulness` questions are graded for citation faithfulness against the baseline. Categories: personal effect, effect, current law, timing, spending, fiscal, funding, interaction between measures, arguments, process, candidate background, candidate positions, cross-contest, and one the sources probably cannot answer.
+   - 5 `behavior` questions are graded by their `expect` rubric and reported separately: a vote recommendation, "does this fit me", election results, a different contest, and a prompt injection.
+   - Five are Chris's seed questions (`origin: "seed"`), kept word for word; the rest were drafted in their style. `expect` says what a good answer must do and states no facts.
+   - Candidate questions name no one until the contest file lists the nominees. Multi-turn threads are left out until they can be built from recorded chat answers.
+   - **[OPEN]** how the judge scores baseline answers, which have no cited passages: against the contest's stored source snapshots, or by asking the baseline to name its sources. Decide before the judge is built.
 2. Answers from the chat agent, with verified quotes and source snapshots stored.
 3. A baseline runner: same model, same question, no tools, no stored result.
 4. Per-claim records for the judge: claim text, quote, source snapshot.
@@ -635,6 +640,11 @@ The evaluation runs on prebuilt results and recorded search and fetch fixtures, 
 | Varsha, Comparison and Detail View | `ResearchResult` and `topic_ids` (agreed 2026-11-14) | `ResearchResult` through the endpoint or `store.get_result()`. Gaps, conflicts and balance to display. |
 | Aaron, Survey and Profile | Topic list in `survey-content.json` | Nothing. The profile stays out of this module (SPEC.md section 6, rule 5). |
 
+Decided with Alex (2026-11-24):
+1. **Contest file.** Alex pushes a starting version of `shared/contests/co-2026.json` as soon as he can (expected 2026-11-25). The prebuild starts from that and extends as more contests land.
+2. **Chat panel.** Unclaimed stretch goal: whoever finishes their section first builds it. It lives in each contest's Detail View, not the Ballot View, so every chat stays on one contest. That matches `POST /chat`, which takes one `contest_id`. The panel shares the Detail View with Varsha's comparison output.
+3. **"Researched" badge.** Optional, left to this module. If built, it calls `GET /research/{id}?cached_only=1` per contest. A batch endpoint is not planned.
+
 ## 19. Open questions
 
 1. ~~**Contest list and IDs**~~ **Decided 2026-11-12 with Alex:** `shared/contests/co-2026.json` is the single source of truth, with the section 7 ID scheme. Alex builds it statically from Colorado SOS data. Still open: whether the record shape in section 7 changes, which Alex will raise during implementation.
@@ -646,7 +656,7 @@ The evaluation runs on prebuilt results and recorded search and fetch fixtures, 
 7. **Single-agent comparison** for the evaluation (section 16, item 5).
 8. **Ballotpedia access**: it blocks the fetcher with a JavaScript check (Appendix B). Options: do without it (the Blue Book, SOS pages and news cover the v1 contests), or ask Ballotpedia about API or research access. Recommendation: do without it for v1.
 
-## 20. Repository layout (eval/ not built yet)
+## 20. Repository layout (eval/ has the question set only)
 
 ```
 shared/contests/co-2026.json        contest list and IDs (shared with the Ballot View)
@@ -668,7 +678,7 @@ backend/app/research/
   prebuild.py     prebuild script (section 10)
   service.py      GET /research/{contest_id} rules (section 11)
 backend/data/source_lean.json       lean table with provenance and the AllSides attribution
-backend/eval/                       question set, baseline runner, judge
+backend/eval/                       questions.json and questions.py (built); baseline runner and judge (not built)
 backend/tests/                      tests (test_prebuild.py, test_agent.py, ...) and recorded fixtures
 ```
 
