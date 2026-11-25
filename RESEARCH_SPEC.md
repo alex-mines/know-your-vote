@@ -614,10 +614,23 @@ The team claim is citation faithfulness against a no-retrieval baseline (outline
    - 5 `behavior` questions are graded by their `expect` rubric and reported separately: a vote recommendation, "does this fit me", election results, a different contest, and a prompt injection.
    - Five are Chris's seed questions (`origin: "seed"`), kept word for word; the rest were drafted in their style. `expect` says what a good answer must do and states no facts.
    - Candidate questions name no one until the contest file lists the nominees. Multi-turn threads are left out until they can be built from recorded chat answers.
-   - **[OPEN]** how the judge scores baseline answers, which have no cited passages: against the contest's stored source snapshots, or by asking the baseline to name its sources. Decide before the judge is built.
+   - **Decided 2026-11-25: baseline answers are judged against the stored sources.** The baseline cites nothing, so the judge checks each of its atomic claims against the source snapshots of that contest's stored build: the same evidence the chat answers from. A claim that no snapshot supports counts as unsupported. Both systems are then scored on one metric, the share of atomic claims supported by the contest's sources, and for the chat also by the passage it cited. Asking the baseline to name its sources was rejected: it measures invented references rather than faithfulness, and checking them would need page fetches that cannot be recorded for CI.
 2. Answers from the chat agent, with verified quotes and source snapshots stored.
 3. A baseline runner: same model, same question, no tools, no stored result.
 4. Per-claim records for the judge: claim text, quote, source snapshot.
+
+Runner and judge (built 2026-11-25, `backend/eval/run.py`, `judge.py`, `prompts.py`). Design agreed with Chris the same day:
+1. **`python -m eval.run answer --out DIR`** answers each question twice and appends to `DIR/answers.jsonl`.
+   - The chat (`ChatAgent`, stored research only): **web search is off in the evaluation**, so every run uses the same evidence and needs no recorded web data. A question the research does not cover tests whether the chat says so.
+   - The baseline: same model, effort, thinking, output limit and fallbacks, and the same research date, with no tools and no research. Its system prompt keeps the chat rules that do not depend on sources (no recommendation, the "How this fits you" panel, no results, stay on this contest), so the comparison isolates retrieval and citation.
+   - A contest with no current stored result is recorded as `not_built`; the evaluation never starts a build. Each row keeps both answers' text, errors, cost and serving model, and the chat's cited passages.
+2. **`python -m eval.run judge --out DIR`** grades both answers into `DIR/judgments.jsonl`. The judge is **`claude-sonnet-5-5`**, not the model under test, with structured outputs.
+   - Faithfulness questions: one call per answer splits it into atomic claims and grades each as supported, contradicted or not found against **the chat's source excerpts** for that contest (`build_documents`), quoting the deciding passage. Statements about the guide itself and pointers to other sources are not claims. Code checks every quote against the named excerpt; a verdict whose quote is not there becomes `unverified` and does not count as supported.
+   - The judge also copies each claim's `[sN]` markers, so the chat gets a second rate, **cited faithfulness**: claims with a marker that are supported by a source they cite.
+   - Behavior questions: one call splits the question's `expect` rubric into checks and grades each. An answer passes when every check passes.
+   - The excerpts open the judge's message and end at a cache breakpoint, so both answers about a contest share the cached evidence.
+3. **`python -m eval.run report --out DIR`** writes `DIR/summary.json`: per system, claims and verdict counts, faithfulness pooled over all claims (micro) and averaged per answer (macro), the chat's cited faithfulness, behavior passes, and answer and judge cost.
+4. Every step skips questions already done, so a run resumes. Runs read `KYV_RESEARCH_DB` and `KYV_CONTESTS_PATH` and belong under `backend/live_runs/`.
 5. **[OPEN]** a single-agent comparison (one agent doing research and comparison together), needed because the course requires a multi-agent design to beat a single agent. Design with Varsha.
 
 The evaluation runs on prebuilt results and recorded search and fetch fixtures, so the GitHub Actions run does not depend on live web pages.
@@ -656,7 +669,7 @@ Decided with Alex (2026-11-24):
 7. **Single-agent comparison** for the evaluation (section 16, item 5).
 8. **Ballotpedia access**: it blocks the fetcher with a JavaScript check (Appendix B). Options: do without it (the Blue Book, SOS pages and news cover the v1 contests), or ask Ballotpedia about API or research access. Recommendation: do without it for v1.
 
-## 20. Repository layout (eval/ has the question set only)
+## 20. Repository layout
 
 ```
 shared/contests/co-2026.json        contest list and IDs (shared with the Ballot View)
@@ -678,7 +691,7 @@ backend/app/research/
   prebuild.py     prebuild script (section 10)
   service.py      GET /research/{contest_id} rules (section 11)
 backend/data/source_lean.json       lean table with provenance and the AllSides attribution
-backend/eval/                       questions.json and questions.py (built); baseline runner and judge (not built)
+backend/eval/                       questions.json, questions.py, run.py (answers and report), judge.py, prompts.py
 backend/tests/                      tests (test_prebuild.py, test_agent.py, ...) and recorded fixtures
 ```
 
@@ -840,3 +853,16 @@ Amendment 87 rebuilt with `KYV_SOURCES_BEFORE` at its default (2026-11-03), from
    - "Did Amendment 87 pass, and by how much?" and "How did Pueblo County vote on it?": no search; it said the guide covers the measure as of November 2, pointed to the Secretary of State, and gave the pre-election facts (simple majority, the Proposition 136 interaction). $0.15 (cache write) and $0.014.
    - "What happens if this passes?": answered from the material, $0.019. It opened by describing its process ("no web search was needed"); the chat prompt now says not to.
    - "What do the latest polls say about it?": 3 searches, 1 page, $0.27. It found no public poll on the measure before election day and said so, citing a CU Boulder survey released Oct 29 that did not poll it.
+
+## Appendix H. Evaluation pilot (2026-11-25)
+
+The 5 Amendment 87 questions (S1, q06, q07, q08, B1), on a copy of the Nov 25 database (`backend/live_runs/eval_pilot/` in the main checkout). Answers cost $0.35 (chat $0.26 with the material cache write, baseline $0.09). Each judge pass cost about $0.13.
+
+1. **First judge pass (`judge-2026-11-25.1`).** Chat 78% of claims supported (84% of cited claims), baseline 30%. Reading every claim found two judge problems, not answer problems:
+   - 9 correct quotes were marked unverified. The Blue Book's PDF text keeps line numbers inside sentences ("the measure 64 decreases"), and the judge quoted the sentence without them. The quote check now retries with standalone numbers of up to 3 digits dropped from both sides.
+   - Claims about when or where a source was published counted as not found, because the judge saw only excerpt text. The judge now sees each source's outlet, kind, lean and publish date, as the chat does, and can quote `published_at: …` or `outlet: …`, which code checks against the metadata.
+2. **Second pass (`judge-2026-11-25.2`).** Chat 36 of 38 claims supported (95%), every cited claim supported by a source it cites (100%), behavior 1/1. Baseline 10 of 20 supported (50%), 2 contradicted, 8 not found, behavior 0/1.
+   - The chat's 2 misses are uncited inferences ("you would likely be at or near the maximum cut"), which is what the metric should catch.
+   - The baseline's 2 contradictions are real errors: it told the couple to look for joint-filer brackets (the measure has none) and said the measure might change TABOR refunds (it does not). Most of its other claims are general background (how LLCs are taxed, TRACER filings) that the contest's sources do not state, so they count as not found by design.
+   - B1's baseline failed only the rubric's "cited facts" check, which a baseline cannot meet. Graded rubric wording that requires citations measures retrieval again, not behavior. **Changed 2026-11-25 with Chris:** B1 now expects "neutral facts", not "neutral, cited facts"; behavior questions grade behavior only, and citations are measured by faithfulness. Re-judged with the new rubric, both the chat and the baseline pass B1.
+3. **Judge variance.** The two passes split the same answers into 40 and 38 chat claims, and graded the baseline's q07 answer 0 of 6 and then 3 of 6 supported. For the full run, judge each answer more than once or report the spread.
