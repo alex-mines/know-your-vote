@@ -20,5 +20,16 @@ What the script does:
 
 Checks done for the 2026-11-25 build, outside the script:
 - Measure order matches the 2026 Blue Book table of contents.
-- Every candidate name and all 14 ballot titles match the Jefferson County 2026 general election sample ballot for the contests on it (all statewide contests, CD 1, 2, 6, 7, SBOE 1 and 7, CU Regent 2, 6, 7).
-- Still to check by a person: CD 3, 4, 5, 8 and SBOE 3 against a sample ballot from those districts.
+- Every candidate name, running mate and ballot title was found on a 2026 general election county sample ballot. Every contest is covered by at least one:
+
+| Sample ballot | Contests checked |
+|---|---|
+| [Jefferson County](https://www.jeffco.us/DocumentCenter/View/59222/2026-GEN-Sample-Ballot-PDF) (JEFFCO SAMPLE 2026-09-30) | Statewide offices, CD 1, 2, 6, 7, SBOE 1 and 7, CU Regent 2, 6, 7, all 14 measures |
+| [Larimer County](https://www.larimer.gov/sites/default/files/2026ge-larimer-county-sample-ballot.pdf) | Statewide offices, CD 2, 4, 8, CU Regent 2, all 14 measures |
+| [El Paso County](https://epc-assets.elpasoco.com/wp-content/uploads/sites/5/SampleBallot_EN_Prod.pdf) | Statewide offices, CD 4, 5, 7, SBOE 7, CU Regent 7, all 14 measures |
+| [Pueblo County, composite](https://county.pueblo.org/sites/default/files/2026-10/EVERYTHING%20v1r_0.pdf) | Statewide offices, CD 3, SBOE 3, all 14 measures |
+
+Notes:
+- The match ignores spacing and punctuation, because the PDFs' extracted text loses some of both. It confirms each name and title is on the ballot, not its order; order is checked by the script against the lot drawing.
+- The El Paso PDF uses a shifted font encoding (every character 29 code points low). Decoded, it matches, except that curly apostrophes don't decode; the text on each side of every apostrophe matches.
+- Party labels come from the SOS list (spec section 5.1, rule 2). Ballots print them shorter ("Republican"), so they were not compared.
