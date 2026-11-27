@@ -56,3 +56,4 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 .topic-block { margin-bottom: 16px; }
 .topic-block li { margin-bottom: 12px; list-style: none; }
 .topic-block ul { padding: 0; }
+.badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); }

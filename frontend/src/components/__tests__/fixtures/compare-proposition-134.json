@@ -1,0 +1,352 @@
+{
+  "status": "ok",
+  "contest_id": "co-2026-proposition-134",
+  "contest_type": "measure",
+  "profile_hash": "5f1caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "research_built_at": "2026-11-25T19:17:15.173108+00:00",
+  "subjects": [
+    {
+      "name": "Proposition 134: Male and Female Participation in School and Collegiate Sports",
+      "kind": "measure",
+      "tally": {
+        "total": 4,
+        "compared": 1,
+        "matches": 0,
+        "differs": 1,
+        "mixed": 0,
+        "unclear": 2,
+        "not_answered": 0,
+        "not_in_research": 1,
+        "uncategorized": 1
+      },
+      "issues": [
+        {
+          "topic_id": "taxes_spending",
+          "tier": 1,
+          "statements": [
+            {
+              "statement_id": "s01",
+              "stance": 2
+            },
+            {
+              "statement_id": "s02",
+              "stance": 2
+            },
+            {
+              "statement_id": "s03",
+              "stance": -2
+            }
+          ],
+          "contest_detail": "Only small added costs for schools, colleges and the state; no tax change",
+          "alignment": "unclear",
+          "explanation": "You strongly agreed with lowering taxes, with a firm cap on state spending, and you strongly disagreed with higher rates for higher incomes. The research says this measure does not change taxes or the spending cap. It only describes some added workload and costs, which are unknown at the state level, expected to be minimal for schools, and paid from college revenue at colleges.",
+          "claim_ids": [
+            "f1",
+            "f2",
+            "f3"
+          ]
+        },
+        {
+          "topic_id": "education",
+          "tier": 2,
+          "statements": [
+            {
+              "statement_id": "s08",
+              "stance": 2
+            },
+            {
+              "statement_id": "s09",
+              "stance": -1
+            }
+          ],
+          "contest_detail": "Sets which teams students may play on; does not change school funding",
+          "alignment": "unclear",
+          "explanation": "You strongly agreed with spending more on K-12 schools and disagreed with public money for private or charter schools. The research describes rules for labeling school sports teams by sex and says nothing about school funding levels or money for private or charter schools.",
+          "claim_ids": [
+            "sm1",
+            "sm4",
+            "f3"
+          ]
+        },
+        {
+          "topic_id": "gender_lgbtq",
+          "tier": 4,
+          "statements": [
+            {
+              "statement_id": "s16",
+              "stance": -1
+            }
+          ],
+          "contest_detail": "Would require school and college teams to be set by biological sex or coed",
+          "alignment": "differs",
+          "explanation": "You disagreed with setting sports teams by sex assigned at birth. The research says the measure would require every team to be male, female or coed, with students limited to teams matching their biological sex or coed teams, which is the opposite of your view. You agreed with allowing gender transition treatment for minors with parental consent, and the research does not address medical treatment.",
+          "claim_ids": [
+            "sm1",
+            "sm2",
+            "y1",
+            "n1"
+          ]
+        }
+      ],
+      "alignment_points": [],
+      "difference_points": [
+        "Your answer against setting teams by sex assigned at birth differs from the measure, which would require teams to be set by biological sex or coed."
+      ],
+      "not_answered": [],
+      "not_in_research": [
+        "abortion"
+      ],
+      "uncategorized": [
+        {
+          "label": "What a yes vote does",
+          "claim_ids": [
+            "y3"
+          ]
+        }
+      ],
+      "narrative": "On taxes and state spending, your top topic, and on public education, the research does not address your answers, since the measure does not change taxes, the spending cap or school funding. On gender and LGBTQ issues, your disagreement with setting sports teams by sex assigned at birth differs from what the measure would do. Your answer on medical treatment for minors is not addressed by the research. The final decision is yours."
+    }
+  ],
+  "claims": [
+    {
+      "id": "sm1",
+      "text": "Proposition 134 is a citizen-initiated change to state law. It would require schools, colleges and athletic associations to label every school or intramural team or sport as male, female, or coeducational.",
+      "citations": [
+        {
+          "source_id": "s3",
+          "quote": "requiring a school, institution of higher education, or athletic association to designate each school or intramural athletic team or sport as male, female, or coeducational",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "gender_lgbtq",
+        "education"
+      ]
+    },
+    {
+      "id": "sm2",
+      "text": "Students could play only on teams matching their biological sex or on coed teams, which are open to everyone. Girls could join a boys' team when no girls' team exists for that sport.",
+      "citations": [
+        {
+          "source_id": "s3",
+          "quote": "creating an exception to allow a female to participate on a male-designated team or sport if there is no female team available",
+          "verified": true
+        },
+        {
+          "source_id": "s5",
+          "quote": "Biological male students could not join female teams. Biological female students could not join male teams, except if there is no female team in a given sport. Any student could join co-ed teams.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "gender_lgbtq",
+        "education"
+      ]
+    },
+    {
+      "id": "sm4",
+      "text": "It covers sports at public and private K-12 schools and at public and private colleges. It does not cover youth clubs or leagues that operate separately from schools.",
+      "citations": [
+        {
+          "source_id": "s5",
+          "quote": "If passed, the measure would apply to sports teams offered through Colorado’s public or private schools for students in kindergarten through 12th grade. It would also apply to sports teams at Colorado’s public or private colleges. It would not apply to youth sports teams offered through private clubs or leagues.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "education"
+      ]
+    },
+    {
+      "id": "y1",
+      "text": "A yes vote means every school-based team or sport must be designated for biological males only, biological females only, or mixed. Schools and districts would have to adopt policies on sex eligibility for sports.",
+      "citations": [
+        {
+          "source_id": "s7",
+          "quote": "means that all school-based athletic teams and sports must be designated as being for biological males or biological females only, or as mixed, and requires schools and school districts to adopt policies on sex eligibility for sports.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "gender_lgbtq",
+        "education"
+      ]
+    },
+    {
+      "id": "y3",
+      "text": "If passed, the measure would take effect January 1, 2027. Because it changes state statute rather than the constitution, the legislature could later change or repeal it.",
+      "citations": [
+        {
+          "source_id": "s5",
+          "quote": "If passed, it would take effect Jan. 1, 2027.",
+          "verified": true
+        },
+        {
+          "source_id": "s4",
+          "quote": "Proposition 134 would change only state statute, not the state constitution, meaning the legislature could tweak or totally eliminate changes made by the initiative should it pass.",
+          "verified": true
+        }
+      ],
+      "topic_ids": []
+    },
+    {
+      "id": "n1",
+      "text": "A no vote means schools, districts and athletic associations could keep setting their own eligibility policies within current state and federal law.",
+      "citations": [
+        {
+          "source_id": "s7",
+          "quote": "districts and athletic associations may continue to set their own policies in alignment with current state and federal law about who is eligible to participate on a team or in a sport.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "gender_lgbtq",
+        "education"
+      ]
+    },
+    {
+      "id": "f1",
+      "text": "State workload and legal costs would rise by an unknown amount at the Colorado Department of Education if a school district is intentionally out of compliance and the Commissioner of Education must take corrective action.",
+      "citations": [
+        {
+          "source_id": "s2",
+          "quote": "Proposition 134 will increase workload and legal costs by an indeterminate amount in the",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending",
+        "education"
+      ]
+    },
+    {
+      "id": "f2",
+      "text": "State colleges and universities would have higher costs to adopt or update athletic policies. These costs are assumed to be paid from institutional revenue such as tuition, fees or athletic department revenue.",
+      "citations": [
+        {
+          "source_id": "s2",
+          "quote": "In addition, state institutions of higher education will have increased costs to adopt or update",
+          "verified": true
+        },
+        {
+          "source_id": "s2",
+          "quote": "Any costs are assumed to be paid by institutional revenue, such as tuition, fees, or",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending",
+        "education"
+      ]
+    },
+    {
+      "id": "f3",
+      "text": "Schools, districts and charter schools with athletic programs would have more work and possibly higher costs to update and carry out their policies. The Blue Book expects these costs to be minimal.",
+      "citations": [
+        {
+          "source_id": "s2",
+          "quote": "implement their policies. These costs are expected to be minimal.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending",
+        "education"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "s2",
+      "url": "https://leg.colorado.gov/ballots/male-and-female-participation-in-school-and-collegiate-sports-2/files/blue-book",
+      "title": "Proposition 134: Male and Female Participation in School and Collegiate Sports",
+      "outlet": "leg.colorado.gov",
+      "domain": "leg.colorado.gov",
+      "kind": "official",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "published_at": null,
+      "retrieved_at": "2026-11-25T19:14:45.960738+00:00"
+    },
+    {
+      "id": "s3",
+      "url": "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html",
+      "title": "Amendments and Propositions on the 2026 Ballot",
+      "outlet": "coloradosos.gov",
+      "domain": "coloradosos.gov",
+      "kind": "official",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "published_at": "2016-01-01",
+      "retrieved_at": "2026-11-25T19:12:33.900725+00:00"
+    },
+    {
+      "id": "s4",
+      "url": "https://coloradosun.com/2026/10/01/proposition-134-explaine-colorado-transgender-kids-sports/",
+      "title": "Proposition 134: Colorado voters asked to ban transgender kids from gendered sports",
+      "outlet": "The Colorado Sun",
+      "domain": "coloradosun.com",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-sun-media-bias",
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-25T19:14:51.416055+00:00"
+    },
+    {
+      "id": "s5",
+      "url": "https://www.chalkbeat.org/colorado/2026/10/02/co-voter-guide-on-transgender-student-athlete-measure-prop-134/",
+      "title": "Colorado voters will decide whether transgender students should be barred from certain sports teams",
+      "outlet": "Chalkbeat",
+      "domain": "chalkbeat.org",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/chalkbeat-media-bias",
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-25T19:14:52.154718+00:00"
+    },
+    {
+      "id": "s7",
+      "url": "https://gazette.com/2026/10/02/transgender-athletes-biological-sex-colorado-proposition-134/",
+      "title": "Proposition 134 | Transgender athletes in schools",
+      "outlet": "The Gazette",
+      "domain": "gazette.com",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-springs-gazette-media-bias",
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-25T19:15:01.703061+00:00"
+    }
+  ],
+  "gaps": [
+    {
+      "about": "Campaign websites for both sides could not be read directly. Protect Kids Colorado's site returned only a version dated after the research date, and the opposition site was not fetched, so committee arguments come from news coverage and press releases.",
+      "searched_for": "protectkidscolorado.org; protecttranskidscolorado.org; Families Not Politics campaign site"
+    },
+    {
+      "about": "No fundraising totals were found for The People’s No or Protect Trans Kids, two registered opposition committees.",
+      "searched_for": "Campaign finance reporting on Proposition 134 issue committees"
+    },
+    {
+      "about": "Colorado Public Radio's voter guide, KDVR coverage and GLAAD's fact sheet blocked automated reading and were not used.",
+      "searched_for": "cpr.org Prop 134 voter guide; kdvr.com Families Not Politics coalition; glaad.org fact sheet"
+    },
+    {
+      "about": "Research stopped at the budget limit.",
+      "searched_for": "page budget"
+    }
+  ],
+  "conflicts": [],
+  "balance": {
+    "left": 2,
+    "center": 3,
+    "right": 0,
+    "unrated": 3,
+    "balanced": true,
+    "note": null
+  }
+}
