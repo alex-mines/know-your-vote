@@ -170,7 +170,7 @@ The panel shows the tally as, for example, "3 of 5 topics could be compared: 2 m
 
 ### Who writes what
 
-- **The model** judges each answered statement against the research (`same`, `opposite`, `both`, `not_addressed`) and writes each issue's `contest_detail`, `explanation` and `claim_ids`, plus `alignment_points`, `difference_points` and `narrative`. It cites by claim ID only, never in the text.
+- **The model** judges what the contest does about each answered statement as written, independent of the user (`supports`, `opposes`, `both`, `not_addressed`), and writes each issue's `contest_detail`, `explanation` and `claim_ids`, plus `alignment_points`, `difference_points` and `narrative`. It cites by claim ID only, never in the text.
 - **The code** supplies subject identity, derives each issue's `alignment` and `statements` from the model's per-answer judgments, fills `tally`, `not_answered`, `not_in_research` and `uncategorized`, resolves `claims` and `sources`, and copies `gaps`, `conflicts` and `balance` from research. Quotes and links come from the stored research.
 
 ## Rules
@@ -189,8 +189,8 @@ The panel shows the tally as, for example, "3 of 5 topics could be compared: 2 m
 
 1. Load the profile and the stored schema v2 research.
 2. In code, index the nested claims and match research to answered survey topics in tier order. Gather the evidence and build the unknown and uncategorized lists.
-3. Make one structured model call for the whole contest. For every answered statement in each topic, the model says how the contest relates to it: `same`, `opposite`, `both`, or `not_addressed` when the research says nothing about what the statement asks. It also writes the explanations and summaries.
-4. In code, derive each topic's alignment from those judgments. Answers marked `not_addressed` and Neutral (`0`) answers are left out. If nothing is left, the topic is `unclear`. If every remaining answer is `same`, it `matches`; if every one is `opposite`, it `differs`; otherwise it is `mixed`. An answer the research does not address never changes the label.
+3. Make one structured model call for the whole contest. For every answered statement in each topic, the model says what the contest would do about the statement as written, without using the user's answer: `supports`, `opposes`, `both`, or `not_addressed` when the research says nothing about what the statement asks. It also writes the explanations and summaries. The user's preferences come only from the existing profile (`answers` with each `statement_id` and `stance`); no new questions are asked.
+4. In code, derive each topic's alignment. Python combines each position with the user's stance from the profile: agreed and `supports`, or disagreed and `opposes`, points the same way; agreed and `opposes`, or disagreed and `supports`, points the opposite way. Statements marked `not_addressed` and Neutral (`0`) answers are left out. If nothing is left, the topic is `unclear`. If every remaining answer points the same way, it `matches`; if every one points the opposite way, it `differs`; otherwise (including `both`) it is `mixed`. An answer the research does not address never changes the label.
 5. In code, assemble the citations and calculate the tally from the validated issues and lists.
 6. Validate the response before returning it. Claim IDs must resolve to research evidence. Topic IDs must be valid for the subject. Each issue must judge every answered statement of its topic exactly once; each statement ID must belong to that topic, and its stance must exactly match a non-null answer in the submitted profile. Text the user reads must not contain claim IDs, statement IDs, URLs or em dashes. Retry the model once with validation errors if its output is invalid.
 

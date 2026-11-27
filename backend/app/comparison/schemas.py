@@ -4,12 +4,13 @@ Inputs are not redefined here: the profile is app.models.Profile and the researc
 app.research.models.ResearchResult.
 
 Two groups of models:
-1. Submission*: what the model writes, through strict structured output. The model judges each answered
-   statement (same, opposite, both, not_addressed); it never writes the topic alignment. No defaults and no
+1. Submission*: what the model writes, through strict structured output. For each answered statement the model
+   says whether the contest supports or opposes what the statement says (or both, or not addressed). It never
+   sees itself as judging the voter and never writes a stance or the topic alignment. No defaults and no
    length constraints, so the JSON Schema stays inside what strict output accepts. References are checked in
    code (agent.py), where a failure can be sent back to the model once.
 2. ComparisonResult: what POST /compare returns. Code builds it: subject identity, topic alignments (derived
-   from the per-statement relations), tallies, unknown lists, resolved claims and sources. No field holds a
+   from the per-statement positions and the profile's stances), tallies, unknown lists, resolved claims and sources. No field holds a
    verdict, weight, score or percentage.
 """
 
@@ -21,7 +22,10 @@ from app.models import Stance
 from app.research.models import Balance, Claim, Conflict, Gap, MeasureClaim, Source
 
 Alignment = Literal["matches", "differs", "mixed", "unclear"]
-# How what the contest would do relates to one answered statement. "both": parts of the contest point each way.
+# What the contest would do about one survey statement as written, independent of any voter's answer.
+# "both": parts of the contest point each way. Code combines it with the voter's stance from the profile.
+Position = Literal["supports", "opposes", "both", "not_addressed"]
+# How the contest relates to one voter's answer. Derived in code from the position and the stance.
 Relation = Literal["same", "opposite", "both", "not_addressed"]
 SubjectKind = Literal["measure", "candidate"]
 
@@ -41,11 +45,11 @@ class StatementRef(_Strict):
 
 
 class SubmittedStatement(_Strict):
-    """The model's judgment for one answered statement. Code derives the topic alignment from these."""
+    """The model's judgment of the contest against one answered statement as written. It carries no stance: the
+    stance comes from the submitted profile, and code derives the relation and the topic alignment."""
 
     statement_id: str
-    stance: Stance
-    relation: Relation
+    position: Position
 
 
 class SubmittedIssue(_Strict):

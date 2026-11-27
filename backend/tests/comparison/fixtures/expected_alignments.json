@@ -1,5 +1,5 @@
 {
-  "about": "Hand-labeled alignments for the real research fixtures, read from the survey statements and the research claims. The model judges each answered statement (same, opposite, both, not_addressed) and code derives the topic label: answers the research does not address and Neutral (0) answers are left out; nothing left is unclear; all same matches; all opposite differs; otherwise mixed. Each issue lists every label a careful reader could defend; the first is the preferred label. Topic order, not_answered and not_in_research are computed by code and must match exactly. Used by the live test and by the single-agent baseline evaluation (Instructions.md, Evaluation).",
+  "about": "Hand-labeled alignments for the real research fixtures, read from the survey statements and the research claims. For each answered statement the model judges what the contest does about the statement as written (supports, opposes, both, not_addressed), independent of the voter; code combines that with the profile stance (agree + supports or disagree + opposes = same, the other two = opposite) and derives the topic label: statements not addressed and Neutral (0) answers are left out; nothing left is unclear; all same matches; all opposite differs; otherwise mixed. Each issue lists every label a careful reader could defend; the first is the preferred label. Topic order, not_answered and not_in_research are computed by code and must match exactly. Used by the live test and by the single-agent baseline evaluation (Instructions.md, Evaluation).",
   "cases": [
     {
       "profile": "profile_fiscal_con_social_lib.json",
@@ -91,9 +91,9 @@
       "issues": [
         {
           "topic_id": "taxes_spending",
-          "acceptable": ["matches"],
+          "acceptable": ["matches", "mixed"],
           "evidence": ["c1", "c2", "c5", "n1"],
-          "why": "s03 = +2 (higher incomes should pay a higher rate), s01 = -2 (against cutting taxes if services lose money), s02 = -1 (against a firm limit). Graduated rates with revenue exempt from the TABOR cap point the same way."
+          "why": "s03 = +2 (higher incomes should pay a higher rate), s01 = -2 (against cutting taxes if services lose money), s02 = -1 (against a firm limit). Graduated rates with revenue exempt from the TABOR cap point the same way. Mixed only if s01 is judged both (the measure cuts taxes for most taxpayers while raising revenue overall); the same judgment makes the other profile mixed, since one judgment of the statement serves both voters."
         },
         {
           "topic_id": "healthcare",

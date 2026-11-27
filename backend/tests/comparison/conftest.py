@@ -88,11 +88,12 @@ class FakeModel:
         return self.calls[call]["messages"][0]["content"]
 
 
-def issue(topic_id, relations, claim_ids, detail="What the contest does on this topic.", explanation=None):
-    """One submitted issue. relations: (statement_id, stance, relation) for every answered statement of the topic."""
+def issue(topic_id, positions, claim_ids, detail="What the contest does on this topic.", explanation=None):
+    """One submitted issue. positions: (statement_id, position) for every answered statement of the topic, where
+    position is what the contest does about the statement as written (supports, opposes, both, not_addressed)."""
     return {
         "topic_id": topic_id,
-        "statements": [{"statement_id": s, "stance": v, "relation": r} for s, v, r in relations],
+        "statements": [{"statement_id": s, "position": p} for s, p in positions],
         "contest_detail": detail,
         "explanation": explanation or "Your answer is compared with what the research says on this topic.",
         "claim_ids": claim_ids,
@@ -104,12 +105,12 @@ def amendment_answer() -> dict:
     return {"subjects": [{
         "subject_key": AMENDMENT,
         "issues": [
-            issue("taxes_spending", [("s01", 2, "opposite"), ("s02", 2, "opposite"), ("s03", -2, "opposite")],
+            issue("taxes_spending", [("s01", "opposes"), ("s02", "opposes"), ("s03", "supports")],
                   ["m1", "m2", "m4", "m5"], "Replaces the flat income tax with graduated rates",
                   "You strongly disagreed with higher tax rates for higher incomes. The measure would introduce graduated rates, so it differs from your answer."),
-            issue("education", [("s08", 2, "same"), ("s09", -1, "not_addressed")], ["m6", "m8"],
+            issue("education", [("s08", "supports"), ("s09", "not_addressed")], ["m6", "m8"],
                   "Sends half of the new revenue to K-12 schools"),
-            issue("healthcare", [("s06", 1, "same"), ("s07", -1, "not_addressed")], ["m7"],
+            issue("healthcare", [("s06", "supports"), ("s07", "not_addressed")], ["m7"],
                   "Sends half of the new revenue to lowering health insurance costs"),
         ],
         "alignment_points": ["The new revenue would go to schools and health care, where you want more public help."],
@@ -125,8 +126,8 @@ def senate_answer() -> dict:
         {
             "subject_key": RIVERA,
             "issues": [
-                issue("taxes_spending", [("s01", 2, "opposite"), ("s02", 2, "not_addressed"), ("s03", -2, "opposite")], ["r1"], "Raise taxes on income above $400,000"),
-                issue("abortion", [("s10", 2, "same"), ("s11", -2, "same")], ["r2"], "Federal law protecting abortion access"),
+                issue("taxes_spending", [("s01", "opposes"), ("s02", "not_addressed"), ("s03", "supports")], ["r1"], "Raise taxes on income above $400,000"),
+                issue("abortion", [("s10", "supports"), ("s11", "opposes")], ["r2"], "Federal law protecting abortion access"),
             ],
             "alignment_points": ["Your answers on abortion match Alex Rivera's position."],
             "difference_points": ["Your answers on taxes differ from Alex Rivera's position."],
@@ -135,8 +136,8 @@ def senate_answer() -> dict:
         {
             "subject_key": LEE,
             "issues": [
-                issue("taxes_spending", [("s01", 2, "same"), ("s02", 2, "not_addressed"), ("s03", -2, "not_addressed")], ["l1"], "Make the 2017 federal tax cuts permanent"),
-                issue("immigration", [("s12", 0, "same"), ("s13", 0, "opposite")], ["l2"], "More funding for border enforcement"),
+                issue("taxes_spending", [("s01", "supports"), ("s02", "not_addressed"), ("s03", "not_addressed")], ["l1"], "Make the 2017 federal tax cuts permanent"),
+                issue("immigration", [("s12", "supports"), ("s13", "opposes")], ["l2"], "More funding for border enforcement"),
             ],
             "alignment_points": ["Your answers on taxes match Jordan Lee's position."],
             "difference_points": [],

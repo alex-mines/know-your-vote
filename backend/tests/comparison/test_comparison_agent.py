@@ -13,8 +13,8 @@ from app.comparison.agent import (
     ComparisonError,
     check_submission,
     derive_alignment,
+    relation_for,
 )
-from app.comparison.schemas import SubmittedStatement
 from app.comparison.schemas import ComparisonNeeds, ComparisonOk
 from app.models import Profile
 from app.research.models import ResearchResult
@@ -94,14 +94,14 @@ async def test_unsure_topic_is_listed_not_compared_and_neutral_is_compared(profi
 
 def test_not_sure_statement_cannot_be_cited(profile_data, senate):
     answer = senate_answer()
-    answer["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s14", "stance": 1, "relation": "same"})
+    answer["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s14", "position": "supports"})
     assert any("s14 belongs to another topic" in e for e in checked(senate, profile_data, answer))
 
 
 async def test_importance_not_stated_topic_is_compared_and_listed_last(profile_data, amendment):
     amendment["measure"]["opponents"][0]["claims"][0]["topic_ids"] = ["business_labor"]
     answer = amendment_answer()
-    answer["subjects"][0]["issues"].insert(0, issue("business_labor", [("s04", 1, "opposite"), ("s05", -1, "not_addressed")], ["m13"]))
+    answer["subjects"][0]["issues"].insert(0, issue("business_labor", [("s04", "opposes"), ("s05", "not_addressed")], ["m13"]))
     agent, _, model = agent_for({AMENDMENT: amendment}, answer)
     result = await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
 
@@ -122,13 +122,13 @@ async def test_importance_not_stated_topic_is_compared_and_listed_last(profile_d
     [
         (lambda a: a["subjects"][0]["issues"][0]["claim_ids"].append("zz9"), "claim zz9 is not in the claims"),
         (lambda a: a["subjects"][0]["issues"][0]["claim_ids"].append("m6"), "claim m6 is not in the claims"),
-        (lambda a: a["subjects"][0]["issues"].append(issue("guns", [("s15", 1, "opposite")], ["m1"])), "not listed for this subject"),
+        (lambda a: a["subjects"][0]["issues"].append(issue("guns", [("s15", "opposes")], ["m1"])), "not listed for this subject"),
         (lambda a: a["subjects"][0]["issues"].pop(), "missing issues for topics healthcare"),
         (lambda a: a["subjects"][0].update(subject_key="co-2026-us-senate--nobody"), "Unknown subject_key"),
         (lambda a: a["subjects"].append(copy.deepcopy(a["subjects"][0])), "appears more than once"),
-        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s99", "stance": 1, "relation": "same"}), "unknown statement s99"),
-        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s10", "stance": 2, "relation": "same"}), "s10 belongs to another topic"),
-        (lambda a: a["subjects"][0]["issues"][0]["statements"].__setitem__(2, {"statement_id": "s03", "stance": 2, "relation": "opposite"}), "has stance -2, not 2"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s99", "position": "supports"}), "unknown statement s99"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s10", "position": "supports"}), "s10 belongs to another topic"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].__setitem__(2, {"statement_id": "s03", "stance": -2, "position": "supports"}), "statements.2.stance: Extra inputs"),
         (lambda a: a["subjects"][0]["issues"][0]["statements"].clear(), "at least one statement"),
         (lambda a: a["subjects"][0]["issues"][0].update(claim_ids=["m1", "m4"]), "conflict; cite all of them"),
         (lambda a: a["subjects"][0].update(narrative="You should vote yes. The final decision is yours."), "you should vote"),
@@ -138,7 +138,7 @@ async def test_importance_not_stated_topic_is_compared_and_listed_last(profile_d
         (lambda a: a["subjects"][0]["issues"][0]["statements"].pop(0), "judge every answered statement of this topic; missing s01"),
         (lambda a: a["subjects"][0]["issues"][0]["statements"].append(dict(a["subjects"][0]["issues"][0]["statements"][0])),
          "statement s01 is listed more than once"),
-        (lambda a: a["subjects"][0]["issues"][0]["statements"][0].update(relation="partly"), "relation"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"][0].update(position="partly"), "position"),
         (lambda a: a["subjects"][0]["issues"][0].update(alignment="differs"), "alignment"),
         (lambda a: a["subjects"][0]["issues"][0].update(explanation="Your answer on s03 differs (m1, m2)."), "remove the IDs m1, m2, s03"),
         (lambda a: a["subjects"][0].update(narrative="Taxes differ, see claim m4. The final decision is yours."), "remove the IDs m4"),
@@ -437,7 +437,6 @@ async def test_profile_edit_invalidates_the_cache(profile_data, amendment):
     edited = copy.deepcopy(profile_data)
     edited["answers"][7]["stance"] = 1  # s08
     edited["profile_hash"] = "b" * 64
-    model.answers[0]["subjects"][0]["issues"][1]["statements"][0]["stance"] = 1  # education, s08
     await agent.compare(Profile.model_validate(edited), AMENDMENT)
     assert len(model.calls) == 2
 
@@ -457,7 +456,6 @@ async def test_forged_profile_hash_does_not_reuse_another_result(profile_data, a
     await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
     forged = copy.deepcopy(profile_data)
     forged["answers"][5]["stance"] = 2  # s06, same profile_hash
-    model.answers[0]["subjects"][0]["issues"][2]["statements"][0]["stance"] = 2  # healthcare, s06
     await agent.compare(Profile.model_validate(forged), AMENDMENT)
     assert len(model.calls) == 2
 
@@ -479,28 +477,53 @@ def test_research_fixtures_have_no_outcome(amendment, senate):
 # ---------------------------------------------------------------- statement-level judgments
 
 
-def judged(*pairs) -> list[SubmittedStatement]:
-    return [SubmittedStatement(statement_id=f"s{i:02d}", stance=v, relation=r) for i, (v, r) in enumerate(pairs, 1)]
+@pytest.mark.parametrize(
+    ("position", "stance", "relation"),
+    [
+        ("supports", 2, "same"), ("supports", 1, "same"), ("supports", -1, "opposite"), ("supports", -2, "opposite"),
+        ("opposes", 2, "opposite"), ("opposes", -2, "same"),
+        ("both", 2, "both"), ("both", -1, "both"),
+        ("not_addressed", 2, "not_addressed"), ("not_addressed", -2, "not_addressed"),
+        ("supports", 0, None), ("opposes", 0, None), ("both", 0, None),  # Neutral points neither way
+    ],
+)
+def test_relation_combines_the_model_position_with_the_profile_stance(position, stance, relation):
+    assert relation_for(position, stance) == relation
 
 
 @pytest.mark.parametrize(
-    ("pairs", "alignment"),
+    ("relations", "alignment"),
     [
-        ([(2, "same")], "matches"),
-        ([(2, "same"), (-1, "same")], "matches"),
-        ([(-2, "opposite"), (1, "opposite")], "differs"),
-        ([(2, "same"), (-1, "opposite")], "mixed"),
-        ([(2, "both")], "mixed"),
-        ([(2, "same"), (1, "not_addressed")], "matches"),  # an answer the research does not address never counts
-        ([(-2, "opposite"), (2, "not_addressed")], "differs"),
-        ([(2, "not_addressed"), (-1, "not_addressed")], "unclear"),
-        ([(0, "same")], "unclear"),  # Neutral points neither way
-        ([(0, "opposite"), (1, "same")], "matches"),
-        ([(0, "same"), (0, "opposite")], "unclear"),
+        (["same"], "matches"),
+        (["same", "same"], "matches"),
+        (["opposite", "opposite"], "differs"),
+        (["same", "opposite"], "mixed"),
+        (["both"], "mixed"),
+        (["same", "not_addressed"], "matches"),  # an answer the research does not address never counts
+        (["opposite", "not_addressed"], "differs"),
+        (["not_addressed", "not_addressed"], "unclear"),
+        ([None], "unclear"),  # only a Neutral answer
+        ([None, "same"], "matches"),
+        ([None, None], "unclear"),
     ],
 )
-def test_alignment_is_derived_from_statement_relations(pairs, alignment):
-    assert derive_alignment(judged(*pairs)) == alignment
+def test_alignment_is_derived_from_the_relations(relations, alignment):
+    assert derive_alignment([(f"s{i:02d}", 1, r) for i, r in enumerate(relations, 1)]) == alignment
+
+
+async def test_one_judgment_gives_mirror_results_for_opposite_voters(profile_data, amendment):
+    """The model judges the statement, not the voter, so flipping every stance flips matches and differs."""
+    flipped = copy.deepcopy(profile_data)
+    for answer in flipped["answers"]:
+        if answer["stance"] is not None:
+            answer["stance"] = -answer["stance"]
+    flipped["profile_hash"] = "f" * 64
+    agent, _, _ = agent_for({AMENDMENT: amendment}, amendment_answer(), amendment_answer())
+    original = (await agent.compare(Profile.model_validate(profile_data), AMENDMENT)).subjects[0]
+    mirror = (await agent.compare(Profile.model_validate(flipped), AMENDMENT)).subjects[0]
+    swap = {"matches": "differs", "differs": "matches", "mixed": "mixed", "unclear": "unclear"}
+    assert [(i.topic_id, swap[i.alignment]) for i in original.issues] == [(i.topic_id, i.alignment) for i in mirror.issues]
+    assert [s.stance for s in mirror.issues[0].statements] == [-s.stance for s in original.issues[0].statements]
 
 
 async def test_output_statements_are_the_answers_the_alignment_rests_on(profile_data, amendment):

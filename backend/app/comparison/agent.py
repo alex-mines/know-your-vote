@@ -3,11 +3,11 @@
 1. Load the stored research (never build it) and check schema and source cutoff compatibility.
 2. In code, index the claims, match them to the voter's topics per subject, and build the not_answered,
    not_in_research and uncategorized lists.
-3. One structured model call for the whole contest judges each answered statement against the research
-   (same, opposite, both, not_addressed) and writes the explanations, points and narrative. Code checks every
-   reference and sends the errors back once if the answer is invalid.
-4. Code derives each topic's alignment from the statement judgments (derive_alignment), resolves claims and
-   sources, computes the tallies and assembles the result.
+3. One structured model call for the whole contest says, for each answered statement, whether the contest
+   supports or opposes what the statement says (or both, or not addressed), and writes the explanations,
+   points and narrative. Code checks every reference and sends the errors back once if the answer is invalid.
+4. Code combines each position with the voter's stance from the profile (relation_for), derives each topic's
+   alignment (derive_alignment), resolves claims and sources, computes the tallies and assembles the result.
 No model call is made for a missing profile, missing research, or when no topic can be compared.
 """
 
@@ -30,9 +30,9 @@ from app.comparison.schemas import (
     ComparisonOk,
     Alignment,
     Issue,
+    Relation,
     StatementRef,
     Subject,
-    SubmittedStatement,
     SubmittedSubject,
     Submission,
     Tally,
@@ -298,8 +298,6 @@ def _statement_errors(where: str, topic_id: str, refs, statements: dict, view: P
             errors.append(f"{where}: statement {ref.statement_id} belongs to another topic.")
         elif ref.statement_id not in answered:
             errors.append(f"{where}: statement {ref.statement_id} was not answered.")
-        elif answered[ref.statement_id] != ref.stance:
-            errors.append(f"{where}: statement {ref.statement_id} has stance {answered[ref.statement_id]}, not {ref.stance}.")
     return errors
 
 
@@ -326,20 +324,36 @@ def _text_errors(where: str, texts: list[str], ids: set[str]) -> list[str]:
 # ---------------------------------------------------------------- assembly
 
 
-def counted(statements: list[SubmittedStatement]) -> list[SubmittedStatement]:
-    """The statements a topic's alignment rests on: addressed by the research, and not Neutral (0), which points
-    neither way."""
-    return [s for s in statements if s.relation != "not_addressed" and s.stance != 0]
+def relation_for(position: str, stance: int) -> Relation | None:
+    """How the contest relates to one answer: the model's position on the statement combined with the voter's
+    stance from the profile. None for a Neutral (0) answer, which points neither way."""
+    if stance == 0:
+        return None
+    if position in ("both", "not_addressed"):
+        return position
+    agrees = stance > 0
+    return "same" if (position == "supports") == agrees else "opposite"
 
 
-def derive_alignment(statements: list[SubmittedStatement]) -> Alignment:
-    """The topic alignment from the per-statement judgments. Answers the research does not address never count."""
-    relations = {s.relation for s in counted(statements)}
-    if not relations:
+def relations(issue, view: ProfileView) -> list[tuple[str, int, Relation | None]]:
+    """(statement_id, stance from the profile, relation) for each statement the model judged."""
+    answered = view.answers[issue.topic_id]
+    return [(s.statement_id, answered[s.statement_id], relation_for(s.position, answered[s.statement_id])) for s in issue.statements]
+
+
+def counted(judged: list[tuple[str, int, Relation | None]]) -> list[tuple[str, int, Relation | None]]:
+    """The answers a topic's alignment rests on: addressed by the research, and not Neutral."""
+    return [item for item in judged if item[2] not in (None, "not_addressed")]
+
+
+def derive_alignment(judged: list[tuple[str, int, Relation | None]]) -> Alignment:
+    """The topic alignment from the per-answer relations. Answers the research does not address never count."""
+    found = {relation for _, _, relation in counted(judged)}
+    if not found:
         return "unclear"
-    if relations == {"same"}:
+    if found == {"same"}:
         return "matches"
-    if relations == {"opposite"}:
+    if found == {"opposite"}:
         return "differs"
     return "mixed"
 
@@ -372,14 +386,15 @@ def assemble(
         issues = []
         if answer is not None:
             for issue in answer.issues:
-                basis = counted(issue.statements) or issue.statements  # unclear: the answers the explanation starts from
+                judged = relations(issue, view)
+                basis = counted(judged) or judged  # unclear: the answers the explanation starts from
                 issues.append(
                     Issue(
                         topic_id=issue.topic_id,
                         tier=view.tiers[issue.topic_id],
-                        statements=[StatementRef(statement_id=s.statement_id, stance=s.stance) for s in basis],
+                        statements=[StatementRef(statement_id=sid, stance=stance) for sid, stance, _ in basis],
                         contest_detail=issue.contest_detail,
-                        alignment=derive_alignment(issue.statements),
+                        alignment=derive_alignment(judged),
                         explanation=issue.explanation,
                         claim_ids=list(dict.fromkeys(issue.claim_ids)),
                     )
