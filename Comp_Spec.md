@@ -134,9 +134,9 @@ The `needs_profile` and `needs_research` responses contain only `status` and `co
 |---|---|
 | `topic_id` | Which of the 12 survey topics this is about. |
 | `tier` | How important the user ranked the topic. 1 is most important. Used only for ordering. `null` when the user answered the topic but did not state its importance; those issues come last. |
-| `statements` | The survey answers the explanation uses. Each entry has a `statement_id` from the survey and the user's exact non-null `stance` from the submitted profile. |
+| `statements` | The survey answers the alignment rests on: those the research addresses, leaving out Neutral answers. For an `unclear` issue, the answers the explanation starts from. Each entry has a `statement_id` from the survey and the user's exact non-null `stance` from the submitted profile. |
 | `contest_detail` | A short description of the measure or candidate position supported by the issue's claims. |
-| `alignment` | How the user's answers relate to what the measure would do, or to the candidate's position. `matches`: they point the same way. `differs`: they point opposite ways. `mixed`: parts of the topic point both ways. `unclear`: the research does not say enough to tell. |
+| `alignment` | How the user's answers relate to what the measure would do, or to the candidate's position. Derived by code from the model's judgment of each answer (see How it works). `matches`: every counted answer points the same way. `differs`: every counted answer points the opposite way. `mixed`: counted answers point both ways. `unclear`: no answer on the topic is addressed by the research, or the only answers are Neutral. |
 | `explanation` | 1 to 3 sentences saying why, starting from the user's own answer. |
 | `claim_ids` | The research claims that back the explanation. They point into `claims`. |
 
@@ -170,15 +170,15 @@ The panel shows the tally as, for example, "3 of 5 topics could be compared: 2 m
 
 ### Who writes what
 
-- **The model** writes only `issues`, `alignment_points`, `difference_points` and `narrative`, and cites by claim ID.
-- **The code** supplies subject identity, fills `tally`, `not_answered`, `not_in_research` and `uncategorized`, resolves `claims` and `sources`, and copies `gaps`, `conflicts` and `balance` from research. Quotes and links come from the stored research.
+- **The model** judges each answered statement against the research (`same`, `opposite`, `both`, `not_addressed`) and writes each issue's `contest_detail`, `explanation` and `claim_ids`, plus `alignment_points`, `difference_points` and `narrative`. It cites by claim ID only, never in the text.
+- **The code** supplies subject identity, derives each issue's `alignment` and `statements` from the model's per-answer judgments, fills `tally`, `not_answered`, `not_in_research` and `uncategorized`, resolves `claims` and `sources`, and copies `gaps`, `conflicts` and `balance` from research. Quotes and links come from the stored research.
 
 ## Rules
 
 1. **Neutral.** Show both sides. Never say how to vote and never give an overall verdict. End by leaving the decision to the user.
 2. **Cited.** Every fact about the contest points to a claim in the research result. Nothing is invented.
 3. **Honest about gaps.** Missing or conflicting information is reported, not guessed. A candidate's position is never assumed from their party.
-4. **Not sure is not Neutral.** Not sure answers and topics marked Not sure (`unsure = true`) are never compared; those topics are listed under `not_answered`. A Neutral (`0`) answer is compared, and so is an answered topic whose importance was not stated.
+4. **Not sure is not Neutral.** Not sure answers and topics marked Not sure (`unsure = true`) are never compared; those topics are listed under `not_answered`. A Neutral (`0`) answer is compared, and so is an answered topic whose importance was not stated. A Neutral answer points neither way, so it never makes a topic match or differ.
 5. **No web access.** The agent reads only the profile and the stored research. It never starts a research build.
 6. **Fair to candidates.** Every candidate gets the same fields and tone, in the same order as the research. No ranking.
 7. **Tiers order, they do not score.** Tier 1 topics are shown first. No weights or scores are calculated from tiers.
@@ -189,9 +189,10 @@ The panel shows the tally as, for example, "3 of 5 topics could be compared: 2 m
 
 1. Load the profile and the stored schema v2 research.
 2. In code, index the nested claims and match research to answered survey topics in tier order. Gather the evidence and build the unknown and uncategorized lists.
-3. Make one structured model call for the whole contest. The model judges each match (`matches`, `differs`, `mixed`, `unclear`) and writes the explanations and summaries.
-4. In code, assemble the citations and calculate the tally from the validated issues and lists.
-5. Validate the response before returning it. Claim IDs must resolve to research evidence. Topic IDs must be valid for the subject. Every referenced statement ID must belong to that issue's topic, and its stance must exactly match a non-null answer in the submitted profile. Retry the model once with validation errors if its output is invalid.
+3. Make one structured model call for the whole contest. For every answered statement in each topic, the model says how the contest relates to it: `same`, `opposite`, `both`, or `not_addressed` when the research says nothing about what the statement asks. It also writes the explanations and summaries.
+4. In code, derive each topic's alignment from those judgments. Answers marked `not_addressed` and Neutral (`0`) answers are left out. If nothing is left, the topic is `unclear`. If every remaining answer is `same`, it `matches`; if every one is `opposite`, it `differs`; otherwise it is `mixed`. An answer the research does not address never changes the label.
+5. In code, assemble the citations and calculate the tally from the validated issues and lists.
+6. Validate the response before returning it. Claim IDs must resolve to research evidence. Topic IDs must be valid for the subject. Each issue must judge every answered statement of its topic exactly once; each statement ID must belong to that topic, and its stance must exactly match a non-null answer in the submitted profile. Text the user reads must not contain claim IDs, statement IDs, URLs or em dashes. Retry the model once with validation errors if its output is invalid.
 
 No LLM call is made when there is no profile, no stored research, or no topic can be compared.
 
@@ -254,7 +255,8 @@ The main cases:
 - Topics with no research position appear in `not_in_research`, not in `not_answered`.
 - Issues are in tier order (ties in survey topic order, importance not stated last), and no weight or score appears in the output.
 - Neutral (`0`) answers and answered topics with importance not stated are compared.
-- Unknown claim IDs and topic IDs are rejected. Invalid statement references, wrong-topic statements, skipped answers and altered stances are rejected.
+- Unknown claim IDs and topic IDs are rejected. Invalid statement references, wrong-topic statements, skipped answers, altered stances, answered statements left unjudged or judged twice, a model-written `alignment`, and claim or statement IDs in the text are rejected.
+- The alignment derivation: answers not addressed by the research and Neutral answers never count; the full rule table is tested.
 - Missing, old-schema or cutoff-incompatible research gives `needs_research` without a model call or build. No profile gives `needs_profile`.
 - With an active cutoff (the default, a custom date), missing, null and mismatched `sources_before` are rejected and matching dates are accepted. With `off`, only research built without a cutoff is accepted. Changing the cutoff invalidates a cached comparison.
 - The Detail View renders current research with `outcome: null` and no election-result status.
@@ -264,7 +266,8 @@ The main cases:
 - Real research: each fixture loads, every citation and conflict resolves, and a full comparison copies claims, sources, gaps, conflicts and balance unchanged. A claim ID equal to a source ID (Amendment 84) stays a claim. An untagged yes-effect claim (Proposition 134, `y3`) lands in `uncategorized`.
 - Hand-labeled set: the code-built topic order, `not_answered` and `not_in_research` match the labels exactly. The live test checks that the model's alignments are among the acceptable labels.
 
-## Open questions
+## Resolved questions
 
-1. **Neutral answers.** A Neutral (`0`) answer is compared, but neither `unclear` (thin research) nor `mixed` (the topic pulls both ways) is defined for it. Example: Neutral on mail ballot ID numbers vs. Amendment 84. The hand labels accept either until this is decided.
+1. **Neutral answers.** A Neutral (`0`) answer points neither way, so it is left out of the alignment. A topic whose only answers are Neutral is `unclear` (for example Neutral on mail ballot ID numbers vs. Amendment 84).
+2. **Answers the research does not address.** They are left out of the alignment instead of making a topic `mixed` (for example a voucher answer vs. a measure that funds K-12 schools).
 
