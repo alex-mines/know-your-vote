@@ -30,7 +30,6 @@ from tests.comparison.conftest import (
     senate_answer,
 )
 
-REAL_CONFIGURED_CUTOFF = data.configured_cutoff
 
 
 def agent_for(results: dict, *answers, cache=None) -> tuple[ComparisonAgent, FakeResearch, FakeModel]:
@@ -379,38 +378,26 @@ async def test_request_uses_structured_output_and_configured_model(profile_data,
 # ---------------------------------------------------------------- 19, 20. Source cutoff and cache
 
 
-def test_cutoff_shim_reports_no_support_on_current_main():
-    try:
-        import app.research.cutoff  # noqa: F401
-    except ModuleNotFoundError:
-        assert REAL_CONFIGURED_CUTOFF() is data.NO_CUTOFF_SUPPORT
-    else:
-        pytest.skip("the research agent's cutoff module exists; the active-cutoff tests below cover it")
-
-
-async def test_current_main_checks_schema_version_only(profile_data, amendment):
-    agent, _, _ = agent_for({AMENDMENT: amendment}, amendment_answer())
-    assert "sources_before" not in amendment
-    result = await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
-    assert result.status == "ok"
-
-
 @pytest.mark.parametrize(
-    ("cutoff", "stored", "status"),
+    ("setting", "stored", "status"),
     [
-        ("2026-11-03", "2026-11-03", "ok"),  # default cutoff, matching
-        ("2026-11-03", None, "needs_research"),
-        ("2026-11-03", "missing", "needs_research"),
-        ("2026-11-03", "2026-12-01", "needs_research"),
+        (None, "2026-11-03", "ok"),  # default cutoff (election day), matching
+        (None, None, "needs_research"),
+        (None, "missing", "needs_research"),  # an older schema v2 build without the field
+        (None, "2026-12-01", "needs_research"),
         ("2026-10-15", "2026-10-15", "ok"),  # custom date
         ("2026-10-15", "2026-11-03", "needs_research"),
-        (None, "missing", "ok"),  # KYV_SOURCES_BEFORE=off: no source-date restriction
-        (None, "2026-11-03", "ok"),
+        ("off", None, "ok"),  # off: only results built without a cutoff, as in ResearchService
+        ("off", "missing", "ok"),
+        ("off", "2026-11-03", "needs_research"),
     ],
 )
-async def test_active_cutoff_compatibility(monkeypatch, profile_data, amendment, cutoff, stored, status):
-    monkeypatch.setattr(data, "configured_cutoff", lambda: cutoff)
-    if stored != "missing":
+async def test_cutoff_compatibility(monkeypatch, profile_data, amendment, setting, stored, status):
+    if setting is not None:
+        monkeypatch.setenv("KYV_SOURCES_BEFORE", setting)
+    if stored == "missing":
+        amendment.pop("sources_before")
+    else:
         amendment["sources_before"] = stored
     agent, research, model = agent_for({AMENDMENT: amendment}, amendment_answer())
     result = await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
@@ -418,6 +405,14 @@ async def test_active_cutoff_compatibility(monkeypatch, profile_data, amendment,
     assert research.calls[0]["allow_build"] is False
     if status == "needs_research":
         assert model.calls == []
+
+
+def test_configured_cutoff_reads_the_research_setting(monkeypatch):
+    assert data.configured_cutoff() == "2026-11-03"
+    monkeypatch.setenv("KYV_SOURCES_BEFORE", "2026-10-15")
+    assert data.configured_cutoff() == "2026-10-15"
+    monkeypatch.setenv("KYV_SOURCES_BEFORE", "off")
+    assert data.configured_cutoff() is None
 
 
 async def test_cache_hit_makes_no_second_model_call(profile_data, amendment):
@@ -439,13 +434,10 @@ async def test_profile_edit_invalidates_the_cache(profile_data, amendment):
 
 
 async def test_cutoff_change_invalidates_a_cached_comparison(monkeypatch, profile_data, amendment):
-    cutoff = {"value": "2026-11-03"}
-    monkeypatch.setattr(data, "configured_cutoff", lambda: cutoff["value"])
-    amendment["sources_before"] = "2026-11-03"
     agent, _, model = agent_for({AMENDMENT: amendment}, amendment_answer())
     assert (await agent.compare(Profile.model_validate(profile_data), AMENDMENT)).status == "ok"
 
-    cutoff["value"] = "2026-10-15"  # compatibility is checked before the cache
+    monkeypatch.setenv("KYV_SOURCES_BEFORE", "2026-10-15")  # compatibility is checked before the cache
     result = await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
     assert isinstance(result, ComparisonNeeds) and result.status == "needs_research"
     assert len(model.calls) == 1

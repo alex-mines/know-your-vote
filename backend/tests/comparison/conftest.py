@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.comparison import data
 from app.research.contests import UNKNOWN_CONTEST
 from app.research.service import NOT_BUILT, ServiceError
 
@@ -50,9 +49,9 @@ def senate() -> dict:
 
 
 @pytest.fixture(autouse=True)
-def no_cutoff_module(monkeypatch):
-    """Tests run as on current main (no cutoff module) unless they set a cutoff themselves."""
-    monkeypatch.setattr(data, "configured_cutoff", lambda: data.NO_CUTOFF_SUPPORT)
+def default_cutoff(monkeypatch):
+    """Tests run with the default cutoff (election day) unless they set KYV_SOURCES_BEFORE themselves."""
+    monkeypatch.delenv("KYV_SOURCES_BEFORE", raising=False)
 
 
 class FakeResearch:

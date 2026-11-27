@@ -162,7 +162,7 @@ class ComparisonAgent:
         view = data.profile_view(profile)
         key = (
             profile.profile_hash, profile_digest(view), contest_id, research.built_at,
-            data.cutoff_key(cutoff), COMPARISON_PROMPT_VERSION,
+            cutoff, COMPARISON_PROMPT_VERSION,
         )
         cached = self.cache.get(key)
         if cached is not None:

@@ -4,7 +4,6 @@ Everything here is deterministic code. The model never sees the raw profile or t
 only the input built by `model_input`.
 """
 
-import importlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -13,6 +12,7 @@ from pydantic import ValidationError
 from app.comparison.schemas import UncategorizedEntry
 from app.content import load_content
 from app.models import Profile
+from app.research.cutoff import sources_before
 from app.research.models import SCHEMA_VERSION, ResearchResult
 from app.research.service import NOT_BUILT, ResearchService, ServiceError
 
@@ -25,34 +25,21 @@ MEASURE_SECTIONS = {
     "arguments_for": "Arguments for",
     "arguments_against": "Arguments against",
 }
-NO_CUTOFF_SUPPORT = object()
 
 
-# ---------------------------------------------------------------- source cutoff shim
+# ---------------------------------------------------------------- source cutoff
 
 
-def configured_cutoff():
-    """The configured source cutoff as an ISO date string, None when it is off, or NO_CUTOFF_SUPPORT while the
-    research agent's cutoff module is not on main yet."""
-    try:
-        module = importlib.import_module("app.research.cutoff")
-    except ModuleNotFoundError:
-        return NO_CUTOFF_SUPPORT
-    value = module.sources_before()
+def configured_cutoff() -> str | None:
+    """The configured source cutoff (KYV_SOURCES_BEFORE) as an ISO date, or None when it is off."""
+    value = sources_before()
     return value.isoformat() if value is not None else None
 
 
-def cutoff_key(cutoff) -> str | None:
-    """The cutoff normalized for the cache key: an ISO date, or None when off or unsupported."""
-    return None if cutoff is NO_CUTOFF_SUPPORT else cutoff
-
-
-def research_compatible(result: dict, cutoff) -> bool:
-    if result.get("schema_version") != SCHEMA_VERSION:
-        return False
-    if cutoff is NO_CUTOFF_SUPPORT or cutoff is None:  # unsupported, or off: no source-date restriction
-        return True
-    return result.get("sources_before") == cutoff
+def research_compatible(result: dict, cutoff: str | None) -> bool:
+    """Current schema, and built with the configured cutoff. With the cutoff off, only results built without one
+    are accepted, as in ResearchService (RESEARCH_SPEC.md section 8.8)."""
+    return result.get("schema_version") == SCHEMA_VERSION and result.get("sources_before") == cutoff
 
 
 async def load_research(service: ResearchService, contest_id: str, cutoff) -> ResearchResult | None:
@@ -66,8 +53,6 @@ async def load_research(service: ResearchService, contest_id: str, cutoff) -> Re
         raise
     if not isinstance(stored, dict) or not research_compatible(stored, cutoff):
         return None
-    if "sources_before" not in ResearchResult.model_fields:  # until the cutoff change adds the field
-        stored = {key: value for key, value in stored.items() if key != "sources_before"}
     try:
         return ResearchResult.model_validate(stored)
     except ValidationError:
