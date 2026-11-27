@@ -107,7 +107,7 @@ class BuildOutcome:
 
 
 @dataclass
-class _Usage:
+class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_input_tokens: int = 0
@@ -198,7 +198,7 @@ class ResearchAgent:
             store=self.store, run_id=run_id, contest=contest, search=self.search, fetcher=self.fetcher,
             lean=self.lean, budgets=self.budgets, clock=self.clock,
         )
-        usage, state = _Usage(), _State(served_by=self.model)
+        usage, state = Usage(), _State(served_by=self.model)
         try:
             async with asyncio.timeout(self.hard_timeout):
                 result, report = await self._loop(contest, run_id, tools, usage, state)
@@ -223,7 +223,7 @@ class ResearchAgent:
     async def _loop(self, contest, run_id, tools, usage, state) -> tuple[dict, VerificationReport]:
         if contest["type"] == "candidate" and not contest.get("candidates"):
             raise ResearchError(RESEARCH_FAILED, "the contest record lists no candidates")
-        messages: list = [{"role": "user", "content": build_request(contest["id"])}]
+        messages: list = [{"role": "user", "content": build_request(contest["id"], tools.before)}]
         for _ in range(self.max_turns):
             response = await self.model_client.create(**self.request_params(messages))
             usage.add(response.usage)
@@ -323,15 +323,9 @@ class ResearchAgent:
 
         sources, meta = [], {}
         for source_id in sorted(used, key=_source_number):
-            page = stored[source_id].page
-            target = page.final_url or page.url
-            info = self.lean.lookup(target)
-            meta[source_id] = self.lean.source_meta(target, model_kinds.get(source_id))
-            sources.append({
-                "id": source_id, "url": target, "title": page.title, "outlet": page.outlet, "domain": page.domain,
-                "kind": meta[source_id]["kind"], "lean": info.lean, "lean_provenance": info.provenance,
-                "lean_url": info.rating_url, "published_at": page.published_at, "retrieved_at": page.retrieved_at,
-            })
+            record = source_record(source_id, stored[source_id].page, self.lean, model_kinds.get(source_id))
+            meta[source_id] = {"kind": record["kind"], "lean": record["lean"]}
+            sources.append(record)
 
         gaps = list(verified.get("gaps") or [])
         if tools.budget_hit and not any(g["about"] == BUDGET_GAP for g in gaps):
@@ -349,7 +343,9 @@ class ResearchAgent:
             "conflicts": verified.get("conflicts") or [],
             "balance": compute_balance(verified, meta),
             "sources": sources,
-            "outcome": verified.get("outcome"),
+            # Before the cutoff there is no result to report, whatever a page said.
+            "outcome": None if tools.before else verified.get("outcome"),
+            "sources_before": tools.before.isoformat() if tools.before else None,
         }
         return ResearchResult.model_validate(result).model_dump(mode="json")
 
@@ -360,7 +356,7 @@ class ResearchAgent:
             usage.cost(self.model), dropped, f"{code}: {detail}" if detail else code,
         )
 
-    def _usage_dict(self, usage: _Usage, state: _State, tools: ResearchTools) -> dict:
+    def _usage_dict(self, usage: Usage, state: _State, tools: ResearchTools) -> dict:
         return {
             "requests": usage.requests,
             "input_tokens": usage.input_tokens,
@@ -371,6 +367,18 @@ class ResearchAgent:
             "pages": len(tools._urls),
             "served_by": state.served_by,
         }
+
+
+def source_record(source_id: str, page, lean: LeanTable, model_kind: str | None = None) -> dict:
+    """A `Source` for the result or the chat's sources panel: the page's metadata, its kind (the lean table's
+    when the domain is in it, otherwise the model's) and its AllSides lean with provenance."""
+    target = page.final_url or page.url
+    info = lean.lookup(target)
+    return {
+        "id": source_id, "url": target, "title": page.title, "outlet": page.outlet, "domain": page.domain,
+        "kind": lean.source_meta(target, model_kind)["kind"], "lean": info.lean, "lean_provenance": info.provenance,
+        "lean_url": info.rating_url, "published_at": page.published_at, "retrieved_at": page.retrieved_at,
+    }
 
 
 def _api_message(exc) -> str:

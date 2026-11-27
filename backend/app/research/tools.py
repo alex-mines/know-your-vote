@@ -12,10 +12,12 @@ import asyncio
 import json
 import time
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from app.research.cutoff import later_date_in, published_after, sources_before
 from app.research.fetch import FetchError, FetchedPage
 from app.research.lean import LeanTable
 from app.research.models import ResearchDraft, strict_schema
@@ -27,6 +29,7 @@ BUDGET_EXCEEDED = "BUDGET_EXCEEDED"
 BAD_INPUT = "BAD_INPUT"
 UNKNOWN_TOOL = "UNKNOWN_TOOL"
 UNKNOWN_CONTEST = "UNKNOWN_CONTEST"
+AFTER_CUTOFF = "AFTER_CUTOFF"
 
 FINISH_NOW = "Stop researching and call submit_result now with what you have. Add a gap for anything you could not cover."
 TOOL_LIMIT = "Continue with the other tools and the pages you have, or call submit_result."
@@ -149,6 +152,8 @@ class ResearchTools:
     lean: LeanTable
     budgets: Budgets = field(default_factory=Budgets)
     clock: callable = time.monotonic
+    before: date | None = field(default_factory=sources_before)  # only sources from before this date
+    today: callable = date.today
 
     tool_calls: int = 0
     searches: int = 0
@@ -213,7 +218,7 @@ class ResearchTools:
         if not query or len(query) > MAX_QUERY_CHARS:
             return _error(BAD_INPUT, f"query must be 1 to {MAX_QUERY_CHARS} characters")
         try:
-            results = await self.search.search(query, args.recency)
+            results = await self.search.search(query, args.recency, before=self.before)
         except SearchError as exc:
             return _error(exc.code, "search failed; try again later or continue from pages you know")
         out = []
@@ -227,24 +232,54 @@ class ResearchTools:
         start = args.start or 0
         if start < 0:
             return _error(BAD_INPUT, "start must be 0 or more")
+        read = await self._open(url)
+        if isinstance(read, ToolOutcome):
+            return read
+        found, start = _find(read, args.find, start)
+        info = self.lean.lookup(read.page.final_url or read.page.url)
+        body = {"source_id": read.source_id, **read.page.for_model(start), "kind": info.kind, "lean": info.lean}
+        if found is not None:
+            body["find"] = found
+        return _ok(body)
+
+    async def _open(self, url: str) -> "_Read | ToolOutcome":
+        """The page behind a URL, fetched once per run and registered as a source. An error outcome when the
+        fetch fails."""
         read = self._reads.get(url)
         if read is None:
             try:
                 page_id, page = await self.fetcher.fetch(url)
             except FetchError as exc:
                 return _error(exc.code, exc.detail or "could not fetch this URL")
+            late = self._after_cutoff(page)
+            if late:
+                self._urls.discard(url)  # a page refused for its date does not use the page budget
+                return _error(AFTER_CUTOFF, f"{late}. Use only sources from before {self.before.isoformat()}.")
             source_id = await asyncio.to_thread(self.store.register_source, self.run_id, page_id)
             read = self._reads[url] = _Read(page_id, source_id, page)
-        found = None
-        if args.find:
-            found = read.page.find(args.find, after=start)
-            if found["next_match_start"] is not None:
-                start = found["next_match_start"]
-        info = self.lean.lookup(read.page.final_url or read.page.url)
-        body = {"source_id": read.source_id, **read.page.for_model(start), "kind": info.kind, "lean": info.lean}
-        if found is not None:
-            body["find"] = found
-        return _ok(body)
+        return read
+
+    def _after_cutoff(self, page: FetchedPage) -> str:
+        """Why a page is too late to use, or "" (RESEARCH_SPEC.md section 8.8)."""
+        if self.before is None:
+            return ""
+        if published_after(page.published_at, self.before):
+            return f"this page was published {page.published_at[:10]}"
+        later = later_date_in(f"{page.title}\n{page.text}", self.before, self.today())
+        if later:
+            return f"this page mentions {later.isoformat()}, after the research date"
+        return ""
+
+
+def _find(read: _Read, phrase: str | None, start: int) -> tuple[dict | None, int]:
+    """fetch_page's `find`: the match positions, and the window start moved to the first match at or after
+    `start` (unchanged when there is none)."""
+    if not phrase:
+        return None, start
+    found = read.page.find(phrase, after=start)
+    if found["next_match_start"] is not None:
+        start = found["next_match_start"]
+    return found, start
 
 
 def _ok(body) -> ToolOutcome:

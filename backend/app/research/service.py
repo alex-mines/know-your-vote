@@ -26,10 +26,11 @@ from app.research.agent import (
     ResearchError,
 )
 from app.research.contests import UNKNOWN_CONTEST, ContestError, get_contest
+from app.research.cutoff import sources_before
 from app.research.models import SCHEMA_VERSION
 from app.research.prompts import PROMPT_VERSION
 from app.research.search import default_provider
-from app.research.store import CachingFetcher, ResearchStore, SingleFlight
+from app.research.store import CachingFetcher, ResearchStore, SingleFlight, StoredResult
 
 NOT_BUILT = "NOT_BUILT"
 RATE_LIMITED = "RATE_LIMITED"
@@ -125,10 +126,23 @@ class ResearchService:
         except Exception:  # the run is already marked failed by the agent; the client gets a stable code
             raise ServiceError(RESEARCH_FAILED) from None
 
+    async def cached(self, contest_id: str) -> StoredResult | None:
+        """The newest stored result in the current schema, fresh or not. The chat answers from it, so a prompt
+        version bump does not make every chat question wait for a rebuild."""
+        stored = await asyncio.to_thread(self.store.get_result, contest_id)
+        return stored if _current(stored) else None
+
     async def _build(self, contest: dict) -> dict:
         outcome = await self.agent_factory().build(contest)
         return outcome.result
 
 
 def _current(stored) -> bool:
-    return stored is not None and stored.result.get("schema_version") == SCHEMA_VERSION
+    """Current schema, and built with the configured research date, so a result that may cite post-election
+    pages is never served while the cutoff is on (RESEARCH_SPEC.md section 8.8)."""
+    cutoff = sources_before()
+    return (
+        stored is not None
+        and stored.result.get("schema_version") == SCHEMA_VERSION
+        and stored.result.get("sources_before") == (cutoff.isoformat() if cutoff else None)
+    )

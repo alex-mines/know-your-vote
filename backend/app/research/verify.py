@@ -45,7 +45,7 @@ _CHAR_MAP = str.maketrans(
 _WHITESPACE = re.compile(r"\s+")
 _SPACED_DASH = re.compile(r" ?- ?")
 _HYPHEN_BETWEEN_LETTERS = re.compile(r"(?<=[a-z])-(?=[a-z])")
-_ELLIPSIS = re.compile(r"\s*(?:\.\s?\.\s?\.|…)\s*")
+ELLIPSIS = re.compile(r"\s*(?:\.\s?\.\s?\.|…)\s*")
 
 
 def normalize(text: str) -> str:
@@ -84,7 +84,7 @@ def quote_problem(quote: str, source: SourceText) -> str | None:
         return QUOTE_TOO_SHORT
     if len(normal) > MAX_QUOTE_CHARS:
         return QUOTE_TOO_LONG
-    parts = [p for p in (normalize(p) for p in _ELLIPSIS.split(quote)) if p]
+    parts = [p for p in (normalize(p) for p in ELLIPSIS.split(quote)) if p]
     if len(parts) > 1 and all(len(p) >= MIN_ELLIPSIS_PART_CHARS for p in parts):
         found = _parts_in_order(parts, source.normal) or _parts_in_order(
             [_dehyphenate(p) for p in parts], source.joined

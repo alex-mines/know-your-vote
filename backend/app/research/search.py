@@ -12,10 +12,13 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Literal, Protocol
 from urllib.parse import urlparse
 
 import httpx
+
+from app.research.cutoff import published_after
 
 # httpx logs full request URLs at INFO. Queries can contain user chat text.
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -55,7 +58,10 @@ class SearchResult:
 class SearchProvider(Protocol):
     name: str
 
-    async def search(self, query: str, recency: Recency = "any") -> list[SearchResult]: ...
+    async def search(self, query: str, recency: Recency = "any", before: date | None = None) -> list[SearchResult]:
+        """Up to MAX_RESULTS results. With `before`, only pages published before that date: the provider is asked
+        for that range, and results dated on or after it are dropped (undated results are kept)."""
+        ...
 
 
 def domain_of(url: str) -> str:
@@ -74,6 +80,21 @@ def _check_query(query: str) -> str:
     return query
 
 
+RANGE_START = date(2000, 1, 1)  # the start of a date range with no recency limit
+RECENCY_DAYS = {"year": 365, "month": 31}
+
+
+def date_range(recency: Recency, before: date) -> tuple[date, date]:
+    """(first day, last day) of a search window that ends the day before `before`, both inclusive."""
+    last = before - timedelta(days=1)
+    days = RECENCY_DAYS.get(recency)
+    return (last - timedelta(days=days) if days else RANGE_START), last
+
+
+def keep_before(results: list[SearchResult], before: date | None) -> list[SearchResult]:
+    return [r for r in results if not published_after(r.published_at, before)]
+
+
 def _raise_for_status(response: httpx.Response) -> None:
     if response.status_code == 429:
         raise SearchError(RATE_LIMITED)
@@ -90,7 +111,7 @@ class TavilySearch:
         self._api_key = api_key or os.environ.get("TAVILY_API_KEY")
         self._transport = transport
 
-    async def search(self, query: str, recency: Recency = "any") -> list[SearchResult]:
+    async def search(self, query: str, recency: Recency = "any", before: date | None = None) -> list[SearchResult]:
         if not self._api_key:
             raise SearchError(NOT_CONFIGURED)
         body = {
@@ -100,7 +121,10 @@ class TavilySearch:
             "topic": "general",
             "include_answer": False,
         }
-        if self.TIME_RANGE[recency]:
+        if before is not None:  # a fixed window; time_range only counts back from today
+            first, last = date_range(recency, before)
+            body["start_date"], body["end_date"] = first.isoformat(), last.isoformat()
+        elif self.TIME_RANGE[recency]:
             body["time_range"] = self.TIME_RANGE[recency]
         headers = {"Authorization": f"Bearer {self._api_key}"}
         try:
@@ -110,7 +134,7 @@ class TavilySearch:
                 payload = response.json()
         except (httpx.HTTPError, ValueError) as error:
             raise SearchError(SEARCH_ERROR) from error
-        return parse_tavily(payload)
+        return keep_before(parse_tavily(payload), before)
 
 
 def parse_tavily(payload: dict) -> list[SearchResult]:
@@ -181,12 +205,15 @@ class BraveSearch:
         self._transport = transport
         self._pacer = pacer or BRAVE_PACER
 
-    async def search(self, query: str, recency: Recency = "any") -> list[SearchResult]:
+    async def search(self, query: str, recency: Recency = "any", before: date | None = None) -> list[SearchResult]:
         if not self._api_key:
             raise SearchError(NOT_CONFIGURED)
         params = {"q": _check_query(query), "count": MAX_RESULTS, "country": "US", "search_lang": "en"}
         await self._pacer.wait()
-        if self.FRESHNESS[recency]:
+        if before is not None:  # a custom range, "2026-01-01to2026-11-02"
+            first, last = date_range(recency, before)
+            params["freshness"] = f"{first.isoformat()}to{last.isoformat()}"
+        elif self.FRESHNESS[recency]:
             params["freshness"] = self.FRESHNESS[recency]
         headers = {"X-Subscription-Token": self._api_key, "Accept": "application/json"}
         try:
@@ -196,7 +223,7 @@ class BraveSearch:
                 payload = response.json()
         except (httpx.HTTPError, ValueError) as error:
             raise SearchError(SEARCH_ERROR) from error
-        return parse_brave(payload)
+        return keep_before(parse_brave(payload), before)
 
 
 def parse_brave(payload: dict) -> list[SearchResult]:

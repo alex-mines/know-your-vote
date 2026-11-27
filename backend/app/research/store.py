@@ -271,6 +271,14 @@ class ResearchStore:
             cost_usd=row["cost_usd"], dropped=json.loads(row["dropped_json"]), error=row["error"],
         )
 
+    def latest_run(self, kind: RunKind, contest_id: str) -> Run | None:
+        """The most recently started run of this kind for the contest (the evaluation reads a chat run's cost)."""
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT run_id FROM runs WHERE kind = ? AND contest_id = ? ORDER BY rowid DESC LIMIT 1", (kind, contest_id)
+            ).fetchone()
+        return self.get_run(row["run_id"]) if row else None
+
     # ------------------------------------------------------------ sources
 
     def register_source(self, run_id: str, page_id: int) -> str:
