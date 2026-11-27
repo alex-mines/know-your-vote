@@ -92,13 +92,13 @@ def a87_answer(taxes_claims=("c1", "c2", "c5", "n1", "y2", "op9")) -> dict:
     return {"subjects": [{
         "subject_key": "co-2026-amendment-87",
         "issues": [
-            issue("taxes_spending", [("s03", -2), ("s01", 2)], "differs", list(taxes_claims),
+            issue("taxes_spending", [("s01", 2, "opposite"), ("s02", 2, "opposite"), ("s03", -2, "opposite")], list(taxes_claims),
                   "Replaces the flat 4.4% income tax with six graduated brackets",
                   "You strongly disagreed that higher incomes should pay a higher rate. The measure would add higher "
                   "rates above $500,000, so it differs from your answer."),
-            issue("healthcare", [("s06", 1)], "matches", ["c4", "a2"], "New revenue must go partly to health care"),
-            issue("education", [("s08", 2)], "matches", ["c4"], "New revenue must go partly to K-12 education"),
-            issue("business_labor", [("s04", 1)], "unclear", ["c1", "b1", "op12"], "Business profits taxed at the new rates"),
+            issue("healthcare", [("s06", 1, "same"), ("s07", -1, "not_addressed")], ["c4", "a2"], "New revenue must go partly to health care"),
+            issue("education", [("s08", 2, "same"), ("s09", -1, "not_addressed")], ["c4"], "New revenue must go partly to K-12 education"),
+            issue("business_labor", [("s04", 1, "not_addressed"), ("s05", -1, "not_addressed")], ["c1", "b1", "op12"], "Business profits taxed at the new rates"),
         ],
         "alignment_points": ["The new revenue would go to schools and health care, where you want more public help."],
         "difference_points": ["The higher top rates differ from your answers on taxes."],
@@ -111,16 +111,16 @@ def a84_answer() -> dict:
     return {"subjects": [{
         "subject_key": "co-2026-amendment-84",
         "issues": [
-            issue("taxes_spending", [("s02", 2)], "unclear", ["f1", "f2"], "Up to $2.7 million in added election costs"),
-            issue("business_labor", [("s04", 1)], "unclear", ["f3"], "Business filing fees may rise"),
-            issue("elections", [("s22", 0)], "mixed", ["s1", "y1", "aa5", "s5", "af5"],
+            issue("taxes_spending", [("s01", 2, "not_addressed"), ("s02", 2, "not_addressed"), ("s03", -2, "not_addressed")], ["f1", "f2"], "Up to $2.7 million in added election costs"),
+            issue("business_labor", [("s04", 1, "not_addressed"), ("s05", -1, "not_addressed")], ["f3"], "Business filing fees may rise"),
+            issue("elections", [("s22", 0, "same")], ["s1", "y1", "aa5", "s5", "af5"],
                   "Mail voters would add four digits of an ID number",
                   "You were neutral on entering an ID number with a mail ballot. Sources disagree on how many "
-                  "ballots could be set aside, so parts of this topic pull both ways."),
+                  "ballots could be set aside, and a neutral answer points neither way."),
         ],
         "alignment_points": [],
         "difference_points": [],
-        "narrative": "One topic could be compared for Amendment 84, and two are unclear.",
+        "narrative": "No topic could be compared for Amendment 84; all three are unclear.",
     }]}
 
 
@@ -128,9 +128,9 @@ def p134_answer() -> dict:
     return {"subjects": [{
         "subject_key": "co-2026-proposition-134",
         "issues": [
-            issue("taxes_spending", [("s02", 2)], "unclear", ["f1", "f3"], "Small, unknown added costs for schools"),
-            issue("education", [("s08", 2), ("s09", -1)], "unclear", ["sm4", "sm5"], "Applies to school and college sports"),
-            issue("gender_lgbtq", [("s16", -1)], "differs", ["sm2", "y1"], "Teams set by biological sex",
+            issue("taxes_spending", [("s01", 2, "not_addressed"), ("s02", 2, "not_addressed"), ("s03", -2, "not_addressed")], ["f1", "f3"], "Small, unknown added costs for schools"),
+            issue("education", [("s08", 2, "not_addressed"), ("s09", -1, "not_addressed")], ["sm4", "sm5"], "Applies to school and college sports"),
+            issue("gender_lgbtq", [("s16", -1, "opposite"), ("s17", 1, "not_addressed")], ["sm2", "y1"], "Teams set by biological sex",
                   "You disagreed that schools should set sports teams by sex assigned at birth. The measure would do "
                   "that, so it differs from your answer."),
         ],
@@ -211,7 +211,7 @@ async def test_real_amendment_87_model_sees_conflicts_but_not_private_fields(pro
     assert '"location"' not in text and '"context"' not in text and profile_data["profile_hash"] not in text
 
 
-async def test_real_amendment_84_neutral_answer_is_compared(profile_data):
+async def test_real_amendment_84_neutral_only_topic_is_unclear(profile_data):
     result, _ = await run("co-2026-amendment-84", profile_data, a84_answer())
     (subject,) = result.subjects
     assert [(i.topic_id, i.tier) for i in subject.issues] == [
@@ -221,7 +221,7 @@ async def test_real_amendment_84_neutral_answer_is_compared(profile_data):
     assert [(s.statement_id, s.stance) for s in elections.statements] == [("s22", 0)]
     assert subject.not_in_research == ["abortion"]
     t = subject.tally
-    assert (t.total, t.compared, t.mixed, t.unclear, t.not_in_research) == (4, 1, 1, 2, 1)
+    assert (t.total, t.compared, t.mixed, t.unclear, t.not_in_research) == (4, 0, 0, 3, 1)  # Neutral only: unclear
     check_tally(subject)
     check_evidence_copied(result, "co-2026-amendment-84")
     out_claims = {claim["id"]: claim for claim in result.model_dump(mode="json")["claims"]}

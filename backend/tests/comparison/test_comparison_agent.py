@@ -12,7 +12,9 @@ from app.comparison.agent import (
     ComparisonCache,
     ComparisonError,
     check_submission,
+    derive_alignment,
 )
+from app.comparison.schemas import SubmittedStatement
 from app.comparison.schemas import ComparisonNeeds, ComparisonOk
 from app.models import Profile
 from app.research.models import ResearchResult
@@ -92,14 +94,14 @@ async def test_unsure_topic_is_listed_not_compared_and_neutral_is_compared(profi
 
 def test_not_sure_statement_cannot_be_cited(profile_data, senate):
     answer = senate_answer()
-    answer["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s14", "stance": 1})
+    answer["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s14", "stance": 1, "relation": "same"})
     assert any("s14 belongs to another topic" in e for e in checked(senate, profile_data, answer))
 
 
 async def test_importance_not_stated_topic_is_compared_and_listed_last(profile_data, amendment):
     amendment["measure"]["opponents"][0]["claims"][0]["topic_ids"] = ["business_labor"]
     answer = amendment_answer()
-    answer["subjects"][0]["issues"].insert(0, issue("business_labor", [("s04", 1)], "differs", ["m13"]))
+    answer["subjects"][0]["issues"].insert(0, issue("business_labor", [("s04", 1, "opposite"), ("s05", -1, "not_addressed")], ["m13"]))
     agent, _, model = agent_for({AMENDMENT: amendment}, answer)
     result = await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
 
@@ -120,19 +122,26 @@ async def test_importance_not_stated_topic_is_compared_and_listed_last(profile_d
     [
         (lambda a: a["subjects"][0]["issues"][0]["claim_ids"].append("zz9"), "claim zz9 is not in the claims"),
         (lambda a: a["subjects"][0]["issues"][0]["claim_ids"].append("m6"), "claim m6 is not in the claims"),
-        (lambda a: a["subjects"][0]["issues"].append(issue("guns", [("s15", 1)], "differs", ["m1"])), "not listed for this subject"),
+        (lambda a: a["subjects"][0]["issues"].append(issue("guns", [("s15", 1, "opposite")], ["m1"])), "not listed for this subject"),
         (lambda a: a["subjects"][0]["issues"].pop(), "missing issues for topics healthcare"),
         (lambda a: a["subjects"][0].update(subject_key="co-2026-us-senate--nobody"), "Unknown subject_key"),
         (lambda a: a["subjects"].append(copy.deepcopy(a["subjects"][0])), "appears more than once"),
-        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s99", "stance": 1}), "unknown statement s99"),
-        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s10", "stance": 2}), "s10 belongs to another topic"),
-        (lambda a: a["subjects"][0]["issues"][0]["statements"].__setitem__(0, {"statement_id": "s03", "stance": 2}), "has stance -2, not 2"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s99", "stance": 1, "relation": "same"}), "unknown statement s99"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].append({"statement_id": "s10", "stance": 2, "relation": "same"}), "s10 belongs to another topic"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].__setitem__(2, {"statement_id": "s03", "stance": 2, "relation": "opposite"}), "has stance -2, not 2"),
         (lambda a: a["subjects"][0]["issues"][0]["statements"].clear(), "at least one statement"),
         (lambda a: a["subjects"][0]["issues"][0].update(claim_ids=["m1", "m4"]), "conflict; cite all of them"),
         (lambda a: a["subjects"][0].update(narrative="You should vote yes. The final decision is yours."), "you should vote"),
         (lambda a: a["subjects"][0].update(narrative="Overall this leans yes for you."), "leans yes"),
         (lambda a: a["subjects"][0]["difference_points"].append("Taxes rise \u2014 a lot."), "em dash"),
         (lambda a: a["subjects"][0]["issues"][0].update(explanation="See https://example.com"), "URLs"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].pop(0), "judge every answered statement of this topic; missing s01"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"].append(dict(a["subjects"][0]["issues"][0]["statements"][0])),
+         "statement s01 is listed more than once"),
+        (lambda a: a["subjects"][0]["issues"][0]["statements"][0].update(relation="partly"), "relation"),
+        (lambda a: a["subjects"][0]["issues"][0].update(alignment="differs"), "alignment"),
+        (lambda a: a["subjects"][0]["issues"][0].update(explanation="Your answer on s03 differs (m1, m2)."), "remove the IDs m1, m2, s03"),
+        (lambda a: a["subjects"][0].update(narrative="Taxes differ, see claim m4. The final decision is yours."), "remove the IDs m4"),
     ],
 )
 def test_invalid_submission_is_rejected(profile_data, amendment, change, message):
@@ -428,7 +437,7 @@ async def test_profile_edit_invalidates_the_cache(profile_data, amendment):
     edited = copy.deepcopy(profile_data)
     edited["answers"][7]["stance"] = 1  # s08
     edited["profile_hash"] = "b" * 64
-    model.answers[0]["subjects"][0]["issues"][1]["statements"] = [{"statement_id": "s08", "stance": 1}]  # education
+    model.answers[0]["subjects"][0]["issues"][1]["statements"][0]["stance"] = 1  # education, s08
     await agent.compare(Profile.model_validate(edited), AMENDMENT)
     assert len(model.calls) == 2
 
@@ -448,7 +457,7 @@ async def test_forged_profile_hash_does_not_reuse_another_result(profile_data, a
     await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
     forged = copy.deepcopy(profile_data)
     forged["answers"][5]["stance"] = 2  # s06, same profile_hash
-    model.answers[0]["subjects"][0]["issues"][2]["statements"] = [{"statement_id": "s06", "stance": 2}]
+    model.answers[0]["subjects"][0]["issues"][2]["statements"][0]["stance"] = 2  # healthcare, s06
     await agent.compare(Profile.model_validate(forged), AMENDMENT)
     assert len(model.calls) == 2
 
@@ -465,3 +474,64 @@ def test_cache_is_bounded():
 
 def test_research_fixtures_have_no_outcome(amendment, senate):
     assert amendment["outcome"] is None and senate["outcome"] is None
+
+
+# ---------------------------------------------------------------- statement-level judgments
+
+
+def judged(*pairs) -> list[SubmittedStatement]:
+    return [SubmittedStatement(statement_id=f"s{i:02d}", stance=v, relation=r) for i, (v, r) in enumerate(pairs, 1)]
+
+
+@pytest.mark.parametrize(
+    ("pairs", "alignment"),
+    [
+        ([(2, "same")], "matches"),
+        ([(2, "same"), (-1, "same")], "matches"),
+        ([(-2, "opposite"), (1, "opposite")], "differs"),
+        ([(2, "same"), (-1, "opposite")], "mixed"),
+        ([(2, "both")], "mixed"),
+        ([(2, "same"), (1, "not_addressed")], "matches"),  # an answer the research does not address never counts
+        ([(-2, "opposite"), (2, "not_addressed")], "differs"),
+        ([(2, "not_addressed"), (-1, "not_addressed")], "unclear"),
+        ([(0, "same")], "unclear"),  # Neutral points neither way
+        ([(0, "opposite"), (1, "same")], "matches"),
+        ([(0, "same"), (0, "opposite")], "unclear"),
+    ],
+)
+def test_alignment_is_derived_from_statement_relations(pairs, alignment):
+    assert derive_alignment(judged(*pairs)) == alignment
+
+
+async def test_output_statements_are_the_answers_the_alignment_rests_on(profile_data, amendment):
+    agent, _, _ = agent_for({AMENDMENT: amendment}, amendment_answer())
+    (subject,) = (await agent.compare(Profile.model_validate(profile_data), AMENDMENT)).subjects
+    by_topic = {i.topic_id: [(s.statement_id, s.stance) for s in i.statements] for i in subject.issues}
+    assert by_topic["taxes_spending"] == [("s01", 2), ("s02", 2), ("s03", -2)]
+    assert by_topic["education"] == [("s08", 2)]  # s09 (vouchers) was not addressed
+    assert by_topic["healthcare"] == [("s06", 1)]
+
+
+async def test_an_unclear_issue_keeps_the_answers_it_starts_from(profile_data, senate):
+    agent, _, _ = agent_for({SENATE: senate}, senate_answer())
+    result = await agent.compare(Profile.model_validate(profile_data), SENATE)
+    immigration = next(i for i in subject_of(result, LEE).issues if i.topic_id == "immigration")
+    assert immigration.alignment == "unclear"  # both answers Neutral
+    assert [(s.statement_id, s.stance) for s in immigration.statements] == [("s12", 0), ("s13", 0)]
+
+
+async def test_ids_in_text_are_rejected_then_fixed_on_retry(profile_data, amendment):
+    leaky = amendment_answer()
+    leaky["subjects"][0]["issues"][0]["explanation"] = "You disagreed on s03, and the measure adds brackets (m1)."
+    agent, _, model = agent_for({AMENDMENT: amendment}, leaky, amendment_answer())
+    result = await agent.compare(Profile.model_validate(profile_data), AMENDMENT)
+    assert len(model.calls) == 2 and "remove the IDs m1, s03" in model.calls[1]["messages"][-1]["content"]
+    assert "s03" not in result.subjects[0].issues[0].explanation
+
+
+def test_id_check_ignores_ordinary_words_and_numbers(profile_data, amendment):
+    answer = amendment_answer()
+    answer["subjects"][0]["issues"][0]["explanation"] = (
+        "You strongly disagreed with higher rates. Rates would reach 8.4% above $500,000 in 2027, for K-12 too."
+    )
+    assert checked(amendment, profile_data, answer) == []

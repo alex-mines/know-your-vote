@@ -3,9 +3,11 @@
 1. Load the stored research (never build it) and check schema and source cutoff compatibility.
 2. In code, index the claims, match them to the voter's topics per subject, and build the not_answered,
    not_in_research and uncategorized lists.
-3. One structured model call for the whole contest writes issues, points and narrative. Code checks every
+3. One structured model call for the whole contest judges each answered statement against the research
+   (same, opposite, both, not_addressed) and writes the explanations, points and narrative. Code checks every
    reference and sends the errors back once if the answer is invalid.
-4. Code resolves claims and sources, computes the tallies and assembles the result.
+4. Code derives each topic's alignment from the statement judgments (derive_alignment), resolves claims and
+   sources, computes the tallies and assembles the result.
 No model call is made for a missing profile, missing research, or when no topic can be compared.
 """
 
@@ -26,8 +28,11 @@ from app.comparison.prompts import COMPARISON_PROMPT_VERSION, SYSTEM_PROMPT, bui
 from app.comparison.schemas import (
     ComparisonNeeds,
     ComparisonOk,
+    Alignment,
     Issue,
+    StatementRef,
     Subject,
+    SubmittedStatement,
     SubmittedSubject,
     Submission,
     Tally,
@@ -55,6 +60,7 @@ BANNED_PHRASES = (
     "better match", "overall verdict",
 )
 URL = re.compile(r"https?://|www\.", re.IGNORECASE)
+ID_TOKEN = re.compile(r"\b[a-z]{1,3}\d{1,3}\b")  # claim IDs (c4, op10, s5) and statement IDs (s03)
 SUBMISSION_SCHEMA = strict_schema(Submission)
 
 
@@ -223,6 +229,7 @@ def check_submission(
     errors: list[str] = []
     expected = {plan.evidence.key: plan for plan in plans if plan.expected}
     statements = data.statements_by_id()
+    ids = set(data.claim_index(research)) | set(statements)  # never written in text the voter reads
     subjects: dict[str, SubmittedSubject] = {}
 
     for subject in submission.subjects:
@@ -247,11 +254,13 @@ def check_submission(
             allowed = plan.evidence.topics[issue.topic_id]
             errors += _claim_errors(where, issue.claim_ids, allowed, research)
             errors += _statement_errors(where, issue.topic_id, issue.statements, statements, view)
-            errors += _text_errors(where, [issue.contest_detail, issue.explanation])
+            errors += _text_errors(where, [issue.contest_detail, issue.explanation], ids)
         missing = [t for t in plan.expected if t not in seen]
         if missing:
             errors.append(f"{subject.subject_key}: missing issues for topics {', '.join(missing)}.")
-        errors += _text_errors(subject.subject_key, [*subject.alignment_points, *subject.difference_points, subject.narrative])
+        errors += _text_errors(
+            subject.subject_key, [*subject.alignment_points, *subject.difference_points, subject.narrative], ids
+        )
 
     for key in expected:
         if key not in subjects:
@@ -275,6 +284,12 @@ def _statement_errors(where: str, topic_id: str, refs, statements: dict, view: P
         return [f"{where}: list at least one statement the explanation relies on."]
     errors = []
     answered = view.answers.get(topic_id, {})
+    listed = [ref.statement_id for ref in refs]
+    for statement_id in sorted({s for s in listed if listed.count(s) > 1}):
+        errors.append(f"{where}: statement {statement_id} is listed more than once.")
+    missing = [s for s in sorted(answered) if s not in listed]
+    if missing:
+        errors.append(f"{where}: judge every answered statement of this topic; missing {', '.join(missing)}.")
     for ref in refs:
         statement = statements.get(ref.statement_id)
         if statement is None:
@@ -288,7 +303,7 @@ def _statement_errors(where: str, topic_id: str, refs, statements: dict, view: P
     return errors
 
 
-def _text_errors(where: str, texts: list[str]) -> list[str]:
+def _text_errors(where: str, texts: list[str], ids: set[str]) -> list[str]:
     errors = []
     for text in texts:
         lowered = text.lower()
@@ -296,6 +311,12 @@ def _text_errors(where: str, texts: list[str]) -> list[str]:
             errors.append(f"{where}: remove the em dash character.")
         if URL.search(text):
             errors.append(f"{where}: do not write URLs; cite claim IDs only.")
+        leaked = sorted({token for token in ID_TOKEN.findall(text) if token in ids})
+        if leaked:
+            errors.append(
+                f"{where}: remove the IDs {', '.join(leaked)} from the text. Cite claims only in claim_ids and "
+                "statements only in statements."
+            )
         for phrase in BANNED_PHRASES:
             if phrase in lowered:
                 errors.append(f"{where}: remove the phrase \"{phrase}\". Give no recommendation or verdict.")
@@ -303,6 +324,24 @@ def _text_errors(where: str, texts: list[str]) -> list[str]:
 
 
 # ---------------------------------------------------------------- assembly
+
+
+def counted(statements: list[SubmittedStatement]) -> list[SubmittedStatement]:
+    """The statements a topic's alignment rests on: addressed by the research, and not Neutral (0), which points
+    neither way."""
+    return [s for s in statements if s.relation != "not_addressed" and s.stance != 0]
+
+
+def derive_alignment(statements: list[SubmittedStatement]) -> Alignment:
+    """The topic alignment from the per-statement judgments. Answers the research does not address never count."""
+    relations = {s.relation for s in counted(statements)}
+    if not relations:
+        return "unclear"
+    if relations == {"same"}:
+        return "matches"
+    if relations == {"opposite"}:
+        return "differs"
+    return "mixed"
 
 
 def fixed_narrative(name: str, plan: SubjectPlan) -> str:
@@ -333,9 +372,18 @@ def assemble(
         issues = []
         if answer is not None:
             for issue in answer.issues:
-                fields = issue.model_dump()
-                fields["claim_ids"] = list(dict.fromkeys(issue.claim_ids))
-                issues.append(Issue(**fields, tier=view.tiers[issue.topic_id]))
+                basis = counted(issue.statements) or issue.statements  # unclear: the answers the explanation starts from
+                issues.append(
+                    Issue(
+                        topic_id=issue.topic_id,
+                        tier=view.tiers[issue.topic_id],
+                        statements=[StatementRef(statement_id=s.statement_id, stance=s.stance) for s in basis],
+                        contest_detail=issue.contest_detail,
+                        alignment=derive_alignment(issue.statements),
+                        explanation=issue.explanation,
+                        claim_ids=list(dict.fromkeys(issue.claim_ids)),
+                    )
+                )
             issues.sort(key=lambda issue: data.issue_sort_key(issue.topic_id, view))
         for issue in issues:
             referenced.update(issue.claim_ids)

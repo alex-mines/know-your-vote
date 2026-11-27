@@ -1,5 +1,5 @@
 {
-  "about": "Hand-labeled alignments for the real research fixtures, read from the survey statements and the research claims. Each issue lists every alignment a careful reader could defend; the first is the preferred label. Topic order, not_answered and not_in_research are computed by code and must match exactly. Used by the live test and by the single-agent baseline evaluation (Instructions.md, Evaluation).",
+  "about": "Hand-labeled alignments for the real research fixtures, read from the survey statements and the research claims. The model judges each answered statement (same, opposite, both, not_addressed) and code derives the topic label: answers the research does not address and Neutral (0) answers are left out; nothing left is unclear; all same matches; all opposite differs; otherwise mixed. Each issue lists every label a careful reader could defend; the first is the preferred label. Topic order, not_answered and not_in_research are computed by code and must match exactly. Used by the live test and by the single-agent baseline evaluation (Instructions.md, Evaluation).",
   "cases": [
     {
       "profile": "profile_fiscal_con_social_lib.json",
@@ -51,9 +51,9 @@
         },
         {
           "topic_id": "elections",
-          "acceptable": ["unclear", "mixed"],
+          "acceptable": ["unclear"],
           "evidence": ["s1", "y1", "aa5", "s5", "af5"],
-          "why": "s22 = 0 (Neutral on entering an ID number with a mail ballot), and s22 is exactly what the measure does. A Neutral answer points neither way, so neither matches nor differs. The spec does not say which of unclear or mixed fits a Neutral answer (open question)."
+          "why": "s22 = 0 (Neutral on entering an ID number with a mail ballot), and s22 is exactly what the measure does. A Neutral answer points neither way and is the only answer on this topic, so the topic is unclear."
         }
       ],
       "not_answered": [],
@@ -79,7 +79,7 @@
           "topic_id": "gender_lgbtq",
           "acceptable": ["differs"],
           "evidence": ["sm2", "y1"],
-          "why": "s16 = -1 (disagrees that schools and colleges should set sports teams by sex assigned at birth). The measure requires exactly that."
+          "why": "s16 = -1 (disagrees that schools and colleges should set sports teams by sex assigned at birth). The measure requires exactly that. s17 is not addressed, so it does not count."
         }
       ],
       "not_answered": [],
@@ -103,9 +103,9 @@
         },
         {
           "topic_id": "education",
-          "acceptable": ["matches", "mixed"],
+          "acceptable": ["matches"],
           "evidence": ["c4", "a2"],
-          "why": "s08 = +2 (more K-12 money) matches the revenue going to K-12. s09 = +1 (vouchers) is not addressed; mixed only if the model reads K-12 money as public schools only."
+          "why": "s08 = +2 (more K-12 money) matches the revenue going to K-12. s09 (vouchers) is not addressed, so it does not count."
         },
         {
           "topic_id": "business_labor",
@@ -151,7 +151,7 @@
           "topic_id": "gender_lgbtq",
           "acceptable": ["matches"],
           "evidence": ["sm2", "y1"],
-          "why": "s16 = +2 (strongly agrees teams should be set by sex assigned at birth). The measure requires exactly that. s17 (treatment for minors) is not addressed."
+          "why": "s16 = +2 (strongly agrees teams should be set by sex assigned at birth). The measure requires exactly that. s17 (treatment for minors) is not addressed, so it does not count."
         },
         {
           "topic_id": "taxes_spending",

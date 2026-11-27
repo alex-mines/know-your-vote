@@ -4,11 +4,13 @@ Inputs are not redefined here: the profile is app.models.Profile and the researc
 app.research.models.ResearchResult.
 
 Two groups of models:
-1. Submission*: what the model writes, through a strict tool. No defaults and no length constraints, so the
-   JSON Schema stays inside what strict tool use accepts. References are checked in code (agent.py), where a
-   failure can be sent back to the model once.
-2. ComparisonResult: what POST /compare returns. Code builds it: subject identity, tallies, unknown lists,
-   resolved claims and sources. No field holds a verdict, weight, score or percentage.
+1. Submission*: what the model writes, through strict structured output. The model judges each answered
+   statement (same, opposite, both, not_addressed); it never writes the topic alignment. No defaults and no
+   length constraints, so the JSON Schema stays inside what strict output accepts. References are checked in
+   code (agent.py), where a failure can be sent back to the model once.
+2. ComparisonResult: what POST /compare returns. Code builds it: subject identity, topic alignments (derived
+   from the per-statement relations), tallies, unknown lists, resolved claims and sources. No field holds a
+   verdict, weight, score or percentage.
 """
 
 from typing import Annotated, Literal
@@ -19,6 +21,8 @@ from app.models import Stance
 from app.research.models import Balance, Claim, Conflict, Gap, MeasureClaim, Source
 
 Alignment = Literal["matches", "differs", "mixed", "unclear"]
+# How what the contest would do relates to one answered statement. "both": parts of the contest point each way.
+Relation = Literal["same", "opposite", "both", "not_addressed"]
 SubjectKind = Literal["measure", "candidate"]
 
 
@@ -36,11 +40,18 @@ class StatementRef(_Strict):
 # ---------------------------------------------------------------- submission (written by the model)
 
 
+class SubmittedStatement(_Strict):
+    """The model's judgment for one answered statement. Code derives the topic alignment from these."""
+
+    statement_id: str
+    stance: Stance
+    relation: Relation
+
+
 class SubmittedIssue(_Strict):
     topic_id: str
-    statements: list[StatementRef]
+    statements: list[SubmittedStatement]
     contest_detail: str
-    alignment: Alignment
     explanation: str
     claim_ids: list[str]
 
@@ -60,10 +71,14 @@ class Submission(_Strict):
 # ---------------------------------------------------------------- result (built by code)
 
 
-class Issue(SubmittedIssue):
+class Issue(_Strict):
+    topic_id: str
     # null for an answered topic whose importance was not stated (profile importance_unsure). It is still compared.
     tier: int | None = Field(ge=1)
-    statements: list[StatementRef] = Field(min_length=1)
+    statements: list[StatementRef] = Field(min_length=1)  # the answers the alignment rests on
+    contest_detail: str
+    alignment: Alignment  # derived by code from the per-statement relations, never written by the model
+    explanation: str
     claim_ids: list[str] = Field(min_length=1)
 
 

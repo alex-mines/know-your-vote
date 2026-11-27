@@ -88,26 +88,29 @@ class FakeModel:
         return self.calls[call]["messages"][0]["content"]
 
 
-def issue(topic_id, statements, alignment, claim_ids, detail="What the contest does on this topic.", explanation=None):
+def issue(topic_id, relations, claim_ids, detail="What the contest does on this topic.", explanation=None):
+    """One submitted issue. relations: (statement_id, stance, relation) for every answered statement of the topic."""
     return {
         "topic_id": topic_id,
-        "statements": [{"statement_id": s, "stance": v} for s, v in statements],
+        "statements": [{"statement_id": s, "stance": v, "relation": r} for s, v, r in relations],
         "contest_detail": detail,
-        "alignment": alignment,
         "explanation": explanation or "Your answer is compared with what the research says on this topic.",
         "claim_ids": claim_ids,
     }
 
 
 def amendment_answer() -> dict:
+    """Taxes differs, education and healthcare match (proposal example 5)."""
     return {"subjects": [{
         "subject_key": AMENDMENT,
         "issues": [
-            issue("taxes_spending", [("s03", -2), ("s02", 2)], "differs", ["m1", "m2", "m4", "m5"],
-                  "Replaces the flat income tax with graduated rates",
+            issue("taxes_spending", [("s01", 2, "opposite"), ("s02", 2, "opposite"), ("s03", -2, "opposite")],
+                  ["m1", "m2", "m4", "m5"], "Replaces the flat income tax with graduated rates",
                   "You strongly disagreed with higher tax rates for higher incomes. The measure would introduce graduated rates, so it differs from your answer."),
-            issue("education", [("s08", 2)], "matches", ["m6", "m8"], "Sends half of the new revenue to K-12 schools"),
-            issue("healthcare", [("s06", 1)], "matches", ["m7"], "Sends half of the new revenue to lowering health insurance costs"),
+            issue("education", [("s08", 2, "same"), ("s09", -1, "not_addressed")], ["m6", "m8"],
+                  "Sends half of the new revenue to K-12 schools"),
+            issue("healthcare", [("s06", 1, "same"), ("s07", -1, "not_addressed")], ["m7"],
+                  "Sends half of the new revenue to lowering health insurance costs"),
         ],
         "alignment_points": ["The new revenue would go to schools and health care, where you want more public help."],
         "difference_points": ["The graduated rates differ from your preference for lower taxes and a firm spending limit."],
@@ -122,8 +125,8 @@ def senate_answer() -> dict:
         {
             "subject_key": RIVERA,
             "issues": [
-                issue("taxes_spending", [("s01", 2), ("s03", -2)], "differs", ["r1"], "Raise taxes on income above $400,000"),
-                issue("abortion", [("s10", 2)], "matches", ["r2"], "Federal law protecting abortion access"),
+                issue("taxes_spending", [("s01", 2, "opposite"), ("s02", 2, "not_addressed"), ("s03", -2, "opposite")], ["r1"], "Raise taxes on income above $400,000"),
+                issue("abortion", [("s10", 2, "same"), ("s11", -2, "same")], ["r2"], "Federal law protecting abortion access"),
             ],
             "alignment_points": ["Your answers on abortion match Alex Rivera's position."],
             "difference_points": ["Your answers on taxes differ from Alex Rivera's position."],
@@ -132,8 +135,8 @@ def senate_answer() -> dict:
         {
             "subject_key": LEE,
             "issues": [
-                issue("taxes_spending", [("s01", 2)], "matches", ["l1"], "Make the 2017 federal tax cuts permanent"),
-                issue("immigration", [("s12", 0), ("s13", 0)], "unclear", ["l2"], "More funding for border enforcement"),
+                issue("taxes_spending", [("s01", 2, "same"), ("s02", 2, "not_addressed"), ("s03", -2, "not_addressed")], ["l1"], "Make the 2017 federal tax cuts permanent"),
+                issue("immigration", [("s12", 0, "same"), ("s13", 0, "opposite")], ["l2"], "More funding for border enforcement"),
             ],
             "alignment_points": ["Your answers on taxes match Jordan Lee's position."],
             "difference_points": [],
