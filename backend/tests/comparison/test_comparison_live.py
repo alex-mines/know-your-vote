@@ -42,25 +42,26 @@ def check_live_subject(subject):
     assert subject.narrative.endswith("The final decision is yours.")
 
 
+LABELED = json.loads((FIXTURES / "expected_alignments.json").read_text(encoding="utf-8"))["cases"]
+
+
 @pytest.mark.live
-@pytest.mark.parametrize(
-    ("contest_id", "expected"),
-    [
-        # Proposal example 5: fiscally conservative, socially liberal vs. the graduated income tax.
-        ("co-2026-amendment-87", {"taxes_spending": {"differs"}, "education": {"matches"}, "healthcare": {"matches"}}),
-        # The voter disagreed that teams should be set by sex assigned at birth (s16 = -1).
-        ("co-2026-proposition-134", {"gender_lgbtq": {"differs"}}),
-        # A Neutral (0) answer on mail ballot ID numbers: compared, but no direction to match or differ.
-        ("co-2026-amendment-84", {"elections": {"mixed", "unclear"}}),
-    ],
-)
-async def test_live_real_research(profile_data, contest_id, expected):
+@pytest.mark.parametrize("case", LABELED, ids=lambda c: f"{c['profile'].removesuffix('.json')}-{c['contest_id']}")
+async def test_live_hand_labeled_cases(case):
+    """The real model against the hand-labeled set: every alignment must be one the labels accept."""
     if not os.environ.get("ANTHROPIC_API_KEY"):
         pytest.skip("ANTHROPIC_API_KEY is not set")
+    contest_id = case["contest_id"]
+    profile = json.loads((FIXTURES / case["profile"]).read_text(encoding="utf-8"))
     agent = ComparisonAgent(research=FakeResearch({contest_id: real_research(contest_id)}))
-    result = await agent.compare(Profile.model_validate(profile_data), contest_id)
+    result = await agent.compare(Profile.model_validate(profile), contest_id)
     (subject,) = result.subjects
     alignments = {issue.topic_id: issue.alignment for issue in subject.issues}
-    for topic_id, allowed in expected.items():
-        assert alignments[topic_id] in allowed, (topic_id, alignments, subject.issues)
+    assert list(alignments) == [issue["topic_id"] for issue in case["issues"]]
+    misses = {
+        issue["topic_id"]: (alignments[issue["topic_id"]], issue["acceptable"])
+        for issue in case["issues"]
+        if alignments[issue["topic_id"]] not in issue["acceptable"]
+    }
+    assert not misses, misses
     check_live_subject(subject)

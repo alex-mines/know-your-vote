@@ -286,3 +286,36 @@ async def test_real_research_with_another_cutoff_needs_research(monkeypatch, pro
     monkeypatch.setenv("KYV_SOURCES_BEFORE", "2026-10-15")
     result, model = await run(contest_id, profile_data)
     assert result.status == "needs_research" and model.calls == []
+
+
+# ---------------------------------------------------------------- hand-labeled set (expected_alignments.json)
+
+LABELED = json.loads((FIXTURES / "expected_alignments.json").read_text(encoding="utf-8"))["cases"]
+
+
+def case_id(case: dict) -> str:
+    return f"{case['profile'].removesuffix('.json')}-{case['contest_id']}"
+
+
+@pytest.mark.parametrize("case", LABELED, ids=case_id)
+def test_labeled_case_matches_the_code_built_plan(case):
+    """Topic order and the unknown lists are code-built, so the labels must agree with them exactly."""
+    profile = Profile.model_validate(json.loads((FIXTURES / case["profile"]).read_text(encoding="utf-8")))
+    view = data.profile_view(profile)
+    (evidence,) = data.subject_evidence(real(case["contest_id"]))
+    plan = data.plan_subject(evidence, view)
+    assert plan.expected == [issue["topic_id"] for issue in case["issues"]]
+    assert plan.not_answered == case["not_answered"]
+    assert plan.not_in_research == case["not_in_research"]
+    for label in case["issues"]:
+        assert label["acceptable"] and set(label["acceptable"]) <= {"matches", "differs", "mixed", "unclear"}
+        assert set(label["evidence"]) <= set(evidence.topics[label["topic_id"]])
+        assert "\u2014" not in label["why"]
+
+
+def test_labeled_set_covers_both_profiles_and_all_real_contests():
+    assert {(case["profile"], case["contest_id"]) for case in LABELED} == {
+        (profile, contest_id)
+        for profile in ("profile_fiscal_con_social_lib.json", "profile_fiscal_lib_social_con.json")
+        for contest_id in REAL
+    }

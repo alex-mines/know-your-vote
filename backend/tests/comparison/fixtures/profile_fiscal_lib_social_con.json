@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "profile_hash": "9d84fd47ab4183e213a76d35d04d823d29fb81b1b6ffd79756619fd10eb34bb1",
+  "updated_at": "2026-11-20T12:00:00.000Z",
+  "location": {
+    "state": "CO",
+    "county_fips": "08059",
+    "county_name": "Jefferson",
+    "districts": {
+      "congressional": "7",
+      "state_senate": "20",
+      "state_house": "23"
+    },
+    "geocoded_at": "2026-11-10T00:00:00.000Z"
+  },
+  "answers": [
+    {
+      "statement_id": "s01",
+      "stance": -2
+    },
+    {
+      "statement_id": "s02",
+      "stance": -1
+    },
+    {
+      "statement_id": "s03",
+      "stance": 2
+    },
+    {
+      "statement_id": "s04",
+      "stance": -1
+    },
+    {
+      "statement_id": "s05",
+      "stance": 1
+    },
+    {
+      "statement_id": "s06",
+      "stance": 2
+    },
+    {
+      "statement_id": "s07",
+      "stance": -1
+    },
+    {
+      "statement_id": "s08",
+      "stance": 2
+    },
+    {
+      "statement_id": "s09",
+      "stance": 1
+    },
+    {
+      "statement_id": "s10",
+      "stance": -2
+    },
+    {
+      "statement_id": "s11",
+      "stance": 2
+    },
+    {
+      "statement_id": "s12",
+      "stance": -1
+    },
+    {
+      "statement_id": "s13",
+      "stance": 1
+    },
+    {
+      "statement_id": "s14",
+      "stance": 1
+    },
+    {
+      "statement_id": "s15",
+      "stance": -1
+    },
+    {
+      "statement_id": "s16",
+      "stance": 2
+    },
+    {
+      "statement_id": "s17",
+      "stance": -2
+    },
+    {
+      "statement_id": "s18",
+      "stance": 2
+    },
+    {
+      "statement_id": "s19",
+      "stance": -1
+    },
+    {
+      "statement_id": "s20",
+      "stance": null
+    },
+    {
+      "statement_id": "s21",
+      "stance": 0
+    },
+    {
+      "statement_id": "s22",
+      "stance": 2
+    }
+  ],
+  "context": {
+    "first_time_colorado_voter": null
+  },
+  "topics": [
+    {
+      "topic_id": "taxes_spending",
+      "answered_count": 3,
+      "stance": -0.3333333333333333,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": 2
+    },
+    {
+      "topic_id": "business_labor",
+      "answered_count": 2,
+      "stance": 0,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": null
+    },
+    {
+      "topic_id": "healthcare",
+      "answered_count": 2,
+      "stance": 0.5,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": 3
+    },
+    {
+      "topic_id": "education",
+      "answered_count": 2,
+      "stance": 1.5,
+      "stance_label": "agree",
+      "unsure": false,
+      "tier": 3
+    },
+    {
+      "topic_id": "abortion",
+      "answered_count": 2,
+      "stance": 0,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": 1
+    },
+    {
+      "topic_id": "immigration",
+      "answered_count": 2,
+      "stance": 0,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": null
+    },
+    {
+      "topic_id": "guns",
+      "answered_count": 2,
+      "stance": 0,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": null
+    },
+    {
+      "topic_id": "gender_lgbtq",
+      "answered_count": 2,
+      "stance": 0,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": 1
+    },
+    {
+      "topic_id": "crime_drugs",
+      "answered_count": 2,
+      "stance": 0.5,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": null
+    },
+    {
+      "topic_id": "energy_climate",
+      "answered_count": 0,
+      "stance": null,
+      "stance_label": null,
+      "unsure": true,
+      "tier": null
+    },
+    {
+      "topic_id": "water_lands",
+      "answered_count": 1,
+      "stance": 0,
+      "stance_label": "mixed",
+      "unsure": false,
+      "tier": null
+    },
+    {
+      "topic_id": "elections",
+      "answered_count": 1,
+      "stance": 2,
+      "stance_label": "agree",
+      "unsure": false,
+      "tier": null
+    }
+  ],
+  "axes": {
+    "fiscal": {
+      "score": -0.6111111111111112,
+      "confidence": 1,
+      "label": "Strongly liberal"
+    },
+    "social": {
+      "score": 0.75,
+      "confidence": 1,
+      "label": "Strongly conservative"
+    }
+  },
+  "top_issues": [
+    "abortion",
+    "gender_lgbtq",
+    "taxes_spending"
+  ],
+  "not_sure": [
+    "energy_climate"
+  ],
+  "importance_unsure": [
+    "business_labor",
+    "immigration",
+    "guns",
+    "crime_drugs",
+    "water_lands",
+    "elections"
+  ]
+}
