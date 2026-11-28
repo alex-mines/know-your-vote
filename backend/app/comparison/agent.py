@@ -40,6 +40,7 @@ from app.comparison.schemas import (
 from app.models import Profile
 from app.research.models import ResearchResult, strict_schema
 from app.research.service import ResearchService
+from app.research.store import SingleFlight
 
 MODEL = os.environ.get("KYV_COMPARISON_MODEL", "claude-sonnet-5-5")
 MAX_TOKENS = 16_000
@@ -151,6 +152,8 @@ class ComparisonAgent:
         self.model = model or AnthropicComparisonModel()
         self.cache = cache if cache is not None else ComparisonCache()
         self.model_name = model_name
+        # Identical requests that arrive together (for example a page rendering twice) share one model call.
+        self.flight = SingleFlight()
 
     def research_service(self) -> ResearchService:
         if self._research is None:
@@ -174,12 +177,15 @@ class ComparisonAgent:
         if cached is not None:
             return cached
 
-        index = data.claim_index(research)
-        plans = [data.plan_subject(evidence, view) for evidence in data.subject_evidence(research)]
-        submitted = await self._judge(research, plans, view, index) if any(p.expected for p in plans) else {}
-        result = assemble(research, plans, view, index, submitted)
-        self.cache.put(key, result)
-        return result
+        async def build() -> ComparisonOk:
+            index = data.claim_index(research)
+            plans = [data.plan_subject(evidence, view) for evidence in data.subject_evidence(research)]
+            submitted = await self._judge(research, plans, view, index) if any(p.expected for p in plans) else {}
+            result = assemble(research, plans, view, index, submitted)
+            self.cache.put(key, result)
+            return result
+
+        return await self.flight.run(json.dumps(key), build)
 
     def request_params(self, messages: list) -> dict:
         return {

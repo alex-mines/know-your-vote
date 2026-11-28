@@ -1,11 +1,12 @@
-"""One live comparison against the real model. Run with: cd backend && uv run --env-file .env pytest -m live"""
+"""Live comparisons against the real Claude API. Run with: cd backend && uv run --env-file .env pytest -m live"""
 
+import asyncio
 import json
 import os
 
 import pytest
 
-from app.comparison.agent import EM_DASH, ComparisonAgent
+from app.comparison.agent import EM_DASH, AnthropicComparisonModel, ComparisonAgent
 from app.models import Profile
 from tests.comparison.conftest import AMENDMENT, FIXTURES, FakeResearch
 
@@ -65,3 +66,53 @@ async def test_live_hand_labeled_cases(case):
     }
     assert not misses, misses
     check_live_subject(subject)
+
+
+# ---------------------------------------------------------------- concurrent requests, real API only
+
+
+class CountingModel:
+    """The real Anthropic client, wrapped only to count the calls that reach the API."""
+
+    def __init__(self):
+        self.inner = AnthropicComparisonModel()
+        self.calls = 0
+
+    async def create(self, **params):
+        self.calls += 1
+        return await self.inner.create(**params)
+
+
+def real_agent(contest_id: str) -> tuple[ComparisonAgent, CountingModel]:
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        pytest.skip("ANTHROPIC_API_KEY is not set")
+    model = CountingModel()
+    return ComparisonAgent(research=FakeResearch({contest_id: real_research(contest_id)}), model=model), model
+
+
+def fixture_profile(name: str) -> Profile:
+    return Profile.model_validate(json.loads((FIXTURES / name).read_text(encoding="utf-8")))
+
+
+@pytest.mark.live
+async def test_live_concurrent_identical_requests_share_one_call():
+    contest_id = "co-2026-amendment-87"
+    agent, model = real_agent(contest_id)
+    profile = fixture_profile("profile_fiscal_con_social_lib.json")
+    results = await asyncio.gather(*(agent.compare(profile, contest_id) for _ in range(3)))
+    assert model.calls == 1
+    assert results[0] is results[1] is results[2]
+    check_live_subject(results[0].subjects[0])
+
+    later = await agent.compare(profile, contest_id)  # after the first finished: served from the cache
+    assert later is results[0] and model.calls == 1
+
+
+@pytest.mark.live
+async def test_live_concurrent_different_profiles_make_separate_calls():
+    contest_id = "co-2026-amendment-87"
+    agent, model = real_agent(contest_id)
+    first, second = (fixture_profile(name) for name in ("profile_fiscal_con_social_lib.json", "profile_fiscal_lib_social_con.json"))
+    results = await asyncio.gather(agent.compare(first, contest_id), agent.compare(second, contest_id))
+    assert model.calls == 2
+    assert [r.profile_hash for r in results] == [first.profile_hash, second.profile_hash]
