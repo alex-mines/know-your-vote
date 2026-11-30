@@ -11,7 +11,7 @@ reported back to the model instead of rejected by the grammar.
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = 2  # 2: candidate_id on candidates, topic_ids on measure claims
 
@@ -58,7 +58,7 @@ class DraftCandidate(_Strict):
     website: str | None
     bio: list[DraftClaim]
     positions: list[DraftPosition]
-    news: list[str]
+    news: list[str] = Field(description="Source IDs (s1, s2, ...) of fetched news pages about this candidate.")
 
 
 class DraftCandidateContest(_Strict):

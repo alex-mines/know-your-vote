@@ -17,6 +17,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 
@@ -142,6 +143,7 @@ class _State:
     served_by: str = ""
     report: VerificationReport | None = None
     dropped: list = field(default_factory=list)
+    news_unmatched: list = field(default_factory=list)  # candidate news entries that named no fetched page
 
 
 class ResearchAgent:
@@ -315,7 +317,8 @@ class ResearchAgent:
                 official = record[person["candidate_id"]]
                 person["name"] = official["name"]
                 person["party"] = official.get("party") or person["party"]
-                person["news"] = list(dict.fromkeys(sid for sid in person["news"] if sid in stored))
+                person["news"], unmatched = news_ids(person["news"], stored)
+                state.news_unmatched.extend(unmatched)
         measure = verified.get("measure")
         if measure:
             measure["topic_ids"] = list(dict.fromkeys([*measure["topic_ids"], *_claim_topics(measure)]))
@@ -366,6 +369,7 @@ class ResearchAgent:
             "searches": tools.searches,
             "pages": len(tools._urls),
             "served_by": state.served_by,
+            "news_unmatched": state.news_unmatched,
         }
 
 
@@ -458,6 +462,33 @@ def _claim_ids(value) -> Iterable[str]:
     elif isinstance(value, list):
         for item in value:
             yield from _claim_ids(item)
+
+
+def _url_key(url: str) -> str:
+    """A URL compared loosely: no scheme, "www.", fragment or trailing slash, host in lowercase."""
+    parts = urlsplit(url.strip())
+    host = parts.netloc.lower().removeprefix("www.")
+    query = f"?{parts.query}" if parts.query else ""
+    return f"{host}{parts.path.rstrip('/')}{query}"
+
+
+def news_ids(entries: list[str], stored: dict) -> tuple[list[str], list[str]]:
+    """A candidate's news list as source IDs of pages this build fetched, in order and without repeats, plus
+    the entries that matched none. The prompt asks for source IDs; a URL (as fetched or after redirects) or
+    a bracketed ID such as "[s3]" is mapped to its ID, so one formatting slip does not empty the list."""
+    by_url = {}
+    for source_id, source in stored.items():
+        for url in (source.page.url, source.page.final_url):
+            by_url.setdefault(_url_key(url), source_id)
+    kept, unmatched = [], []
+    for entry in entries:
+        value = entry.strip().strip("[]").strip()
+        source_id = value if value in stored else (by_url.get(_url_key(value)) if "/" in value else None)
+        if source_id:
+            kept.append(source_id)
+        else:
+            unmatched.append(entry)
+    return list(dict.fromkeys(kept)), unmatched
 
 
 def _source_number(source_id: str) -> tuple[int, str]:
