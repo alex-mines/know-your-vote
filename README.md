@@ -7,17 +7,17 @@ Status on `main` as of 2026-11-29:
 | Part | Status |
 |---|---|
 | Welcome Survey and User Profile Page | Built. [SPEC.md](SPEC.md) covers how they work and how to run and test them. |
-| Research agent and chat | Backend built (`GET /research/{contest_id}`, `POST /chat`). The chat panel is not on `main`. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
-| Evaluation | Question set, runner and judge built in `backend/eval/`. No GitHub Actions workflow or `EVAL.md` yet. |
+| Research agent and chat | Backend built: `GET /research/{contest_id}`, `POST /chat` with web search, and a prebuild script. No page on `main` calls them, and the chat panel is not on `main`. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
+| Evaluation | 30-question set, runner and judge built in `backend/eval/`. No GitHub Actions workflow or `EVAL.md` yet. |
 | Ballot View | Contest file, resolver and saved list store built. The `/ballot` page is still a placeholder, and the county clerk table is not built. See [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md). |
 | Comparison agent and Detail View | Not on `main`. |
 | Dashboard and PDF export | Not on `main`. |
 
-See [outline.md](outline.md) for the full project plan.
+To run and test what is built, see [SPEC.md](SPEC.md) section 18. See [outline.md](outline.md) for the full project plan.
 
 ## Project plan
 
-1. **Welcome survey.** The user enters their address (used once to resolve districts, then discarded) and rates a fixed set of statements for stance and importance. A helper agent explains statements without suggesting answers. The survey ends with an alignment summary the user confirms or edits.
+1. **Welcome survey.** The user enters their address (used once to resolve districts, then discarded), rates a fixed set of statements for stance, and can rank the topics by importance. A helper agent explains statements without suggesting answers. The survey ends with an alignment summary the user confirms or edits.
 2. **Ballot overview.** The user's federal and statewide contests, one neutral item per contest. The user saves items to their list.
 3. **Detail view.** A research agent's neutral, sourced summary (candidate positions, or measure details with supporters and opponents) plus a comparison agent's issue-by-issue alignment with the user's profile. The research agent never sees the profile. Sources must span the political spectrum (rated via a static domain table of AllSides Media Bias Ratings, CC BY-NC 4.0). No endorsements.
 4. **Chatbot.** Plain-English answers about a contest, with sources, on that contest's detail view.
