@@ -198,3 +198,33 @@ export interface ComparisonNeeds {
 }
 
 export type ComparisonResult = ComparisonOk | ComparisonNeeds;
+
+// Contest file records (BALLOTVIEW_SPEC.md section 5.1).
+export interface ContestCandidate {
+  id: string;
+  name: string;
+  party: string;
+  running_mate: string | null;
+}
+
+export interface BallotTitleTable {
+  caption: string;
+  columns: string[];
+  rows: string[][];
+  note: string | null;
+}
+
+export interface Contest {
+  id: string;
+  type: "candidate" | "measure";
+  level: "federal" | "state";
+  title: string;
+  number: string | null;
+  ballot_title: string | null;
+  ballot_title_table: BallotTitleTable | null;
+  district: { kind: "congressional"; id: string } | null;
+  candidates: ContestCandidate[];
+  official_urls: string[];
+}
+
+export type ContestGroupId = "federal" | "state" | "measures";
