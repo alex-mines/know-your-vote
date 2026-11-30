@@ -13,3 +13,4 @@ next-env.d.ts
 *.db-shm
 # Synced from shared/contests/ by frontend/scripts/sync-contests.mjs
 frontend/src/content/co-2026.json
+frontend/src/content/co-county-clerks.json

@@ -33,3 +33,18 @@ Notes:
 - The match ignores spacing and punctuation, because the PDFs' extracted text loses some of both. It confirms each name and title is on the ballot, not its order; order is checked by the script against the lot drawing.
 - The El Paso PDF uses a shifted font encoding (every character 29 code points low). Decoded, it matches, except that curly apostrophes don't decode; the text on each side of every apostrophe matches.
 - Party labels come from the SOS list (spec section 5.1, rule 2). Ballots print them shorter ("Republican"), so they were not compared.
+
+# co-county-clerks.json
+
+The county clerk table (BALLOTVIEW_SPEC.md section 5.2), built 2026-11-29. It was generated once; no build script is committed.
+
+Sources:
+- `name` and `clerk_url`: the county list on the SOS [county election offices page](https://www.coloradosos.gov/pubs/elections/Resources/CountyElectionOffices.html), links as listed there.
+- Keys: county FIPS codes from the [Census 2020 county code file](https://www2.census.gov/geo/docs/reference/codes2020/cou/st08_co_cou2020.txt), joined by county name. All 64 names matched.
+
+Clerk link check: each link was requested once by a script. 39 returned HTTP 200 (their page content was not reviewed beyond the title). These 25 refused the request with HTTP 403 and are **not checked**; open them in a browser:
+Chaffee, Conejos, Costilla, Crowley, Dolores, Gilpin, Hinsdale, Jackson, Kiowa, Kit Carson, Larimer, Las Animas, Lincoln, Mineral, Moffat, Morgan, Otero, Phillips, Pueblo, Rio Grande, Saguache, San Juan, Sedgwick, Washington, Weld.
+
+`sample_ballot_url` is set only where a county-wide page or document for the 2026 general election was found: Adams, Archuleta, El Paso, Fremont, Jefferson, Larimer, Ouray, Pitkin, Pueblo, Routt. El Paso, Jefferson, Larimer and Pueblo are the sample ballots used to check the contest file above.
+
+It is `null` for the other 54, and the page then links to `clerk_url`. **`null` means none was confirmed, not that the county has none.** The search covered only links on the pages that loaded. Custer, Logan, Montrose and Teller showed separate files by ballot style or area. Delta, Mesa and Prowers had candidate pages whose ballot content could not be confirmed.

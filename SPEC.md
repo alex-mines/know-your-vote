@@ -393,7 +393,7 @@ Changing address:
 2. If districts or county differ, show: "Your ballot may change. Saved ballot items that no longer apply will be removed."
 3. On confirm, replace `location`, recompute `profile_hash`, save, fire `onProfileChange`. If the districts did not change, the location saves at once with no warning, and the hash stays the same.
 3a. An address change saves the stored answers and tiers only. It never saves unsaved answer edits.
-4. Alex's module listens for the event and drops items no longer on the ballot. Its saved list store does this through `bindSavedToProfile()` (BALLOTVIEW_SPEC.md section 8.4), which nothing on `main` calls yet. The same applies to "Clear all my data" below. Nothing on `main` saves ballot items yet either.
+4. Alex's module listens for the event and drops items no longer on the ballot. Its saved list store does this through `bindSavedToProfile()` (BALLOTVIEW_SPEC.md section 8.4), which `AppShell` calls, so it runs on every route. The same applies to "Clear all my data" below: it removes the saved list.
 
 Redo survey:
 1. Starts the survey with empty answers. The location step shows the current county and a Keep this location button next to the address form.
@@ -495,16 +495,16 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 This covers the whole repository. Module details are in BALLOTVIEW_SPEC.md and RESEARCH_SPEC.md.
 
 ```
-frontend/   Next.js app (survey, profile, route guard, ballot libraries, tests)
+frontend/   Next.js app (survey, profile, route guard, Ballot View, tests)
   src/content/survey-content.json   single source for topics, statements, context items
   src/lib/        pure logic: scoring, summary, timeline, surveyFlow, profileStore, routing, api,
-                  contests, savedStore
+                  contests, savedStore, countyClerks, researched
   src/components/ UI components and their tests
-  scripts/sync-contests.mjs         copies the contest file into src/content/
+  scripts/sync-contests.mjs         copies the contest file and county table into src/content/
 backend/    FastAPI app (geocode, helper, profile mirror, research agent and chat, tests)
   app/research/   research agent, chat, store
   eval/           evaluation questions, runner and judge
-shared/contests/    co-2026.json and its build script
+shared/contests/    co-2026.json and its build script, co-county-clerks.json
 shared/fixtures/profile.sample.json  profile written by the frontend test, validated by the backend test
 ```
 

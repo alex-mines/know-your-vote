@@ -1,6 +1,6 @@
 # Ballot View: Specification
 
-Owner: Alex. Status: draft v0.1, partly implemented. On `main`: the contest file and its build script, the resolver (`contests.ts`) and the saved list store (`savedStore.ts`), with their tests. Not on `main`: the county clerk table, the `/ballot` page (still a placeholder) and the "Researched" badge. Sections about those describe the design. Last updated 2026-11-29.
+Owner: Alex. Status: v0.1, implemented: the contest file and its build script, the county clerk table, the resolver, the saved list store, the `/ballot` page and the "Researched" badge, with their tests. The detail route it links to is not built (Varsha), so opening an item shows a 404. The badge has not been tried against a running research backend. County links are only partly checked (section 5.2). Last updated 2026-11-29.
 
 This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2, except for chat placement (section 8.5). The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
 
@@ -101,7 +101,7 @@ Field rules:
 
 ### 5.2 County clerk table (`shared/contests/co-county-clerks.json`)
 
-Not on `main` yet.
+Built 2026-11-29. `shared/contests/build/README.md` records the sources. Only part of the table is checked: 25 clerk links refused an automated check and still need to be opened by hand, and `sample_ballot_url` is set for 10 counties. For the other 54, `null` means no link was confirmed, not that the county has none.
 
 ```
 { "<county_fips>": { name: string, clerk_url: string, sample_ballot_url: string | null } }
@@ -196,8 +196,6 @@ Steps 1 to 4 are scripted in `shared/contests/build/build_contests.py`; its READ
 
 ## 8. Ballot View behavior
 
-On `main`, the logic in sections 8.1, 8.4 (the store) and 8.7 (the groups) is built. The page that uses it is not.
-
 ### 8.1 Resolver
 
 ```
@@ -257,7 +255,7 @@ As built in `savedStore.ts`:
 2. A call that changes nothing does not write or fire.
 3. A blocked or failed write throws `StorageUnavailableError`, as in `profileStore.ts`.
 4. A profile that is outdated or corrupt counts as cleared, because `getProfile()` returns `null` for it.
-5. Nothing on `main` calls `bindSavedToProfile()` yet. "Clear all my data" runs on `/profile`, so the call has to be active there too, not only while the Ballot View is open.
+5. `AppShell` calls `bindSavedToProfile()`, not the Ballot View page. "Clear all my data" runs on `/profile`, so the call has to be active there too. This is the "page load" in step 4: it runs when the app loads on any route.
 
 ### 8.5 Chat
 
@@ -351,7 +349,7 @@ None. This module calls:
 
 ## 14. Testing
 
-On `main`: items 1, 3 and 4 (`contestFile.test.ts`, `contests.test.ts`, `savedStore.test.tsx`). Not on `main`: items 2 and 5. Item 6 is a recorded check.
+Items 1 to 5 are in `contestFile.test.ts`, `countyClerks.test.ts`, `contests.test.ts`, `savedStore.test.tsx` and `BallotList.test.tsx`. Item 6 is a recorded check. The component tests have no layout engine. The three-line clamp, card clicks and the phone width were also checked by hand-run script in headless Edge on 2026-11-29, with no research backend running.
 
 1. Validation test for the contest file (frontend vitest):
    1. `schema_version` is 1. Every `sources` entry has a URL and `retrieved_at`.
@@ -400,31 +398,26 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 
 ## 17. Repository layout
 
-On `main`:
-
 ```
 shared/contests/co-2026.json            contest list and IDs (shared with the research agent)
+shared/contests/co-county-clerks.json   county FIPS to clerk and sample ballot URLs
 shared/contests/build/                  build_contests.py and README: rebuilds co-2026.json from the SOS pages
-frontend/scripts/sync-contests.mjs      copies the contest file into frontend/src/content/
+frontend/scripts/sync-contests.mjs      copies both JSON files into frontend/src/content/
 frontend/src/lib/
   contests.ts       CONTESTS, getContest, contestsFor, groups
   savedStore.ts     saved list store, useSavedContests, onSavedChange
+  countyClerks.ts   sample ballot link lookup (section 8.8)
+  researched.ts     badge lookup (section 8.6)
   types.ts          Contest types
-  __tests__/contests.test.ts, savedStore.test.tsx, contestFile.test.ts
-frontend/src/app/ballot/page.tsx        placeholder
-```
-
-Planned, not on `main`:
-
-```
-shared/contests/co-county-clerks.json   county FIPS to clerk and sample ballot URLs
+  __tests__/contests.test.ts, savedStore.test.tsx, contestFile.test.ts, countyClerks.test.ts
 frontend/src/components/
   BallotList.tsx, BallotItem.tsx, BallotFilter.tsx, ElectionBanner.tsx, CountyLink.tsx
-  __tests__/...
-frontend/src/app/ballot/page.tsx        replaces the placeholder
+  AppShell.tsx      also binds the saved list to the profile (section 8.4)
+  __tests__/BallotList.test.tsx
+frontend/src/app/ballot/page.tsx        the Ballot View
 ```
 
-Implementation note: Next.js does not resolve files outside `frontend/`, so `npm run dev`, `build` and `typecheck` first copy `shared/contests/co-2026.json` into `frontend/src/content/` (gitignored). `shared/` stays the single source, and Vitest reads it directly. Use `npm run dev`, not `next dev`, so the copy runs.
+Implementation note: Next.js does not resolve files outside `frontend/`, so `npm run dev`, `build` and `typecheck` first copy `co-2026.json` and `co-county-clerks.json` from `shared/contests/` into `frontend/src/content/` (gitignored). `shared/` stays the single source, and Vitest reads it directly. Use `npm run dev`, not `next dev`, so the copy runs.
 
 ## 18. Plan to Nov 23
 
