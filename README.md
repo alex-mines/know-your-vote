@@ -7,9 +7,9 @@ Status on `main` as of 2026-11-29:
 | Part | Status |
 |---|---|
 | Welcome Survey and User Profile Page | Built. [SPEC.md](SPEC.md) covers how they work and how to run and test them. |
-| Research agent and chat | Backend built: `GET /research/{contest_id}`, `POST /chat` with web search, and a prebuild script. No page on `main` calls them, and the chat panel is not on `main`. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
+| Research agent and chat | Backend built: `GET /research/{contest_id}`, `POST /chat` with web search, and a prebuild script. The only page that calls them is the Ballot View, which checks for stored research. The chat panel is not on `main`. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
 | Evaluation | 30-question set, runner and judge built in `backend/eval/`. No GitHub Actions workflow or `EVAL.md` yet. |
-| Ballot View | Contest file, resolver and saved list store built. The `/ballot` page is still a placeholder, and the county clerk table is not built. See [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md). |
+| Ballot View | Built: contest file, county clerk table, resolver, saved list and the `/ballot` page. Opening an item shows a 404 until the Detail View exists, and county links are only partly checked. See [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md). |
 | Comparison agent and Detail View | Not on `main`. |
 | Dashboard and PDF export | Not on `main`. |
 

@@ -1,6 +1,6 @@
 # Research Agent and Chatbot: Specification
 
-Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). The evaluation question set, runner and judge are implemented (section 16). Not on `main`: any frontend that calls these endpoints (including the chat panel and the "researched" badge), a GitHub Actions workflow, and `EVAL.md`. Last updated 2026-11-29.
+Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). The evaluation question set, runner and judge are implemented (section 16). The only frontend caller is the Ballot View's "researched" badge (`GET /research/{contest_id}?cached_only=1`), not yet tried against a running backend. Not on `main`: the chat panel or any other frontend for these endpoints, a GitHub Actions workflow, and `EVAL.md`. Last updated 2026-11-29.
 
 This spec covers the research agent and the chatbot. It follows the submitted proposal and [outline.md](outline.md). The survey and the profile are in [SPEC.md](SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 19).
 
