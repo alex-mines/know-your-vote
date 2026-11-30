@@ -675,7 +675,7 @@ Runner and judge (built 2026-11-25, `backend/eval/run.py`, `judge.py`, `prompts.
 
 Decided with Alex (2026-11-24):
 1. **Contest file.** Alex pushes a starting version of `shared/contests/co-2026.json` as soon as he can. Done 2026-11-25 in PR #5, with all 33 contests. The prebuild runs against it once it merges (section 10).
-2. **Chat panel.** Unclaimed stretch goal: whoever finishes their section first builds it. It lives in each contest's Detail View, not the Ballot View, so every chat stays on one contest. That matches `POST /chat`, which takes one `contest_id`. The panel shares the Detail View with Varsha's comparison output.
+2. **Chat panel.** Unclaimed stretch goal: whoever finishes their section first builds it. It lives in each contest's Detail View, not the Ballot View, so every chat stays on one contest. That matches `POST /chat`, which takes one `contest_id`. The panel shares the Detail View with Varsha's comparison output. **Taken by Chris (2026-11-29):** `frontend/src/components/ChatPanel.tsx` takes `contestId` and `contestTitle` and renders the section 9.3 stream (status, cited answer with `[sN]` links, sources with quotes, lean labels and the AllSides attribution, errors). The host page supplies the slot. Where it goes is still open: BALLOTVIEW_SPEC 8.5 puts it on `/ballot` with "Ask about this", while the 2026-11-24 decision above puts it in the Detail View.
 3. **"Researched" badge.** Optional, left to this module. If built, it calls `GET /research/{id}?cached_only=1` per contest. A batch endpoint is not planned.
 
 ## 19. Open questions

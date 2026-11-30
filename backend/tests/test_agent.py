@@ -797,3 +797,18 @@ def store_runs(store):
     with store._conn() as conn:
         ids = [row["run_id"] for row in conn.execute("SELECT run_id FROM runs ORDER BY started_at")]
     return [store.get_run(run_id) for run_id in ids]
+
+
+def test_source_record_prefers_the_lean_table_outlet_name():
+    from types import SimpleNamespace
+
+    from app.research.agent import source_record
+    from app.research.lean import default_table
+
+    def page(url, outlet):
+        return SimpleNamespace(url=url, final_url=url, title="T", outlet=outlet, domain=url.split("/")[2],
+                               published_at=None, retrieved_at="2026-11-29")
+
+    table = default_table()
+    assert source_record("s1", page("https://www.denvergazette.com/a", "Denvergazette"), table)["outlet"] == "The Denver Gazette"
+    assert source_record("s2", page("https://unlisted.example/a", "Unlisted Blog"), table)["outlet"] == "Unlisted Blog"
