@@ -1,8 +1,8 @@
 # Ballot View: Specification
 
-Owner: Alex. Status: draft v0.1. Contest file built (`shared/contests/co-2026.json`); the rest is not implemented. Last updated 2026-11-25.
+Owner: Alex. Status: draft v0.1. Contest file built (`shared/contests/co-2026.json`); the rest is not implemented. Last updated 2026-11-29.
 
-This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2. The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot it links to are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
+This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2, except for chat placement (section 8.5). The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
 
 ## 1. Purpose
 
@@ -16,13 +16,12 @@ In scope:
 3. Resolver: districts to contests (shared frontend module).
 4. Ballot View page (route `/ballot`).
 5. Saved list store (shared frontend module).
-6. Chatbot binding on the overview: which contest the chatbot panel asks about.
-7. "Researched" badge from the research cache.
+6. "Researched" badge from the research cache.
 
 Out of scope:
 1. Dashboard and PDF export (outline section 3.6). **[OPEN]** owner (section 16, item 3).
 2. Detail view and comparison (Varsha). This module only links to `/ballot/{contest_id}`.
-3. Research agent, chat agent and the chat stream (Chris).
+3. Research agent, chat agent, chat stream and chat panel component (Chris). The panel is on the Detail View (section 8.5).
 4. Survey, profile and geocoding (Aaron). This module only reads `location`.
 5. State legislature, judicial retention, county and local contests (reach goals, outline section 3.7). Local items get a link to the county sample ballot instead (section 8.8).
 6. Election results (section 15).
@@ -50,7 +49,6 @@ Browser (Next.js)                                         Backend (FastAPI)
     contestsFor(districts)  <- shared/contests/co-2026.json (imported at build)
     saved list              <- localStorage kyv.ballot.saved.v1
     badge per item  ------------------------------------>  GET /research/{id}?cached_only=1 (Chris)
-    "Ask about this" -> chatbot panel ------------------>  POST /chat {contest_id, ...} (Chris)
     row click -> /ballot/{contest_id} (Varsha)
   (browser calls /api/*, Next.js rewrites to the backend)
 
@@ -216,7 +214,6 @@ Pseudocode:
    3. Filter (section 8.7).
    4. The list, under group headings (section 8.7). One item per contest (section 8.3).
    5. County sample ballot link (section 8.8).
-5. The chatbot panel sits beside the list on wide screens and below it on narrow screens (section 8.5).
 
 ### 8.3 List item
 
@@ -225,11 +222,10 @@ Each item shows:
 2. Candidate contests: each candidate's name and party in ballot order. A ticket shows "{name} and {running_mate}". Measures: `ballot_title`.
 3. "Researched" badge when section 8.6 finds a cached result.
 4. A Save toggle (section 8.4).
-5. An "Ask about this" button (section 8.5).
 
 Behavior:
 1. Clicking the item opens `/ballot/{contest_id}` (Varsha's detail view).
-2. The Save toggle and the "Ask about this" button do not open the detail view.
+2. The Save toggle does not open the detail view.
 3. Long ballot titles are clamped to three lines with a "Show full title" toggle. The full text is always in the page for screen readers.
 
 ### 8.4 Saved list
@@ -244,16 +240,9 @@ Pseudocode:
 5. The drop needs no confirmation here. The Profile Page already warns: "Your ballot may change. Saved ballot items that no longer apply will be removed." (SPEC.md section 9).
 6. The page shows a count: "{N} saved".
 
-### 8.5 Chatbot panel binding
+### 8.5 Chat
 
-Pseudocode:
-1. The panel starts unbound and shows: "Pick a contest to ask about it."
-2. "Ask about this" on an item binds the panel to that contest ID. The panel header shows the contest title. The item shows that it is the one being asked about.
-3. "Ask about this" on another item rebinds the panel and starts a new thread, because `POST /chat` keeps one thread per contest.
-4. The panel sends `{ contest_id, question, thread }` to `POST /chat`. It never sends the profile, districts or saved list. Chris's request model rejects extra fields.
-5. The binding is not stored. It resets on reload.
-
-**[OPEN]** who builds the chat panel component (section 16, item 2). This module owns the binding and the slot on the page.
+The Ballot View has no chat panel, chat button or chat binding. Chat is on each contest's Detail View (`/ballot/{contest_id}`), so every chat stays on one contest (decided 2026-11-24, confirmed 2026-11-29). A user reaches it by opening an item (section 8.3). The chat request and panel behavior are in RESEARCH_SPEC.md section 9.
 
 ### 8.6 "Researched" badge
 
@@ -307,7 +296,6 @@ This module changes no routing rules. `/` already redirects to `/ballot` for a c
 
 None. This module calls:
 1. `GET /research/{contest_id}?cached_only=1` (RESEARCH_SPEC.md section 11), for the badge.
-2. `POST /chat` (RESEARCH_SPEC.md section 9), through the chatbot panel.
 
 ## 11. Neutrality rules
 
@@ -331,7 +319,6 @@ None. This module calls:
 | Corrupt JSON in `kyv.ballot.saved.v1` | Treat as an empty saved list. Overwrite on the next save. Do not crash. |
 | localStorage blocked | The existing blocking message (SPEC.md section 13) already covers the app. |
 | Research endpoint down | No badges. The list works. |
-| Chat endpoint error | The panel shows the error from the stream (RESEARCH_SPEC.md section 9.3). The list works. |
 | Two tabs | Last write wins. The storage event updates the other tab, as in `profileStore.ts`. |
 
 ## 13. Integration summary
@@ -339,8 +326,8 @@ None. This module calls:
 | Teammate | Gives this module | Gets from this module |
 |---|---|---|
 | Aaron, Survey and Profile | `useProfile()`, `onProfileChange`, `location.districts`, `location.county_fips`, `location.county_name` | Nothing. This module never writes the profile keys. |
-| Chris, Research and Chat | `GET /research/{id}?cached_only=1`, `POST /chat` | The contest file and the ID scheme, for `get_contest`. |
-| Varsha, Comparison and Detail | The detail route `/ballot/{contest_id}` | `getContest(id)`, with each candidate's `id` (the `candidate_id` in `ResearchResult`). Navigation from each list item. |
+| Chris, Research and Chat | `GET /research/{id}?cached_only=1` | The contest file and the ID scheme, for `get_contest`. |
+| Varsha, Comparison and Detail | The detail route `/ballot/{contest_id}`, where chat lives (section 8.5) | `getContest(id)`, with each candidate's `id` (the `candidate_id` in `ResearchResult`). Navigation from each list item. |
 | Dashboard owner **[OPEN]** | Nothing | `getSavedContestIds()`, `useSavedContests()`, `onSavedChange`, `getContest(id)`. |
 
 ## 14. Testing
@@ -360,7 +347,7 @@ None. This module calls:
    2. Empty and unknown district return the statewide contests only.
    3. No other district's House race appears.
 4. Saved list tests: save, unsave, ballot order, drop on district change, removal on clear, corrupt JSON, unknown ID.
-5. Component tests: groups and filter, item click navigates, Save and "Ask about this" do not navigate, badge on 200 and none on 404 or error, binding and rebinding the chat panel, county link fallback, banner text.
+5. Component tests: groups and filter, item click navigates, Save does not navigate, badge on 200 and none on 404 or error, county link fallback, banner text.
 6. Geocoder format: verified 2026-11-16 with a live Census call (1500 Illinois St, Golden): congressional `BASENAME = "7"`, state senate `"22"`, state house `"27"`, county GEOID `"08059"`. Matches section 5.1, rule 4.
 
 Regression policy: the same as SPEC.md section 18. Every behavior has a test, and each test was seen failing once by breaking the code on purpose.
@@ -375,8 +362,8 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 | Candidate order | Official ballot order. |
 | Item text | Official text only. No hand-written descriptions. |
 | Post-election framing in the list | Banner, no results. |
-| Item click | Opens the detail view. "Ask about this" binds the chatbot. |
-| Chatbot binding | The contest chosen with "Ask about this". Unbound until then. |
+| Item click | Opens the detail view. |
+| Chat placement | On each contest's Detail View, not the Ballot View (decided 2026-11-24, confirmed 2026-11-29). |
 | Saved list storage | `kyv.ballot.saved.v1` in localStorage. Saved IDs no longer on the ballot are dropped automatically. |
 | Optional features in v1 | "Researched" badge, county sample ballot link, groups and filter. |
 | Write-in candidates | Not included. |
@@ -385,7 +372,7 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 ## 16. Open questions
 
 1. **Contest record additions** (Chris): `contests.py` already accepts the `ContestFile` wrapper and the `ballot_title` and `running_mate` fields (checked 2026-11-16). Still to do: document them in RESEARCH_SPEC.md section 7, or point that section here for the shape.
-2. **Chat panel component** (Chris or Alex): who builds the panel UI that consumes the SSE stream. This spec covers only the binding.
+2. ~~**Chat panel component**~~ **Decided 2026-11-29:** Chris builds the panel UI that consumes the SSE stream. It goes on the Detail View (section 8.5).
 3. **Dashboard and PDF export owner**: SPEC.md section 2 names Alex, the README ownership table names no one.
 4. **Badge calls** (Chris): one `cached_only` call per contest is about 25 calls per page load. A batch endpoint such as `GET /research?cached_only=1&ids=...` would replace them.
 5. **Detail route** (Varsha): confirm `/ballot/{contest_id}` and that it handles an unknown ID with `getContest(id) = null`.
@@ -415,4 +402,4 @@ Implementation note: the frontend imports `shared/contests/co-2026.json`, which 
 | Nov 12 - 13 | Agree on the contest record and IDs with Chris (section 16, item 1). Confirm the geocoder district format. |
 | Nov 13 - 16 | Build `co-2026.json` and the county table from the SOS lists and the Blue Book. Validation tests. |
 | Nov 16 - 19 | Resolver, saved list store and their tests. |
-| Nov 19 - 23 | Ballot View page: list, groups and filter, banner, county link, badge, chatbot binding. Component tests. Hand off to integration. |
+| Nov 19 - 23 | Ballot View page: list, groups and filter, banner, county link, badge. Component tests. Hand off to integration. |

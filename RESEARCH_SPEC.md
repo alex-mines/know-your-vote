@@ -47,7 +47,7 @@ Ballot View / Detail View (Next.js)                  Backend (FastAPI)
   select contest  ------------------------------->  GET  /research/{contest_id}
                                                        cache hit  -> stored ResearchResult
                                                        cache miss -> research agent build -> store -> result
-  chatbot panel   ------------------------------->  POST /chat  (SSE stream)
+  Detail View chat panel  ----------------------->  POST /chat  (SSE stream)
                                                        chat agent: cached result + cached sources first,
                                                        tools only when they do not cover the question
 Comparison agent (Varsha) ----------------------->  reads ResearchResult from the research store
