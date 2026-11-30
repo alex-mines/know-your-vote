@@ -6,6 +6,7 @@ import { API_BASE } from "./api";
 
 export const MAX_QUESTION = 500;
 export const MAX_THREAD_TURNS = 6; // the backend's limit: 3 earlier questions and their answers
+export const MAX_TURN_CHARS = 2000; // the backend's limit per earlier turn (chat.py MAX_TURN_CHARS)
 
 export type ChatStatus = "researching" | "searching" | "answering";
 
@@ -107,10 +108,21 @@ export function parseSse(buffer: string): { events: SseEvent[]; rest: string } {
   return { events, rest };
 }
 
-/** The thread to send with the next question: the most recent whole exchanges within the backend's limit. */
+/**
+ * One earlier turn as the backend accepts it. An answer goes back without its [sN] markers (the backend strips
+ * them anyway, RESEARCH_SPEC.md 9.2 rule 7) and is cut to MAX_TURN_CHARS: the backend rejects a longer turn
+ * with a 422, and the whole thread with it (review of #10).
+ */
+export function threadTurn(turn: ChatTurn): ChatTurn {
+  const stripped = turn.role === "assistant" ? turn.text.replace(/ ?\[s\d+\]/g, "").trim() : turn.text.trim();
+  const text = stripped || turn.text.trim();
+  return { role: turn.role, text: text.length > MAX_TURN_CHARS ? `${text.slice(0, MAX_TURN_CHARS - 1).trimEnd()}…` : text };
+}
+
+/** The thread to send with the next question: the most recent whole exchanges within the backend's limits. */
 export function trimThread(thread: ChatTurn[]): ChatTurn[] {
   const pairs = thread.length - (thread.length % 2);
-  return thread.slice(0, pairs).slice(-MAX_THREAD_TURNS);
+  return thread.slice(0, pairs).slice(-MAX_THREAD_TURNS).map(threadTurn);
 }
 
 async function errorCode(response: Response): Promise<string> {

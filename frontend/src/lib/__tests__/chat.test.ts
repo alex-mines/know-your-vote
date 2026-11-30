@@ -3,6 +3,7 @@ import {
   CHAT_MESSAGES,
   ChatError,
   MAX_THREAD_TURNS,
+  MAX_TURN_CHARS,
   answerParts,
   leanLabel,
   parseSse,
@@ -69,6 +70,23 @@ describe("trimThread", () => {
   it("drops a question that has no answer", () => {
     expect(trimThread(turns(3))).toEqual(turns(2));
   });
+
+  it("sends earlier answers without markers and cut to the backend's per-turn limit", () => {
+    const long = `${"word ".repeat(600)}[s1] end [s12].`; // over 3,000 characters with markers
+    const [question, answer] = trimThread([
+      { role: "user", text: "Tell me more" },
+      { role: "assistant", text: long },
+    ]);
+    expect(question).toEqual({ role: "user", text: "Tell me more" });
+    expect(answer.text.length).toBeLessThanOrEqual(MAX_TURN_CHARS);
+    expect(answer.text).not.toMatch(/\[s\d+\]/);
+    expect(answer.text.endsWith("…")).toBe(true);
+    expect(trimThread([{ role: "user", text: "Q" }, { role: "assistant", text: "Short [s3]." }])[1].text).toBe("Short.");
+  });
+
+  it("keeps an answer that is only markers rather than sending an empty turn", () => {
+    expect(trimThread([{ role: "user", text: "Q" }, { role: "assistant", text: "[s1]" }])[1].text).toBe("[s1]");
+  });
 });
 
 describe("streamChat", () => {
@@ -103,7 +121,11 @@ describe("streamChat", () => {
 
     const [url, init] = fetcher.mock.calls[0];
     expect(url).toBe("/api/chat");
-    expect(JSON.parse(init.body)).toEqual({ contest_id: "co-2026-amendment-87", question: "What does it do?", thread });
+    expect(JSON.parse(init.body)).toEqual({
+      contest_id: "co-2026-amendment-87",
+      question: "What does it do?",
+      thread: [thread[0], { role: "assistant", text: "A1" }],
+    });
   });
 
   it("throws the stream's error code and keeps the partial text", async () => {

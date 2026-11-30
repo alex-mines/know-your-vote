@@ -130,7 +130,7 @@ describe("ChatPanel", () => {
     const third = JSON.parse(fetcher.mock.calls[2][1].body);
     expect(third.thread).toEqual([
       { role: "user", text: "First?" },
-      { role: "assistant", text: "It replaces the flat rate [s1] with brackets [s2]." },
+      { role: "assistant", text: "It replaces the flat rate with brackets." },
     ]);
     expect(Object.keys(third).sort()).toEqual(["contest_id", "question", "thread"]);
   });
@@ -167,5 +167,20 @@ describe("ChatPanel", () => {
   it("shows quotes without doubled quotation marks or edge spaces", () => {
     expect(cleanQuote('“"Those are the same programs.  ')).toBe("Those are the same programs.");
     expect(cleanQuote("plain text")).toBe("plain text");
+  });
+
+  it("keeps follow-ups working after an answer longer than the backend's per-turn limit", async () => {
+    const long = "A very long answer. ".repeat(150); // 3,000 characters
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(streamed([sse("delta", { text: long }), sse("done", {})]))
+      .mockResolvedValueOnce(streamed([sse("delta", { text: "Follow-up answer." }), sse("done", {})]));
+    const { user } = setup(fetcher);
+    await ask(user, "Tell me everything.");
+    await screen.findByText(/A very long answer/);
+    await ask(user, "And then?");
+    await screen.findByText("Follow-up answer.");
+    const [, answer] = JSON.parse(fetcher.mock.calls[1][1].body).thread;
+    expect(answer.text.length).toBeLessThanOrEqual(2000);
   });
 });
