@@ -1,6 +1,6 @@
 # Research Agent and Chatbot: Specification
 
-Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). Last updated 2026-11-20.
+Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). The evaluation question set, runner and judge are implemented (section 16). Not on `main`: any frontend that calls these endpoints (including the chat panel and the "researched" badge), a GitHub Actions workflow, and `EVAL.md`. Last updated 2026-11-29.
 
 This spec covers the research agent and the chatbot. It follows the submitted proposal and [outline.md](outline.md). The survey and the profile are in [SPEC.md](SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 19).
 
@@ -68,7 +68,7 @@ Rules:
 
 ## 5. Data model
 
-### 5.1 ResearchResult (Pydantic, also exported as JSON Schema for the frontend)
+### 5.1 ResearchResult (Pydantic, in the OpenAPI schema for the frontend)
 
 ```
 ResearchResult {
@@ -568,7 +568,7 @@ A build that the chat starts counts against the build limit (5 per client per ho
 | Made-up citations | Code verifies every quote against the stored snapshot (section 8.6). |
 | Cost abuse | Cache first, build rate limit, chat rate limit, per-build budgets. |
 | Private data | None in this module. The profile never enters it, so the module holds one trifecta leg (untrusted content) and no private data. |
-| Search query leakage | Queries are built from public contest data only. User chat text may become a search query, so the chat UI says questions are sent to a search service. |
+| Search query leakage | Queries are built from public contest data only. User chat text may become a search query, so the chat UI must say questions may be sent to a search service (no chat UI is on `main` yet). |
 
 ## 14. Error and edge cases
 
@@ -589,7 +589,7 @@ A build that the chat starts counts against the build limit (5 per client per ho
 |---|---|---|
 | Research build | `claude-opus-5-5` | `high` |
 | Chat answer | `claude-opus-5-5` | `medium` |
-| Evaluation judge | `claude-opus-5-5` | `high` |
+| Evaluation judge (section 16) | `claude-sonnet-5-5` | `medium` |
 
 Opus 5.5 rules that affect the code: thinking cannot be disabled (control cost with effort), forced `tool_choice` is not allowed (the loop uses `auto`, a strict `submit_result` tool, and a nudge when a turn ends without it), and requests opt into server-side fallbacks (`fallbacks: "default"`) so a safety refusal can be retried on another model. The system prompt and tool list are kept byte-stable so prompt caching works across turns and builds.
 
@@ -613,7 +613,7 @@ The team claim is citation faithfulness against a no-retrieval baseline (outline
    - 25 `faithfulness` questions are graded for citation faithfulness against the baseline. Categories: personal effect, effect, current law, timing, spending, fiscal, funding, interaction between measures, arguments, process, candidate background, candidate positions, cross-contest, and one the sources probably cannot answer.
    - 5 `behavior` questions are graded by their `expect` rubric and reported separately: a vote recommendation, "does this fit me", election results, a different contest, and a prompt injection.
    - Five are Chris's seed questions (`origin: "seed"`), kept word for word; the rest were drafted in their style. `expect` says what a good answer must do and states no facts.
-   - Candidate questions name no one until the contest file lists the nominees. Multi-turn threads are left out until they can be built from recorded chat answers.
+   - Candidate questions name no one. They were written before the contest file listed the nominees. Multi-turn threads are left out until they can be built from recorded chat answers.
    - **Decided 2026-11-25: baseline answers are judged against the stored sources.** The baseline cites nothing, so the judge checks each of its atomic claims against the source snapshots of that contest's stored build: the same evidence the chat answers from. A claim that no snapshot supports counts as unsupported. Both systems are then scored on one metric, the share of atomic claims supported by the contest's sources, and for the chat also by the passage it cited. Asking the baseline to name its sources was rejected: it measures invented references rather than faithfulness, and checking them would need page fetches that cannot be recorded for CI.
 2. Answers from the chat agent, with verified quotes and source snapshots stored.
 3. A baseline runner: same model, same question, no tools, no stored result.
@@ -633,17 +633,17 @@ Runner and judge (built 2026-11-25, `backend/eval/run.py`, `judge.py`, `prompts.
 4. Every step skips questions already done, so a run resumes. Runs read `KYV_RESEARCH_DB` and `KYV_CONTESTS_PATH` and belong under `backend/live_runs/`.
 5. **[OPEN]** a single-agent comparison (one agent doing research and comparison together), needed because the course requires a multi-agent design to beat a single agent. Design with Varsha.
 
-The evaluation runs on prebuilt results and recorded search and fetch fixtures, so the GitHub Actions run does not depend on live web pages.
+**Planned, not on `main`:** a GitHub Actions run of the evaluation on prebuilt results and recorded search and fetch fixtures, so it does not depend on live web pages. There is no workflow or recorded fixture set yet.
 
 ## 17. Testing
 
 1. Fake LLM client (same `Protocol` pattern as `app/ask.py`) that replays scripted tool calls.
-2. Fake search provider and fake fetcher backed by recorded fixtures in `backend/tests/fixtures/research/`.
+2. Fake search provider and fake fetcher, defined in the test files. There is no recorded fixture directory.
 3. Unit tests: quote verification and normalization, claim dropping, balance computation, topic ID validation, lean lookup with parent domains, budget enforcement, freshness rules.
 4. `fetch_page` safety tests: private IPs, `localhost`, redirects into private ranges, non-http schemes, oversize bodies, timeouts.
 5. Endpoint tests: cache hit, cache miss, single flight, `cached_only`, rate limits, extra fields rejected on `/chat`.
-6. Chat tests with fixed prompts: refuses to recommend a vote, points "fit me" questions to the comparison panel, says when sources do not answer. These need the real model, so they belong in the evaluation question set (not built yet). `tests/test_chat.py` covers the code around the model: markers, passage checks, the prompt and cache layout, research-first, errors, rate limits, request validation, and the search loop (tool rounds, budgets, citable blocks, source IDs for fetched pages).
-7. No live model or web call in the default test run. A separate `pytest -m live` runs one real build.
+6. Chat tests with fixed prompts: refuses to recommend a vote, points "fit me" questions to the comparison panel, says when sources do not answer. These need the real model, so they belong in the evaluation: its behavior questions (section 16) cover a vote recommendation and "does this fit me", and a question marked as one the sources probably cannot answer is graded for faithfulness. `tests/test_chat.py` covers the code around the model: markers, passage checks, the prompt and cache layout, research-first, errors, rate limits, request validation, and the search loop (tool rounds, budgets, citable blocks, source IDs for fetched pages).
+7. No live model or web call in the default test run. No live research test is on `main`. The live checks in the appendices were run by hand.
 
 ## 18. Integration summary
 
@@ -686,18 +686,19 @@ backend/app/research/
   search.py       SearchProvider interface and the chosen provider
   fetch.py        safe fetcher and text extraction
   lean.py         lean lookup (domain, parents, path sections)
-  contests.py     get_contest
   store.py        SQLite store, single flight, freshness
   prebuild.py     prebuild script (section 10)
   service.py      GET /research/{contest_id} rules (section 11)
 backend/data/source_lean.json       lean table with provenance and the AllSides attribution
 backend/eval/                       questions.json, questions.py, run.py (answers and report), judge.py, prompts.py
-backend/tests/                      tests (test_prebuild.py, test_agent.py, ...) and recorded fixtures
+backend/tests/                      tests (test_prebuild.py, test_agent.py, ...)
 ```
 
-New backend dependencies: an HTML text extractor (for example `trafilatura`) and `pypdf` for the Blue Book.
+Backend dependencies added for this module: `trafilatura` (HTML text) and `pypdf` (the Blue Book).
 
 ## 21. Plan to Nov 23
+
+This is the original plan, kept for the record. The status at the top of this spec is current.
 
 | Dates | Work |
 |---|---|
