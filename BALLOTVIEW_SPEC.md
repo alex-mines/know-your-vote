@@ -1,6 +1,6 @@
 # Ballot View: Specification
 
-Owner: Alex. Status: draft v0.1. Contest file built (`shared/contests/co-2026.json`); the rest is not implemented. Last updated 2026-11-29.
+Owner: Alex. Status: draft v0.1, partly implemented. On `main`: the contest file and its build script, the resolver (`contests.ts`) and the saved list store (`savedStore.ts`), with their tests. Not on `main`: the county clerk table, the `/ballot` page (still a placeholder) and the "Researched" badge. Sections about those describe the design. Last updated 2026-11-29.
 
 This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2, except for chat placement (section 8.5). The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
 
@@ -101,6 +101,8 @@ Field rules:
 
 ### 5.2 County clerk table (`shared/contests/co-county-clerks.json`)
 
+Not on `main` yet.
+
 ```
 { "<county_fips>": { name: string, clerk_url: string, sample_ballot_url: string | null } }
 ```
@@ -125,7 +127,15 @@ getContest(id): Contest | null              // null for an unknown ID
 contestsFor(districts): Contest[]           // the user's ballot, in ballot order (section 8.1)
 getSavedContestIds(): string[]              // in ballot order
 useSavedContests(): { ids, ready }          // React hook, updates on change
-onSavedChange(callback)                     // fires on save, unsave, drop, clear
+onSavedChange(callback)                     // fires on save, unsave, drop, clear, and a change in another tab
+
+congressionalDistrictFound(districts): boolean   // false when the district is empty or matches no contest (section 12)
+GROUPS, groupOf(contest), groupContests(contests)   // the section 8.7 groups
+
+// For the Ballot View and the app, not for other modules
+saveContest(id), unsaveContest(id), clearSaved()
+syncSavedWithProfile(profile): string[]     // section 8.4 step 4; returns the dropped IDs
+bindSavedToProfile(): () => void            // syncs now and on every profile change; returns an unsubscribe
 ```
 
 Contract:
@@ -186,6 +196,8 @@ Steps 1 to 4 are scripted in `shared/contests/build/build_contests.py`; its READ
 
 ## 8. Ballot View behavior
 
+On `main`, the logic in sections 8.1, 8.4 (the store) and 8.7 (the groups) is built. The page that uses it is not.
+
 ### 8.1 Resolver
 
 ```
@@ -239,6 +251,13 @@ Pseudocode:
    2. Otherwise compute the ballot. Drop every saved ID that is not on it. Drop every ID that `getContest` does not know. If anything was dropped, write and fire.
 5. The drop needs no confirmation here. The Profile Page already warns: "Your ballot may change. Saved ballot items that no longer apply will be removed." (SPEC.md section 9).
 6. The page shows a count: "{N} saved".
+
+As built in `savedStore.ts`:
+1. Saving an ID that is not on the current profile's ballot does nothing.
+2. A call that changes nothing does not write or fire.
+3. A blocked or failed write throws `StorageUnavailableError`, as in `profileStore.ts`.
+4. A profile that is outdated or corrupt counts as cleared, because `getProfile()` returns `null` for it.
+5. Nothing on `main` calls `bindSavedToProfile()` yet. "Clear all my data" runs on `/profile`, so the call has to be active there too, not only while the Ballot View is open.
 
 ### 8.5 Chat
 
@@ -332,6 +351,8 @@ None. This module calls:
 
 ## 14. Testing
 
+On `main`: items 1, 3 and 4 (`contestFile.test.ts`, `contests.test.ts`, `savedStore.test.tsx`). Not on `main`: items 2 and 5. Item 6 is a recorded check.
+
 1. Validation test for the contest file (frontend vitest):
    1. `schema_version` is 1. Every `sources` entry has a URL and `retrieved_at`.
    2. Every contest ID is unique and matches `^co-2026-[a-z0-9]+(?:-[a-z0-9]+)*$` (the same pattern as `contests.py`; a double hyphen is reserved for candidate IDs).
@@ -377,25 +398,37 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 4. **Badge calls** (Chris): one `cached_only` call per contest is about 25 calls per page load. A batch endpoint such as `GET /research?cached_only=1&ids=...` would replace them.
 5. **Detail route** (Varsha): confirm `/ballot/{contest_id}` and that it handles an unknown ID with `getContest(id) = null`.
 
-## 17. Repository layout (planned)
+## 17. Repository layout
+
+On `main`:
 
 ```
 shared/contests/co-2026.json            contest list and IDs (shared with the research agent)
-shared/contests/co-county-clerks.json   county FIPS to clerk and sample ballot URLs
 shared/contests/build/                  build_contests.py and README: rebuilds co-2026.json from the SOS pages
+frontend/scripts/sync-contests.mjs      copies the contest file into frontend/src/content/
 frontend/src/lib/
   contests.ts       CONTESTS, getContest, contestsFor, groups
   savedStore.ts     saved list store, useSavedContests, onSavedChange
-  __tests__/contests.test.ts, savedStore.test.ts, contestFile.test.ts
+  types.ts          Contest types
+  __tests__/contests.test.ts, savedStore.test.tsx, contestFile.test.ts
+frontend/src/app/ballot/page.tsx        placeholder
+```
+
+Planned, not on `main`:
+
+```
+shared/contests/co-county-clerks.json   county FIPS to clerk and sample ballot URLs
 frontend/src/components/
   BallotList.tsx, BallotItem.tsx, BallotFilter.tsx, ElectionBanner.tsx, CountyLink.tsx
   __tests__/...
-frontend/src/app/ballot/page.tsx        replaces the current placeholder
+frontend/src/app/ballot/page.tsx        replaces the placeholder
 ```
 
-Implementation note: the frontend imports `shared/contests/co-2026.json`, which is outside `frontend/`. If Next.js refuses the import, copy the file into `frontend/src/content/` in a prebuild step and keep `shared/` as the single source.
+Implementation note: Next.js does not resolve files outside `frontend/`, so `npm run dev`, `build` and `typecheck` first copy `shared/contests/co-2026.json` into `frontend/src/content/` (gitignored). `shared/` stays the single source, and Vitest reads it directly. Use `npm run dev`, not `next dev`, so the copy runs.
 
 ## 18. Plan to Nov 23
+
+This is the original plan, kept for the record. The status at the top of this spec is current.
 
 | Dates | Work |
 |---|---|

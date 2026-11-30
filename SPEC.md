@@ -1,8 +1,8 @@
 # Welcome Survey and User Profile Page: Specification
 
-Owner: Aaron. Status: v1.0, implemented. Last updated 2026-11-10.
+Owner: Aaron. Status: v1.0, implemented. Last updated 2026-11-29.
 
-This spec matches the code in `frontend/` and `backend/`. Section 17 lists every place where the build differs from the first draft, and section 18 explains how to run and test the module.
+This spec matches the survey and profile code in `frontend/` and `backend/`. Section 17 lists every place where the build differs from the first draft, and section 18 explains how to run and test the module.
 
 ## 1. Purpose
 
@@ -393,7 +393,7 @@ Changing address:
 2. If districts or county differ, show: "Your ballot may change. Saved ballot items that no longer apply will be removed."
 3. On confirm, replace `location`, recompute `profile_hash`, save, fire `onProfileChange`. If the districts did not change, the location saves at once with no warning, and the hash stays the same.
 3a. An address change saves the stored answers and tiers only. It never saves unsaved answer edits.
-4. Alex's module listens for the event and drops items no longer on the ballot.
+4. Alex's module listens for the event and drops items no longer on the ballot. Its saved list store does this through `bindSavedToProfile()` (BALLOTVIEW_SPEC.md section 8.4), which nothing on `main` calls yet. The same applies to "Clear all my data" below. Nothing on `main` saves ballot items yet either.
 
 Redo survey:
 1. Starts the survey with empty answers. The location step shows the current county and a Keep this location button next to the address form.
@@ -459,9 +459,9 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 
 1. Unit tests for scoring: axis scores, labels, topic stance, top issue selection, tier normalization, `profile_hash` stability.
 2. Unit tests for edge cases in section 13.
-3. Helper tests with fixed prompts that check refusal of "which answer should I pick".
+3. Helper tests check that the system prompt forbids picking an answer. They use a fake helper, so they do not test how the model replies to "which answer should I pick".
 4. Geocoder tests with a mocked Census response for CO, non-CO, no match and timeout.
-5. One end-to-end test: complete the survey, reload, read the profile, edit one answer, check the hash changed.
+5. There is no single end-to-end test. Component tests cover its steps separately: completing the survey saves a profile, a saved draft resumes, and changing an answer on the Profile Page saves a new hash.
 
 ## 16. Resolved decisions
 
@@ -492,18 +492,25 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 
 ## 18. Repository layout, running and testing
 
+This covers the whole repository. Module details are in BALLOTVIEW_SPEC.md and RESEARCH_SPEC.md.
+
 ```
-frontend/   Next.js app (survey, profile, route guard, stores, tests)
+frontend/   Next.js app (survey, profile, route guard, ballot libraries, tests)
   src/content/survey-content.json   single source for topics, statements, context items
-  src/lib/        pure logic: scoring, summary, timeline, surveyFlow, profileStore, routing, api
+  src/lib/        pure logic: scoring, summary, timeline, surveyFlow, profileStore, routing, api,
+                  contests, savedStore
   src/components/ UI components and their tests
-backend/    FastAPI app (geocode, helper, profile mirror, tests)
+  scripts/sync-contests.mjs         copies the contest file into src/content/
+backend/    FastAPI app (geocode, helper, profile mirror, research agent and chat, tests)
+  app/research/   research agent, chat, store
+  eval/           evaluation questions, runner and judge
+shared/contests/    co-2026.json and its build script
 shared/fixtures/profile.sample.json  profile written by the frontend test, validated by the backend test
 ```
 
 Run:
-1. Backend: `cd backend && uv sync && ANTHROPIC_API_KEY=... uv run uvicorn app.main:app --port 8000`
-2. Frontend: `cd frontend && npm install && npm run dev` (set `BACKEND_URL` if the backend is not on port 8000).
+1. Backend: `cd backend && uv sync && ANTHROPIC_API_KEY=... uv run uvicorn app.main:app --port 8000`. This is enough for the survey and profile. Research builds also need a search key (RESEARCH_SPEC.md section 11): put the keys in `backend/.env` (see `.env.example`) and run `uv run --env-file .env uvicorn app.main:app --port 8000`.
+2. Frontend: `cd frontend && npm install && npm run dev` (set `BACKEND_URL` if the backend is not on port 8000). Use `npm run dev`, not `next dev`, so the contest file is copied first.
 
 Test:
 1. `cd frontend && npm test` and `npm run typecheck`.
