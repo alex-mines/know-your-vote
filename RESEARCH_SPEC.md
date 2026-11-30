@@ -232,7 +232,7 @@ Contest {
 
 What `contests.py` does with the record:
 1. It accepts either the `ContestFile` wrapper or a bare list of contests.
-2. It checks only what the research agent depends on: `id` (the scheme below, unique), `type`, `title`, and the candidate IDs. A broken file is `CONTESTS_UNAVAILABLE`.
+2. It checks only what the research agent depends on: `id` (the scheme below, unique), `type`, `title`, and the candidate IDs. A broken file is `CONTESTS_UNAVAILABLE`: unreadable JSON, a record missing `id` or `title` or with an unknown `type`, or a bad or repeated ID. The error names the record and the field.
 3. Every other field is passed through unchanged, so new fields in the file need no change here.
 4. The district kind is `congressional` for every district contest in v1, including State Board of Education and CU Regent, which are elected by congressional district. `state_senate` and `state_house` are reserved for the state legislature reach goal.
 
@@ -530,7 +530,7 @@ cd backend && uv run --env-file .env python -m app.research.prebuild [--contest 
 1. Contests come from `co-2026.json` (`KYV_CONTESTS_PATH` overrides), or only the ones named with `--contest` (repeatable, in the order given). An unknown ID is an error before anything runs.
 2. A contest with a fresh result is skipped unless `--force`. Running the script again therefore only retries what failed or was not reached.
 3. Builds run 3 at a time (`--jobs`). Brave searches stay paced to 1 per second across all of them (one shared pacer). The effort experiment ran 3 builds at once without problems.
-4. `--max-cost` (default $25) stops starting new builds once the money spent plus $1.10 for each build still running would pass it. $1.10 is about the most one build cost at `high` (Appendix C and D). Builds already running always finish, and a failed build's cost counts too (the agent records it on the run). The full 33-contest file is estimated at $36.30 (33 × $1.10), so the first full prebuild needs `--max-cost 40`. Measure builds have cost $0.64 to $0.79, so the real total should be lower. Candidate contests have not been built yet.
+4. `--max-cost` (default $25) stops starting new builds once the money spent plus $1.10 for each build still running would pass it. $1.10 is about the most one build cost at `high` (Appendix C and D). Builds already running always finish, and a failed build's cost counts too (the agent records it on the run). The full 33-contest file is estimated at $36.30 (33 × $1.10), so the first full prebuild needs `--max-cost 40`. Before it, measure builds had cost $0.61 to $0.79 (Appendix C and D). The first full prebuild (2026-11-29) cost $24.98 for all 33 contests: $0.47 to $0.98 per candidate race and $0.73 to $1.32 per measure.
 5. One failed build does not stop the others. Each contest prints one line when it ends: status, seconds, cost, claims kept, sources, and balance. A summary follows, with every failed or skipped contest and its reason.
 6. The API keys are checked only when something needs building, so a rerun that is all fresh needs none.
 7. `--dry-run` prints the plan and the estimated cost and calls nothing.

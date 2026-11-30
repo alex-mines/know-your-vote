@@ -192,12 +192,23 @@ def test_parse_contests_list_or_object():
         [{"id": "co-2026-x", "type": "measure", "title": "X"}, {"id": "co-2026-x", "type": "measure", "title": "X"}],
         [{"id": "co-2024-x", "type": "measure", "title": "X"}],
         [{"id": "co-2026-Bad_ID", "type": "measure", "title": "X"}],
+        # Malformed records (review of #8): these raised a raw pydantic ValidationError before.
+        [{"id": "co-2026-x", "type": "measure"}],
+        [{"type": "measure", "title": "X"}],
+        [{"id": "co-2026-x", "type": "judge", "title": "X"}],
+        ["not a record"],
     ],
 )
 def test_parse_contests_rejects_bad_files(data):
     with pytest.raises(ContestError) as err:
         parse_contests(data)
     assert err.value.code == CONTESTS_UNAVAILABLE
+
+
+def test_malformed_record_error_names_the_record_and_field():
+    with pytest.raises(ContestError) as err:
+        parse_contests([{"id": "co-2026-x", "type": "measure"}])
+    assert "co-2026-x" in str(err.value) and "title" in str(err.value)
 
 
 SENATE = {"id": "co-2026-us-senate", "type": "candidate", "title": "US Senate"}
@@ -239,8 +250,9 @@ def test_measure_with_candidates_is_rejected():
 
 
 def test_parse_contests_requires_type_and_title():
-    with pytest.raises(ValueError):
+    with pytest.raises(ContestError) as err:
         parse_contests([{"id": "co-2026-x", "type": "referendum", "title": "X"}])
+    assert err.value.code == CONTESTS_UNAVAILABLE
 
 
 def test_get_contest_from_env_path(tmp_path, monkeypatch):
