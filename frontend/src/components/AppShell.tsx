@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { storageAvailable, useProfile } from "@/lib/profileStore";
 import { BALLOT_ROUTE, PROFILE_ROUTE, resolveRoute } from "@/lib/routing";
+import { bindSavedToProfile } from "@/lib/savedStore";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -15,6 +16,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setStorageOk(storageAvailable());
   }, []);
+
+  // Bound here, not on the Ballot View page: "Clear all my data" runs on /profile, and the saved list must
+  // be removed then too (BALLOTVIEW_SPEC.md section 8.4, step 4).
+  useEffect(() => bindSavedToProfile(), []);
 
   const redirect = ready ? resolveRoute(pathname, status) : null;
 

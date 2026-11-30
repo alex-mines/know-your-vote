@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "shared" / "contests" / "co-2026.json"
 CONTEST_ID = re.compile(r"co-2026-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -67,8 +67,14 @@ def parse_contests(data) -> dict[str, dict]:
     if not isinstance(records, list):
         raise ContestError(CONTESTS_UNAVAILABLE, "expected a list of contests")
     contests: dict[str, dict] = {}
-    for record in records:
-        contest = Contest.model_validate(record)
+    for index, record in enumerate(records):
+        try:
+            contest = Contest.model_validate(record)
+        except ValidationError as exc:
+            # A record missing id or title, or with an unknown type: the file is broken, like a bad ID.
+            where = record.get("id") if isinstance(record, dict) and isinstance(record.get("id"), str) else f"record {index}"
+            problems = "; ".join(f"{'.'.join(map(str, e['loc'])) or 'record'}: {e['msg']}" for e in exc.errors())
+            raise ContestError(CONTESTS_UNAVAILABLE, f"{where}: {problems}") from None
         if not CONTEST_ID.fullmatch(contest.id):
             raise ContestError(CONTESTS_UNAVAILABLE, f"bad contest id {contest.id!r}")
         if contest.id in contests:

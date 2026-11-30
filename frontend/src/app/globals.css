@@ -56,4 +56,22 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 .topic-block { margin-bottom: 16px; }
 .topic-block li { margin-bottom: 12px; list-style: none; }
 .topic-block ul { padding: 0; }
-.badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+
+/* Ballot View (BALLOTVIEW_SPEC.md section 8). No party colors or icons (section 11). */
+.ballot { max-width: 800px; }
+.ballot-list { list-style: none; margin: 0; padding: 0; }
+.ballot-list > li + li { margin-top: 12px; }
+.ballot-item { position: relative; overflow-wrap: anywhere; }
+.ballot-item:hover, .ballot-item:focus-within { border-color: var(--accent); }
+.item-link::after { content: ""; position: absolute; inset: 0; }
+.above-link { position: relative; z-index: 1; }
+.candidates { list-style: none; margin: 8px 0 12px; padding: 0; }
+.ballot-title { margin: 8px 0; }
+.ballot-title.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.ballot-title + button { margin-right: 8px; }
+.badge { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; color: var(--muted); font-size: 14px; }
+/* normal wrapping: the card's "anywhere" would split dollar amounts. A wide table scrolls instead. */
+.table-scroll { overflow-x: auto; overflow-wrap: normal; margin: 8px 0 12px; }
+.table-scroll table { border-collapse: collapse; font-size: 14px; }
+.table-scroll caption { text-align: left; font-weight: 600; }
+.table-scroll th, .table-scroll td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; }

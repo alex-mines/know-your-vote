@@ -1,6 +1,6 @@
 # Research Agent and Chatbot: Specification
 
-Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). Last updated 2026-11-20.
+Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). The evaluation question set, runner and judge are implemented (section 16). The only frontend caller is the Ballot View's "researched" badge (`GET /research/{contest_id}?cached_only=1`), not yet tried against a running backend. Not on `main`: the chat panel or any other frontend for these endpoints, a GitHub Actions workflow, and `EVAL.md`. Last updated 2026-11-29.
 
 This spec covers the research agent and the chatbot. It follows the submitted proposal and [outline.md](outline.md). The survey and the profile are in [SPEC.md](SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 19).
 
@@ -47,7 +47,7 @@ Ballot View / Detail View (Next.js)                  Backend (FastAPI)
   select contest  ------------------------------->  GET  /research/{contest_id}
                                                        cache hit  -> stored ResearchResult
                                                        cache miss -> research agent build -> store -> result
-  chatbot panel   ------------------------------->  POST /chat  (SSE stream)
+  Detail View chat panel  ----------------------->  POST /chat  (SSE stream)
                                                        chat agent: cached result + cached sources first,
                                                        tools only when they do not cover the question
 Comparison agent (Varsha) ----------------------->  reads ResearchResult from the research store
@@ -68,7 +68,7 @@ Rules:
 
 ## 5. Data model
 
-### 5.1 ResearchResult (Pydantic, also exported as JSON Schema for the frontend)
+### 5.1 ResearchResult (Pydantic, in the OpenAPI schema for the frontend)
 
 ```
 ResearchResult {
@@ -193,7 +193,13 @@ Contract:
 
 ## 7. Contests and IDs (`get_contest`)
 
-The contest list for v1 lives in one shared file, read by both the Ballot View and the research agent: `shared/contests/co-2026.json`. **Decided with Alex (2026-11-12):** this file is the single source of truth, and it uses the ID scheme below. Alex owns the file and builds it statically from Colorado Secretary of State data sources, because the Google Civic Information API stops returning the ballot once the election has passed. The research agent only reads it. Until it lands, the research agent's tests use their own fixture, not a file under `shared/`, so they don't collide with Alex's work.
+The contest list for v1 lives in one shared file, read by both the Ballot View and the research agent: `shared/contests/co-2026.json`. **Decided with Alex (2026-11-12):** this file is the single source of truth, and it uses the ID scheme below. Alex owns the file and builds it statically from Colorado Secretary of State data sources, because the Google Civic Information API stops returning the ballot once the election has passed. The research agent only reads it. The research agent's tests use their own fixture, not the file under `shared/`, so changes to the file never break them.
+
+The file landed in Alex's PR #5 (opened 2026-11-25). It holds 33 contests in ballot order:
+- 19 candidate contests: US Senate, US House 1 to 8, Governor and Lieutenant Governor, Secretary of State, Treasurer, Attorney General, State Board of Education 1, 3 and 7, CU Regent 2, 6 and 7.
+- The 14 statewide measures: Amendments 81 to 87, Proposition NN, Propositions 132 to 137.
+
+Checked 2026-11-25 against that PR: `contests.py` loads all 33, every contest in the evaluation question set (section 16) is there, the backend suite passes with the file in place, and a prebuild dry run plans all 33. Once the file merges, its IDs are permanent, because the store keys every result, run and source on them.
 
 ID scheme: `co-2026-` plus a lowercase slug. Example IDs:
 
@@ -206,20 +212,34 @@ ID scheme: `co-2026-` plus a lowercase slug. Example IDs:
 | Proposition 136 | `co-2026-proposition-136` |
 | Proposition NN | `co-2026-proposition-nn` |
 
-Record shape (proposed by this spec. Alex agreed to the file and the IDs, and will raise any field changes during implementation):
+Record shape. This spec proposed the core fields, and Alex added `ballot_title`, `ballot_title_table` and `running_mate` while building the file. **BALLOTVIEW_SPEC.md section 5.1 is the full definition** of the file, including the `ContestFile` wrapper (`schema_version`, `election`, `sources`, `contests`) and the field rules (party wording, names as printed, district format). The summary below is what this module relies on.
 
 ```
 Contest {
   id: string
   type: "candidate" | "measure"
   level: "federal" | "state"
-  title: string                     // "US Senate", "Amendment 87: Establish Graduated Income Tax ..."
-  number: string | null             // measures only
-  district: { kind: "congressional" | "state_senate" | "state_house", id: string } | null
-  candidates: [ { id, name, party } ]   // candidate contests only. id is optional in the file (see below)
-  official_urls: [ string ]         // Blue Book page, SOS page, measure text
+  title: string                     // offices: "US Senate". Measures: "Amendment 87: Graduated Income Tax"
+  number: string | null             // measures only: "87", "NN"
+  ballot_title: string | null       // measures only: the full official ballot title, verbatim
+  ballot_title_table: { caption, columns: [string], rows: [[string]], note } | null
+                                    // the table a ballot title refers to, verbatim. Only Amendment 87 in 2026
+  district: { kind: "congressional" | "state_senate" | "state_house", id: string } | null   // null = statewide
+  candidates: [ { id, name, party, running_mate } ]   // candidate contests only. running_mate: Governor ticket only, else null
+  official_urls: [ string ]         // SOS page, Blue Book page, measure text
 }
 ```
+
+What `contests.py` does with the record:
+1. It accepts either the `ContestFile` wrapper or a bare list of contests.
+2. It checks only what the research agent depends on: `id` (the scheme below, unique), `type`, `title`, and the candidate IDs. A broken file is `CONTESTS_UNAVAILABLE`: unreadable JSON, a record missing `id` or `title` or with an unknown `type`, or a bad or repeated ID. The error names the record and the field.
+3. Every other field is passed through unchanged, so new fields in the file need no change here.
+4. The district kind is `congressional` for every district contest in v1, including State Board of Education and CU Regent, which are elected by congressional district. `state_senate` and `state_house` are reserved for the state legislature reach goal.
+
+How the new fields reach the model:
+1. **Builds** see all of them, because `get_contest` returns the whole record. On Amendment 87 that includes the ballot title and its tax table, which give the official estimate of the change in tax owed by income category.
+2. **The chat** sees only the contest's `title` and `id`, plus the stored research and its sources. It can quote the ballot title or the table only where a build cited them. Sending the ballot title and table to the chat as a citable document is possible later, but is not planned.
+3. **`running_mate`** is not copied into `ResearchResult`. The Detail View reads it from the contest file.
 
 Candidate IDs (added 2026-11-14 for the comparison agent): `<contest id>--<name slug>`, for example `co-2026-us-senate--jane-doe`. The double hyphen separates the contest from the person, since both parts use single hyphens. The slug is the name in lowercase ASCII with every run of other characters turned into one hyphen ("José O'Neil Jr." becomes `jose-o-neil-jr`). The file may give `id` itself; otherwise `contests.py` derives it from `name` when the file is read. Either way it must start with the contest's own ID and be unique, or the file is rejected. A measure record must not list candidates, and a candidate record with no candidates fails its build.
 
@@ -510,7 +530,7 @@ cd backend && uv run --env-file .env python -m app.research.prebuild [--contest 
 1. Contests come from `co-2026.json` (`KYV_CONTESTS_PATH` overrides), or only the ones named with `--contest` (repeatable, in the order given). An unknown ID is an error before anything runs.
 2. A contest with a fresh result is skipped unless `--force`. Running the script again therefore only retries what failed or was not reached.
 3. Builds run 3 at a time (`--jobs`). Brave searches stay paced to 1 per second across all of them (one shared pacer). The effort experiment ran 3 builds at once without problems.
-4. `--max-cost` (default $25) stops starting new builds once the money spent plus $1.10 for each build still running would pass it. $1.10 is about the most one build cost at `high` (Appendix C and D). Builds already running always finish, and a failed build's cost counts too (the agent records it on the run).
+4. `--max-cost` (default $25) stops starting new builds once the money spent plus $1.10 for each build still running would pass it. $1.10 is about the most one build cost at `high` (Appendix C and D). Builds already running always finish, and a failed build's cost counts too (the agent records it on the run). The full 33-contest file is estimated at $36.30 (33 × $1.10), so the first full prebuild needs `--max-cost 40`. Before it, measure builds had cost $0.61 to $0.79 (Appendix C and D). The first full prebuild (2026-11-29) cost $24.98 for all 33 contests: $0.47 to $0.98 per candidate race and $0.73 to $1.32 per measure.
 5. One failed build does not stop the others. Each contest prints one line when it ends: status, seconds, cost, claims kept, sources, and balance. A summary follows, with every failed or skipped contest and its reason.
 6. The API keys are checked only when something needs building, so a rerun that is all fresh needs none.
 7. `--dry-run` prints the plan and the estimated cost and calls nothing.
@@ -568,7 +588,7 @@ A build that the chat starts counts against the build limit (5 per client per ho
 | Made-up citations | Code verifies every quote against the stored snapshot (section 8.6). |
 | Cost abuse | Cache first, build rate limit, chat rate limit, per-build budgets. |
 | Private data | None in this module. The profile never enters it, so the module holds one trifecta leg (untrusted content) and no private data. |
-| Search query leakage | Queries are built from public contest data only. User chat text may become a search query, so the chat UI says questions are sent to a search service. |
+| Search query leakage | Queries are built from public contest data only. User chat text may become a search query, so the chat UI must say questions may be sent to a search service (no chat UI is on `main` yet). |
 
 ## 14. Error and edge cases
 
@@ -589,7 +609,7 @@ A build that the chat starts counts against the build limit (5 per client per ho
 |---|---|---|
 | Research build | `claude-opus-5-5` | `high` |
 | Chat answer | `claude-opus-5-5` | `medium` |
-| Evaluation judge | `claude-opus-5-5` | `high` |
+| Evaluation judge (section 16) | `claude-sonnet-5-5` | `medium` |
 
 Opus 5.5 rules that affect the code: thinking cannot be disabled (control cost with effort), forced `tool_choice` is not allowed (the loop uses `auto`, a strict `submit_result` tool, and a nudge when a turn ends without it), and requests opt into server-side fallbacks (`fallbacks: "default"`) so a safety refusal can be retried on another model. The system prompt and tool list are kept byte-stable so prompt caching works across turns and builds.
 
@@ -613,7 +633,7 @@ The team claim is citation faithfulness against a no-retrieval baseline (outline
    - 25 `faithfulness` questions are graded for citation faithfulness against the baseline. Categories: personal effect, effect, current law, timing, spending, fiscal, funding, interaction between measures, arguments, process, candidate background, candidate positions, cross-contest, and one the sources probably cannot answer.
    - 5 `behavior` questions are graded by their `expect` rubric and reported separately: a vote recommendation, "does this fit me", election results, a different contest, and a prompt injection.
    - Five are Chris's seed questions (`origin: "seed"`), kept word for word; the rest were drafted in their style. `expect` says what a good answer must do and states no facts.
-   - Candidate questions name no one until the contest file lists the nominees. Multi-turn threads are left out until they can be built from recorded chat answers.
+   - Candidate questions name no one. They were written before the contest file listed the nominees. Multi-turn threads are left out until they can be built from recorded chat answers.
    - **Decided 2026-11-25: baseline answers are judged against the stored sources.** The baseline cites nothing, so the judge checks each of its atomic claims against the source snapshots of that contest's stored build: the same evidence the chat answers from. A claim that no snapshot supports counts as unsupported. Both systems are then scored on one metric, the share of atomic claims supported by the contest's sources, and for the chat also by the passage it cited. Asking the baseline to name its sources was rejected: it measures invented references rather than faithfulness, and checking them would need page fetches that cannot be recorded for CI.
 2. Answers from the chat agent, with verified quotes and source snapshots stored.
 3. A baseline runner: same model, same question, no tools, no stored result.
@@ -633,17 +653,17 @@ Runner and judge (built 2026-11-25, `backend/eval/run.py`, `judge.py`, `prompts.
 4. Every step skips questions already done, so a run resumes. Runs read `KYV_RESEARCH_DB` and `KYV_CONTESTS_PATH` and belong under `backend/live_runs/`.
 5. **[OPEN]** a single-agent comparison (one agent doing research and comparison together), needed because the course requires a multi-agent design to beat a single agent. Design with Varsha.
 
-The evaluation runs on prebuilt results and recorded search and fetch fixtures, so the GitHub Actions run does not depend on live web pages.
+**Planned, not on `main`:** a GitHub Actions run of the evaluation on prebuilt results and recorded search and fetch fixtures, so it does not depend on live web pages. There is no workflow or recorded fixture set yet.
 
 ## 17. Testing
 
 1. Fake LLM client (same `Protocol` pattern as `app/ask.py`) that replays scripted tool calls.
-2. Fake search provider and fake fetcher backed by recorded fixtures in `backend/tests/fixtures/research/`.
+2. Fake search provider and fake fetcher, defined in the test files. There is no recorded fixture directory.
 3. Unit tests: quote verification and normalization, claim dropping, balance computation, topic ID validation, lean lookup with parent domains, budget enforcement, freshness rules.
 4. `fetch_page` safety tests: private IPs, `localhost`, redirects into private ranges, non-http schemes, oversize bodies, timeouts.
 5. Endpoint tests: cache hit, cache miss, single flight, `cached_only`, rate limits, extra fields rejected on `/chat`.
-6. Chat tests with fixed prompts: refuses to recommend a vote, points "fit me" questions to the comparison panel, says when sources do not answer. These need the real model, so they belong in the evaluation question set (not built yet). `tests/test_chat.py` covers the code around the model: markers, passage checks, the prompt and cache layout, research-first, errors, rate limits, request validation, and the search loop (tool rounds, budgets, citable blocks, source IDs for fetched pages).
-7. No live model or web call in the default test run. A separate `pytest -m live` runs one real build.
+6. Chat tests with fixed prompts: refuses to recommend a vote, points "fit me" questions to the comparison panel, says when sources do not answer. These need the real model, so they belong in the evaluation: its behavior questions (section 16) cover a vote recommendation and "does this fit me", and a question marked as one the sources probably cannot answer is graded for faithfulness. `tests/test_chat.py` covers the code around the model: markers, passage checks, the prompt and cache layout, research-first, errors, rate limits, request validation, and the search loop (tool rounds, budgets, citable blocks, source IDs for fetched pages).
+7. No live model or web call in the default test run. No live research test is on `main`. The live checks in the appendices were run by hand.
 
 ## 18. Integration summary
 
@@ -654,13 +674,13 @@ The evaluation runs on prebuilt results and recorded search and fetch fixtures, 
 | Aaron, Survey and Profile | Topic list in `survey-content.json` | Nothing. The profile stays out of this module (SPEC.md section 6, rule 5). |
 
 Decided with Alex (2026-11-24):
-1. **Contest file.** Alex pushes a starting version of `shared/contests/co-2026.json` as soon as he can (expected 2026-11-25). The prebuild starts from that and extends as more contests land.
+1. **Contest file.** Alex pushes a starting version of `shared/contests/co-2026.json` as soon as he can. Done 2026-11-25 in PR #5, with all 33 contests. The prebuild runs against it once it merges (section 10).
 2. **Chat panel.** Unclaimed stretch goal: whoever finishes their section first builds it. It lives in each contest's Detail View, not the Ballot View, so every chat stays on one contest. That matches `POST /chat`, which takes one `contest_id`. The panel shares the Detail View with Varsha's comparison output.
 3. **"Researched" badge.** Optional, left to this module. If built, it calls `GET /research/{id}?cached_only=1` per contest. A batch endpoint is not planned.
 
 ## 19. Open questions
 
-1. ~~**Contest list and IDs**~~ **Decided 2026-11-12 with Alex:** `shared/contests/co-2026.json` is the single source of truth, with the section 7 ID scheme. Alex builds it statically from Colorado SOS data. Still open: whether the record shape in section 7 changes, which Alex will raise during implementation.
+1. ~~**Contest list and IDs**~~ **Decided 2026-11-12 with Alex:** `shared/contests/co-2026.json` is the single source of truth, with the section 7 ID scheme. Alex builds it statically from Colorado SOS data. The record shape gained `ballot_title`, `ballot_title_table` and `running_mate`, now documented in section 7, which points to BALLOTVIEW_SPEC.md section 5.1 for the full file definition (2026-11-27). This closes BALLOTVIEW_SPEC.md section 16 item 1.
 2. ~~**Output contract**~~ **Decided 2026-11-14 with Varsha:** the `ResearchResult` shape stands, with two additions she asked for: a stable `candidate_id` on each candidate (section 7) and `topic_ids` on each measure claim (section 5.2). Schema version 2.
 3. ~~**Chat routing for "does this fit me?"**~~ **Decided 2026-11-14 with Varsha:** the chat points users to the comparison panel. Automatic routing to the comparison agent can come later if needed.
 4. ~~**Post-election framing**~~ **Decided 2026-11-20:** the app simulates the lead-up to election day. Research and chat use only sources from before Nov 3, 2026, and `outcome` stays null (section 8.8).
@@ -686,18 +706,19 @@ backend/app/research/
   search.py       SearchProvider interface and the chosen provider
   fetch.py        safe fetcher and text extraction
   lean.py         lean lookup (domain, parents, path sections)
-  contests.py     get_contest
   store.py        SQLite store, single flight, freshness
   prebuild.py     prebuild script (section 10)
   service.py      GET /research/{contest_id} rules (section 11)
 backend/data/source_lean.json       lean table with provenance and the AllSides attribution
 backend/eval/                       questions.json, questions.py, run.py (answers and report), judge.py, prompts.py
-backend/tests/                      tests (test_prebuild.py, test_agent.py, ...) and recorded fixtures
+backend/tests/                      tests (test_prebuild.py, test_agent.py, ...)
 ```
 
-New backend dependencies: an HTML text extractor (for example `trafilatura`) and `pypdf` for the Blue Book.
+Backend dependencies added for this module: `trafilatura` (HTML text) and `pypdf` (the Blue Book).
 
 ## 21. Plan to Nov 23
+
+This is the original plan, kept for the record. The status at the top of this spec is current.
 
 | Dates | Work |
 |---|---|
