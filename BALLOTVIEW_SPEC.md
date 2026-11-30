@@ -390,7 +390,7 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 
 ## 16. Open questions
 
-1. **Contest record additions** (Chris): `contests.py` already accepts the `ContestFile` wrapper and the `ballot_title` and `running_mate` fields (checked 2026-11-16). Still to do: document them in RESEARCH_SPEC.md section 7, or point that section here for the shape.
+1. ~~**Contest record additions**~~ **Done 2026-11-30:** RESEARCH_SPEC.md section 7 documents `ballot_title`, `ballot_title_table`, `number`, `district` and `running_mate`, and points here (section 5.1) for the full file definition.
 2. ~~**Chat panel component**~~ **Decided 2026-11-29:** Chris builds the panel UI that consumes the SSE stream. It goes on the Detail View (section 8.5).
 3. **Dashboard and PDF export owner**: SPEC.md section 2 names Alex, the README ownership table names no one.
 4. **Badge calls** (Chris): one `cached_only` call per contest is about 25 calls per page load. A batch endpoint such as `GET /research?cached_only=1&ids=...` would replace them.
