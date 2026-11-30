@@ -7,10 +7,10 @@ Status: draft v0.3. Updated 2026-11-11 to match the submitted proposal ("Project
 Web app with AI agents that helps Colorado voters understand their personal ballot for the 2026 midterm. Five stages:
 
 1. **Welcome survey** - the user enters their Colorado address and rates a fixed set of statements (stance and importance). A helper agent explains statements on request without suggesting an answer. The survey ends with an alignment summary the user confirms or edits.
-2. **Ballot overview** - the user's specific ballot (candidates, amendments, propositions) with a chatbot beside it. The user saves items to their list.
+2. **Ballot overview** - the user's specific ballot (candidates, amendments, propositions). The user saves items to their list.
 3. **Detail view** - the research agent's neutral, sourced summary of the selected contest, plus the comparison agent's personalized alignment against the user's profile.
-4. **Chatbot** - plain-English follow-up answers about a contest, with sources.
-5. **Dashboard** - saved selections, alignment summary, redo survey, chatbot, and PDF export to use while filling out the mail ballot.
+4. **Chatbot** - plain-English follow-up answers about a contest, with sources, on that contest's detail view.
+5. **Dashboard** - saved selections, alignment summary, redo survey, and PDF export to use while filling out the mail ballot.
 
 ## 2. P4 requirements mapping
 
@@ -27,7 +27,7 @@ Web app with AI agents that helps Colorado voters understand their personal ball
 ## 3. User flow
 
 ```
-/welcome (survey) -> alignment summary -> /ballot (overview + chatbot) -> /ballot/:contestId (detail + comparison) -> /dashboard
+/welcome (survey) -> alignment summary -> /ballot (overview) -> /ballot/:contestId (detail + comparison + chatbot) -> /dashboard
                                                                                                          /profile (edit answers)
 ```
 
@@ -43,7 +43,7 @@ Details: [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md).
 - Districts from the profile resolve to the contest list.
 - One item per contest or measure: office or measure number and title, level, official ballot title for measures (no hand-written text). Candidate names shown for offices.
 - The user can save items to their list and add or remove them at any time. Each item links to its detail view.
-- A chatbot sits beside the list (section 3.4).
+- The overview has no chatbot. Chat is on each item's detail view (sections 3.3 and 3.4).
 - The overview list itself stays neutral. Personalized results come from the comparison agent (section 3.3).
 
 ### 3.3 Detail view (Varsha, using research agent output)
@@ -52,9 +52,10 @@ Details: [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md).
   - Ballot measures: plain-language explanation of the measure text, "if yes / if no" effect, fiscal impact, supporters and opponents (committees and major donors), best arguments for and against with equal weight, links to full text.
   - Every claim cited.
 - **Comparison** (from the comparison agent): areas of alignment, differences and trade-offs between the contest and the user's profile, each cited, with stated uncertainty. The user makes the final call.
+- **Chatbot** (from the research agent module, section 3.4): follow-up questions about the contest on this page.
 
 ### 3.4 Research agent and chatbot (Chris)
-- **Input**: only the selected contest (picked in the Ballot View or asked about in the chatbot). The research agent never reads the user's survey answers or profile, so every user gets the same neutral summary.
+- **Input**: only the selected contest (picked in the Ballot View, which opens its detail view and chatbot). The research agent never reads the user's survey answers or profile, so every user gets the same neutral summary.
 - **Tools**: `search_web`, `fetch_page`, `get_source_lean`, `get_contest`.
 - **Loop**: get the official contest record -> check the cache -> if no cached result, plan -> search -> fetch and read -> synthesize -> cite -> store. The agent decides which searches to run, which pages to read in full, and when it has enough to stop.
 - **Output**: key facts, candidate positions or measure details, supporters and opponents, and citations. Stored per contest and passed to the Detail View and the comparison agent.
@@ -70,7 +71,7 @@ Details: [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md).
 - **Recommendation policy (decided)**: issue-by-issue alignment against the profile, each row cited, with stated uncertainty and no single winner. Notes nuance when a measure pulls in both directions (proposal Example 5). The app does not endorse.
 
 ### 3.6 Dashboard
-- Saved selections, alignment summary, redo survey, chatbot for follow-up questions, export final selections as a PDF.
+- Saved selections, alignment summary, redo survey, export final selections as a PDF.
 
 ### 3.7 Scope
 - **v1**: federal and statewide contests (US Senate, US House, governor and other statewide offices, CU Regent and State Board of Education seats, statewide ballot measures).
@@ -98,7 +99,7 @@ The contest record is defined in [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md) sectio
 
 ## 6. Architecture (draft)
 
-- **Frontend**: React/Next.js. Routes `/welcome`, `/profile`, `/ballot`, `/ballot/:contestId`, `/dashboard`, plus a chat panel with streamed responses.
+- **Frontend**: React/Next.js. Routes `/welcome`, `/profile`, `/ballot`, `/ballot/:contestId`, `/dashboard`, plus a chat panel with streamed responses on the detail view.
 - **Backend**: Python (FastAPI), stateless with respect to users: the client sends the profile in the request body when a feature needs it (comparison agent only). Endpoints so far: `/geocode`, `/survey/ask` (implemented). Planned: `/research/:contestId`, `/compare`, `/chat` (streaming). The ballot is resolved in the browser from `shared/contests/co-2026.json` (BALLOTVIEW_SPEC.md).
 - **Agents**:
   - Survey helper: answers "Ask a question" about one statement; never suggests an answer (SPEC.md section 8.3).
@@ -166,4 +167,5 @@ Voter registration/ballot return, polling place lookup, non-Colorado states, use
 | Contest list | Hand-built from the SOS certified lists and the Blue Book (BALLOTVIEW_SPEC.md) |
 | Candidate order | Official ballot order |
 | Post-election framing in the ballot list | Banner, no results |
+| Chat placement | On each contest's detail view, not the ballot overview (decided 2026-11-24, confirmed 2026-11-29) |
 | Ownership | Aaron survey/profile, Chris research/chatbot, Alex ballot view, Varsha comparison/detail view |
