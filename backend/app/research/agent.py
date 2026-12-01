@@ -375,11 +375,12 @@ class ResearchAgent:
 
 def source_record(source_id: str, page, lean: LeanTable, model_kind: str | None = None) -> dict:
     """A `Source` for the result or the chat's sources panel: the page's metadata, its kind (the lean table's
-    when the domain is in it, otherwise the model's) and its AllSides lean with provenance."""
+    when the domain is in it, otherwise the model's) and its AllSides lean with provenance. The outlet is the
+    lean table's name when the domain is in it: page metadata gives names like "Denvergazette"."""
     target = page.final_url or page.url
     info = lean.lookup(target)
     return {
-        "id": source_id, "url": target, "title": page.title, "outlet": page.outlet, "domain": page.domain,
+        "id": source_id, "url": target, "title": page.title, "outlet": info.outlet or page.outlet, "domain": page.domain,
         "kind": lean.source_meta(target, model_kind)["kind"], "lean": info.lean, "lean_provenance": info.provenance,
         "lean_url": info.rating_url, "published_at": page.published_at, "retrieved_at": page.retrieved_at,
     }

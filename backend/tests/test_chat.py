@@ -16,6 +16,7 @@ from app.research.chat import (
     ChatAgent,
     ChatRequest,
     ModelEvent,
+    _sources_event,
     excerpt,
     passage_found,
 )
@@ -775,3 +776,18 @@ def test_window_edges_drop_half_words():
     assert _whole_words(text_, 11, 20) == "income"  # ends mid-word
     assert _whole_words(text_, 0, len(text_)) == text_
     assert _whole_words(text_, 2, 6) == ""
+
+
+def test_sources_event_uses_the_lean_table_outlet_name():
+    # Page metadata gave "Denvergazette" in the 2026-11-29 prebuild; the lean table has the outlet's real name.
+    from app.research.chat import CitedPassage
+    from app.research.lean import default_table
+
+    result = {"sources": [
+        {"id": "s1", "url": "https://www.denvergazette.com/2026/10/02/race/", "outlet": "Denvergazette"},
+        {"id": "s2", "url": "https://unlisted.example/a", "outlet": "Unlisted Blog"},
+    ]}
+    passages = [CitedPassage("s1", "a", True), CitedPassage("s2", "b", True)]
+    event = _sources_event(result, passages, {}, default_table())
+    assert [s["outlet"] for s in event["sources"]] == ["The Denver Gazette", "Unlisted Blog"]
+    assert result["sources"][0]["outlet"] == "Denvergazette"  # the stored result is not changed

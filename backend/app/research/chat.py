@@ -437,7 +437,7 @@ class ChatAgent:
                     "content": [_tool_result(_field(c, "id"), o.content, o.is_error) for c, o in zip(calls, outcomes)],
                 })
                 yield "status", {"state": "answering"}
-            sources = _sources_event(stored.result, passages, tools.sources if tools else {})
+            sources = _sources_event(stored.result, passages, tools.sources if tools else {}, self.lean or default_table())
             await asyncio.to_thread(finish, "succeeded")
             yield "sources", sources
             yield "done", {}
@@ -469,9 +469,14 @@ class ChatAgent:
         return CitedPassage(document.source_id, event.cited_text, passage_found(event.cited_text, document.full_text))
 
 
-def _sources_event(result: dict, passages: list[CitedPassage], fetched: dict | None = None) -> dict:
-    """Cited sources in the order first cited: the stored result's, and pages fetched for this question."""
-    by_id = {**(fetched or {}), **{s["id"]: s for s in result["sources"]}}
+def _sources_event(
+    result: dict, passages: list[CitedPassage], fetched: dict | None = None, lean: LeanTable | None = None
+) -> dict:
+    """Cited sources in the order first cited: the stored result's, and pages fetched for this question.
+    A stored source from a domain in the lean table shows the table's outlet name, like a new source does
+    (source_record); results built before 2026-11-29 carry the page's own name, such as "Denvergazette"."""
+    stored = [{**s, "outlet": (lean.lookup(s["url"]).outlet if lean else None) or s["outlet"]} for s in result["sources"]]
+    by_id = {**(fetched or {}), **{s["id"]: s for s in stored}}
     cited = list(dict.fromkeys(p.source_id for p in passages if p.source_id in by_id))
     unverified = list(dict.fromkeys(p.source_id for p in passages if p.source_id and not p.verified))
     return {
