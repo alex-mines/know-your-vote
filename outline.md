@@ -1,6 +1,6 @@
 # Know Your Vote CO - P4 Outline
 
-Status: draft v0.3. Updated 2026-11-11 to match the submitted proposal ("Project4 Proposal - 598E"), and 2026-11-29 to match what is on `main` (current status: [README.md](README.md)). Where this outline and the proposal disagree, the proposal wins. The survey and profile details live in [SPEC.md](SPEC.md). Remaining **[OPEN]** items are listed under "Open questions".
+Status: draft v0.3. Updated 2026-11-11 to match the submitted proposal ("Project4 Proposal - 598E"), and 2026-11-30 to match what is on `main` (current status: [README.md](README.md)). Where this outline and the proposal disagree, the proposal wins. The survey and profile details live in [SPEC.md](SPEC.md). Remaining **[OPEN]** items are listed under "Open questions".
 
 ## 1. Summary
 
@@ -99,7 +99,7 @@ The contest record is defined in [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md) sectio
 
 ## 6. Architecture (draft)
 
-- **Frontend**: React/Next.js. Routes `/welcome`, `/profile`, `/ballot`, `/ballot/:contestId`, `/dashboard`, plus a chat panel with streamed responses on the detail view. On `main`: `/welcome`, `/profile` and `/ballot`.
+- **Frontend**: React/Next.js. Routes `/welcome`, `/profile`, `/ballot`, `/ballot/:contestId`, `/dashboard`, plus a chat panel with streamed responses on the detail view. On `main`: `/welcome`, `/profile` and `/ballot`, plus the chat panel component, which no page shows until the detail route exists.
 - **Backend**: Python (FastAPI), stateless with respect to users: the client sends the profile in the request body when a feature needs it (comparison agent only). Implemented: `/health`, `/geocode`, `/survey/ask`, `/research/{contest_id}`, `/chat` (streaming). Planned: `/compare`. The ballot is resolved in the browser from `shared/contests/co-2026.json` (BALLOTVIEW_SPEC.md).
 - **Agents**:
   - Survey helper: answers "Ask a question" about one statement; never suggests an answer (SPEC.md section 8.3).
@@ -115,7 +115,7 @@ The contest record is defined in [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md) sectio
 - Baseline: same model, same question, no tools.
 - Secondary (reported, not the claim): source balance rate; ballot accuracy on test addresses.
 
-Test set: 30 questions across 9 contests, built in `backend/eval/` with the runner and judge. Not built: the ~10 test addresses spanning CO regions and the GitHub Actions run. Only a 5-question pilot is recorded (RESEARCH_SPEC.md Appendix H).
+Test set: 30 questions across 9 contests, built in `backend/eval/` with the runner and judge. Not built: the ~10 test addresses spanning CO regions and the GitHub Actions run. The full run (2026-11-30) is in [EVAL.md](EVAL.md); the 5-question pilot is RESEARCH_SPEC.md Appendix H.
 
 ## 8. Risks and threat model
 

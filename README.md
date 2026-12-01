@@ -2,13 +2,13 @@
 
 Web app with AI agents that helps Colorado voters understand their personal ballot for the 2026 midterm. Built for CSCI 498E/598E P4 (group full-stack agent project, Colorado School of Mines, Fall 2026).
 
-Status on `main` as of 2026-11-29:
+Status on `main` as of 2026-11-30:
 
 | Part | Status |
 |---|---|
 | Welcome Survey and User Profile Page | Built. [SPEC.md](SPEC.md) covers how they work and how to run and test them. |
-| Research agent and chat | Backend built: `GET /research/{contest_id}`, `POST /chat` with web search, and a prebuild script. The only page that calls them is the Ballot View, which checks for stored research. The chat panel is not on `main`. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
-| Evaluation | 30-question set, runner and judge built in `backend/eval/`. No GitHub Actions workflow or `EVAL.md` yet. |
+| Research agent and chat | Backend built: `GET /research/{contest_id}`, `POST /chat` with web search, and a prebuild script. The Ballot View calls `GET /research` for its "Researched" badge. The chat panel component (`ChatPanel.tsx`) is built, but no page shows it until the Detail View exists. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
+| Evaluation | 30-question set, runner and judge built in `backend/eval/`. Full run results in [EVAL.md](EVAL.md). No GitHub Actions workflow yet. |
 | Ballot View | Built: contest file, county clerk table, resolver, saved list and the `/ballot` page. Opening an item shows a 404 until the Detail View exists, and county links are only partly checked. See [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md). |
 | Comparison agent and Detail View | Not on `main`. |
 | Dashboard and PDF export | Not on `main`. |

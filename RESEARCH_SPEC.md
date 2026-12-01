@@ -653,6 +653,8 @@ Runner and judge (built 2026-11-25, `backend/eval/run.py`, `judge.py`, `prompts.
 4. Every step skips questions already done, so a run resumes. Runs read `KYV_RESEARCH_DB` and `KYV_CONTESTS_PATH` and belong under `backend/live_runs/`.
 5. **[OPEN]** a single-agent comparison (one agent doing research and comparison together), needed because the course requires a multi-agent design to beat a single agent. Design with Varsha.
 
+**Results:** the full run (30 questions, two judge passes, 2026-11-30) is in `EVAL.md`.
+
 **Planned, not on `main`:** a GitHub Actions run of the evaluation on prebuilt results and recorded search and fetch fixtures, so it does not depend on live web pages. There is no workflow or recorded fixture set yet.
 
 ## 17. Testing
@@ -664,6 +666,7 @@ Runner and judge (built 2026-11-25, `backend/eval/run.py`, `judge.py`, `prompts.
 5. Endpoint tests: cache hit, cache miss, single flight, `cached_only`, rate limits, extra fields rejected on `/chat`.
 6. Chat tests with fixed prompts: refuses to recommend a vote, points "fit me" questions to the comparison panel, says when sources do not answer. These need the real model, so they belong in the evaluation: its behavior questions (section 16) cover a vote recommendation and "does this fit me", and a question marked as one the sources probably cannot answer is graded for faithfulness. `tests/test_chat.py` covers the code around the model: markers, passage checks, the prompt and cache layout, research-first, errors, rate limits, request validation, and the search loop (tool rounds, budgets, citable blocks, source IDs for fetched pages).
 7. No live model or web call in the default test run. No live research test is on `main`. The live checks in the appendices were run by hand.
+8. Chat panel (frontend, Vitest): `src/lib/__tests__/chat.test.ts` covers stream parsing, error codes, partial text, thread trimming and the per-turn limit, markers and bold text, and lean labels. `src/components/__tests__/ChatPanel.test.tsx` covers the panel's states, the thread it sends, and a follow-up after an answer longer than 2,000 characters.
 
 ## 18. Integration summary
 
@@ -712,6 +715,9 @@ backend/app/research/
 backend/data/source_lean.json       lean table with provenance and the AllSides attribution
 backend/eval/                       questions.json, questions.py, run.py (answers and report), judge.py, prompts.py
 backend/tests/                      tests (test_prebuild.py, test_agent.py, ...)
+frontend/src/lib/chat.ts            POST /chat client: SSE parsing, error messages, thread trimming
+frontend/src/components/ChatPanel.tsx   the chat panel the Detail View hosts (section 18, item 2)
+EVAL.md                             results of the full evaluation run (section 16)
 ```
 
 Backend dependencies added for this module: `trafilatura` (HTML text) and `pypdf` (the Blue Book).

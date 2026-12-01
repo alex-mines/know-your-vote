@@ -1,6 +1,6 @@
 # Ballot View: Specification
 
-Owner: Alex. Status: v0.1, implemented: the contest file and its build script, the county clerk table, the resolver, the saved list store, the `/ballot` page and the "Researched" badge, with their tests. The detail route it links to is not built (Varsha), so opening an item shows a 404. The badge has not been tried against a running research backend. County links are only partly checked (section 5.2). Last updated 2026-11-29.
+Owner: Alex. Status: v0.1, implemented: the contest file and its build script, the county clerk table, the resolver, the saved list store, the `/ballot` page and the "Researched" badge, with their tests. The detail route it links to is not built (Varsha), so opening an item shows a 404. The badge was checked against a running research backend with the prebuilt results on 2026-11-30 (RESEARCH_SPEC.md status line). County links are only partly checked (section 5.2). Last updated 2026-11-30.
 
 This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2, except for chat placement (section 8.5). The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
 
