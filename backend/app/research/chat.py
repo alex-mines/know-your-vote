@@ -50,7 +50,7 @@ from app.research.agent import (
 from app.research.cutoff import parse_day
 from app.research.chat_tools import CHAT_BUDGETS, CHAT_TOOL_DEFINITIONS, ChatTools
 from app.research.lean import LeanTable, default_table
-from app.research.prompts import CHAT_PROMPT_VERSION, CHAT_SYSTEM, chat_material_intro
+from app.research.prompts import CHAT_PROMPT_VERSION, CHAT_SYSTEM, NO_SEARCH_NOTE, chat_material_intro
 from app.research.search import SearchProvider
 from app.research.service import ResearchService, ServiceError
 from app.research.store import CachingFetcher, ResearchStore, StoredResult
@@ -198,9 +198,12 @@ def build_documents(stored: StoredResult, store: ResearchStore) -> list[Document
     return documents
 
 
-def build_messages(contest: dict, result: dict, documents: list[Document], request: ChatRequest) -> list[dict]:
+def build_messages(
+    contest: dict, result: dict, documents: list[Document], request: ChatRequest, search: bool = True
+) -> list[dict]:
     """The material (documents, then the summary) opens the first user turn and ends at a cache breakpoint, so
-    every question about this contest reads it from the cache."""
+    every question about this contest reads it from the cache. Without search, a note after the breakpoint says
+    there are no tools."""
     summary = json.dumps({key: result.get(key) for key in SUMMARY_FIELDS}, separators=(",", ":"))
     material = [
         *(d.block for d in documents),
@@ -210,6 +213,8 @@ def build_messages(contest: dict, result: dict, documents: list[Document], reque
             "cache_control": {"type": "ephemeral"},
         },
     ]
+    if not search:
+        material.append({"type": "text", "text": NO_SEARCH_NOTE})
     turns = [(t.role, _history_text(t)) for t in request.thread] + [("user", request.question)]
     messages = []
     for index, (role, text) in enumerate(turns):
@@ -395,7 +400,7 @@ class ChatAgent:
             # The chat run gets the build's s1..sN, so the evaluation can read each cited snapshot by run.
             await asyncio.to_thread(self.store.copy_sources, stored.run_id, run_id)
             yield "status", {"state": "answering"}
-            messages = build_messages(contest, stored.result, documents, request)
+            messages = build_messages(contest, stored.result, documents, request, search=tools is not None)
             wrote = False  # answer text already streamed, in this turn or an earlier one
             for turn in range(self.max_turns):
                 block: list[str] = []  # source IDs cited by the text block being streamed

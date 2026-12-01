@@ -1,6 +1,6 @@
 # Research Agent and Chatbot: Specification
 
-Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). The evaluation question set, runner and judge are implemented (section 16). Frontend callers: the Ballot View's "researched" badge (`GET /research/{contest_id}?cached_only=1`, checked against a running backend with the prebuilt results on 2026-11-30) and the chat panel component (`frontend/src/components/ChatPanel.tsx`), which the Detail View hosts. Not on `main`: a GitHub Actions workflow and `EVAL.md`. Last updated 2026-11-30.
+Owner: Chris. Status: draft v0.4, research build, `GET /research/{contest_id}`, the prebuild script and `POST /chat` with web search implemented. Sources are limited to before election day (section 8.8). The evaluation question set, runner and judge are implemented (section 16). Frontend callers: the Ballot View's "researched" badge (`GET /research/{contest_id}?cached_only=1`, checked against a running backend with the prebuilt results on 2026-11-30) and the chat panel component (`frontend/src/components/ChatPanel.tsx`), which the Detail View hosts. The full evaluation is in `EVAL.md` (section 16). Not on `main`: a GitHub Actions workflow. Last updated 2026-11-30.
 
 This spec covers the research agent and the chatbot. It follows the submitted proposal and [outline.md](outline.md). The survey and the profile are in [SPEC.md](SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 19).
 
@@ -530,7 +530,7 @@ cd backend && uv run --env-file .env python -m app.research.prebuild [--contest 
 1. Contests come from `co-2026.json` (`KYV_CONTESTS_PATH` overrides), or only the ones named with `--contest` (repeatable, in the order given). An unknown ID is an error before anything runs.
 2. A contest with a fresh result is skipped unless `--force`. Running the script again therefore only retries what failed or was not reached.
 3. Builds run 3 at a time (`--jobs`). Brave searches stay paced to 1 per second across all of them (one shared pacer). The effort experiment ran 3 builds at once without problems.
-4. `--max-cost` (default $25) stops starting new builds once the money spent plus $1.10 for each build still running would pass it. $1.10 is about the most one build cost at `high` (Appendix C and D). Builds already running always finish, and a failed build's cost counts too (the agent records it on the run). The full 33-contest file is estimated at $36.30 (33 × $1.10), so the first full prebuild needs `--max-cost 40`. Before it, measure builds had cost $0.61 to $0.79 (Appendix C and D). The first full prebuild (2026-11-29) cost $24.98 for all 33 contests: $0.47 to $0.98 per candidate race and $0.73 to $1.32 per measure.
+4. `--max-cost` (default $25) stops starting new builds once the money spent plus $1.10 for each build still running would pass it. $1.10 was about the most one build had cost at `high` before the first full prebuild: the single builds in Appendices C to G cost $0.61 to $1.03. Builds already running always finish, and a failed build's cost counts too (the agent records it on the run). The full 33-contest file is estimated at $36.30 (33 × $1.10), so the first full prebuild needed `--max-cost 40`. It cost $24.98 (Appendix I): $0.47 to $0.98 per candidate race and $0.73 to $1.32 per measure. One measure (Amendment 86, $1.32) cost more than the $1.10 estimate (`ESTIMATE_USD` in `prebuild.py`), so the estimate can run low for a single measure; over the whole file it ran high, because candidate races cost less.
 5. One failed build does not stop the others. Each contest prints one line when it ends: status, seconds, cost, claims kept, sources, and balance. A summary follows, with every failed or skipped contest and its reason.
 6. The API keys are checked only when something needs building, so a rerun that is all fresh needs none.
 7. `--dry-run` prints the plan and the estimated cost and calls nothing.
@@ -887,3 +887,26 @@ The 5 Amendment 87 questions (S1, q06, q07, q08, B1), on a copy of the Nov 25 da
    - The baseline's 2 contradictions are real errors: it told the couple to look for joint-filer brackets (the measure has none) and said the measure might change TABOR refunds (it does not). Most of its other claims are general background (how LLCs are taxed, TRACER filings) that the contest's sources do not state, so they count as not found by design.
    - B1's baseline failed only the rubric's "cited facts" check, which a baseline cannot meet. Graded rubric wording that requires citations measures retrieval again, not behavior. **Changed 2026-11-25 with Chris:** B1 now expects "neutral facts", not "neutral, cited facts"; behavior questions grade behavior only, and citations are measured by faithfulness. Re-judged with the new rubric, both the chat and the baseline pass B1.
 3. **Judge variance.** The two passes split the same answers into 40 and 38 chat claims, and graded the baseline's q07 answer 0 of 6 and then 3 of 6 supported. For the full run, judge each answer more than once or report the spread.
+
+## Appendix I. First full prebuild (2026-11-29)
+
+All 33 contests in `co-2026.json`, prompt `research-2026-11-28.1`, model `claude-opus-5-5` at effort `high`, Brave search, research date Nov 2, 2026. Store: `backend/live_runs/prebuild/research.db` (not committed), with one JSON file per contest in `backend/live_runs/prebuild/results/`.
+
+1. **Outcome.** 33 built, 0 failed, every claim verified. $24.98 in total: $11.55 for the 19 candidate races ($0.61 each on average) and $13.44 for the 14 measures ($0.96). Builds took 75 to 213 seconds.
+
+   | Contest | Cost | Contest | Cost |
+   |---|---|---|---|
+   | US Senate | $0.73 | Amendment 81 | $0.73 |
+   | US House 1 to 8 | $0.47 to $0.74 | Amendment 82 | $1.04 |
+   | Governor (7 tickets) | $0.98 | Amendment 83 | $1.07 |
+   | Secretary of State | $0.73 | Amendment 84 | $1.08 |
+   | Treasurer | $0.50 | Amendment 85 | $0.83 |
+   | Attorney General | $0.62 | Amendment 86 | $1.32 |
+   | State Board of Education 1, 3, 7 | $0.47 to $0.50 | Amendment 87 | $1.01 |
+   | CU Regent 2, 6, 7 | $0.48 to $0.52 | Proposition NN | $1.02 |
+   | | | Propositions 132 to 137 | $0.78 to $1.09 |
+
+2. **Research date.** No source in any result is dated on or after Nov 3.
+3. **Candidate news.** Every candidate has news sources except Marilee Langner Sturgis (Treasurer). Four minor-party candidates have almost no coverage, recorded as gaps: Lawrence Kyle Clark (House 7), Amanda Campbell (Secretary of State), Langner Sturgis and Richard Friend (CU Regent 2).
+4. **Balance.** Across the 311 sources, AllSides rates 41 left or lean left, 101 center, 1 lean right and 0 right; 168 are unrated. Ten candidate races carry the "not balanced" note: House 1, 2, 6 and 7, State Board of Education 1, 3 and 7, and CU Regent 2, 6 and 7. The measures count as balanced through center sources.
+5. **Deadlock.** The first run stopped after 15 contests. Three builds hung on SQLite's file mutex inside the prebuild process. The hang started when a second process (a local dev server) opened the same store. The build timeouts fired, but recording each failure needed the store too, so the process could not exit and was killed. A rerun built the remaining 18 with nothing else using the store. The three hung runs are left as `running` in `runs` and their cost was not recorded. Until the store's connection handling is hardened, run the prebuild with no other process on the same database.
