@@ -1,5 +1,5 @@
 import { TOPICS, statementsForTopic, topicById } from "./content";
-import { joinNames } from "./text";
+import { joinNames, lowerFirst } from "./text";
 import { computeAxis, importanceUnsureIds, selectTopIssues, signedValue, stanceOf, computeTopics } from "./scoring";
 import type { Answer, AxisId, ProfileTopic, Stance } from "./types";
 
@@ -26,7 +26,7 @@ export function axisSentence(answers: Answer[], axis: AxisId): string {
   if (result.score === null) return `There were not enough answers to describe your ${axis} views.`;
   const perTopic = TOPICS.filter((t) => t.axis === axis).flatMap((t) => {
     const value = topicSignedMean(answers, t.id);
-    return value === null ? [] : [{ name: t.name.toLowerCase(), value }];
+    return value === null ? [] : [{ name: lowerFirst(t.name), value }];
   });
   if (result.label === "Mixed") {
     return `Your ${axis} answers were mixed. They pointed in different directions across ${joinNames(perTopic.map((p) => p.name))}.`;
