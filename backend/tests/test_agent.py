@@ -16,7 +16,7 @@ from app.research.agent import (
     ResearchError,
 )
 from app.research.fetch import FetchedPage, FetchError
-from app.research.models import ResearchResult
+from app.research.models import ResearchDraft, ResearchResult
 from app.research.prompts import BUILD_SYSTEM, NUDGE_SUBMIT, PROMPT_VERSION
 from app.research.search import SearchError, SearchResult
 from app.research.store import CachingFetcher, ResearchStore
@@ -563,6 +563,24 @@ async def test_candidate_news_ids_filtered_and_listed(store):
     assert [p["issue_label"] for p in first["positions"]] == ["Taxes"]
     assert first["positions"][0]["topic_ids"] == ["taxes_spending"]
     assert [s["id"] for s in result["sources"]] == ["s1", "s2", "s3"]
+
+
+async def test_candidate_news_urls_map_to_source_ids(store):
+    # The model may list URLs instead of IDs (live build, 2026-11-28): each URL maps to the page it fetched.
+    pat = person(PAT, bio=[bio_claim("c1", "Background.", ("s2", Q_FOR))],
+                 news=["http://washingtonexaminer.com/news/amendment-99/", "[s2]", SUN, "The Colorado Sun", "s9"])
+    agent, _ = make_agent(store, [*RESEARCH_TURNS, submit(candidate_draft(pat, person(LEE, "Lee Sample")))])
+    outcome = await agent.build(CANDIDATE_CONTEST)
+    assert outcome.result["candidate"]["candidates"][0]["news"] == ["s3", "s2"]
+    assert [s["id"] for s in outcome.result["sources"]] == ["s2", "s3"]
+    run = store.get_run(outcome.run_id)
+    assert run.usage["news_unmatched"] == ["The Colorado Sun", "s9"]
+
+
+def test_news_prompt_and_schema_ask_for_source_ids():
+    assert "`news` holds source IDs" in BUILD_SYSTEM
+    news = ResearchDraft.model_json_schema()["$defs"]["DraftCandidate"]["properties"]["news"]
+    assert "Source IDs" in news["description"]
 
 
 async def test_candidates_follow_the_contest_record(store):

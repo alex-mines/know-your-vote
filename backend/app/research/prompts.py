@@ -16,7 +16,7 @@ from datetime import date
 
 from app.research.cutoff import research_date
 
-PROMPT_VERSION = "research-2026-11-20.1"
+PROMPT_VERSION = "research-2026-11-28.1"
 CHAT_PROMPT_VERSION = "chat-2026-11-20.1"
 
 BUILD_SYSTEM = """\
@@ -66,7 +66,8 @@ that lists both claim IDs. Do not guess.
 4. For candidates, include every candidate in the contest record exactly once, with candidate_id copied \
 from the record. If you found nothing about one, include them with empty bio and positions and add a gap. \
 List 3 to 5 recent news sources about each candidate in `news` when you found them, from \
-more than one side of the spectrum when possible.
+more than one side of the spectrum when possible. `news` holds source IDs (s1, s2, ...) of news pages you \
+fetched, not URLs or titles. A page cited elsewhere in the result can be listed too.
 5. Fill `outcome` only when there is no research date and a fetched source reports the certified or \
 reported result of this contest. With a research date, set it to null.
 6. Use neutral wording. Describe each side the way its supporters would recognize, and give arguments for \

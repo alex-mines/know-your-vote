@@ -101,7 +101,7 @@ CandidateResult {
   website: string | null
   bio: [ Claim ]
   positions: [ Position ]
-  news: [ source_id ]               // 3 to 5 recent articles, lean-balanced when possible
+  news: [ source_id ]               // 3 to 5 recent articles, lean-balanced when possible. IDs of fetched pages: code maps a URL or "[s3]" to its ID and records the rest on the run as news_unmatched (2026-11-28)
 }
 
 Position {
