@@ -151,6 +151,17 @@ describe("ComparisonPanel: a measure (real Amendment 87 output)", () => {
     expect(screen.getByTestId("balance")).toHaveTextContent("3 left, 3 center, 0 right, 1 not rated.");
   });
 
+  it("leaves out conflicts, gaps and the balance when the page shows them from research", async () => {
+    seed();
+    compareMock.mockResolvedValue(A87());
+    render(<ComparisonPanel contestId={CONTEST} showResearchSummary={false} />);
+    await screen.findByTestId("tally");
+    expect(screen.queryByRole("heading", { name: "Sources disagree" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What the sources could not cover" })).toBeNull();
+    expect(screen.queryByTestId("balance")).toBeNull();
+    expect(screen.getByTestId("allsides-attribution")).toBeInTheDocument();
+  });
+
   it("shows no election result", async () => {
     await renderWith(A87());
     await screen.findByTestId("tally");

@@ -1,5 +1,5 @@
 import { ALLSIDES_ATTRIBUTION, ALLSIDES_LICENSE_URL, ALLSIDES_RATINGS_URL, LEAN_LABELS } from "@/lib/leanAttribution";
-import type { ResearchClaim, ResearchSource } from "@/lib/types";
+import type { ResearchBalance, ResearchClaim, ResearchSource } from "@/lib/types";
 
 // Citations shared by the comparison panel and the Detail View. A source title links to the source in a new
 // tab, with its outlet, its lean ("Not rated" for unrated, never center) and the exact quote from research.
@@ -64,4 +64,14 @@ export function LeanAttribution({ testId = "allsides-attribution" }: { testId?: 
 
 export function showsLean(sources: ResearchSource[]): boolean {
   return sources.some((s) => s.lean !== "unrated");
+}
+
+/** How many sources of each lean were used, with the research note. Counts only. */
+export function BalanceLine({ balance, testId = "balance" }: { balance: ResearchBalance; testId?: string }) {
+  return (
+    <p className="hint" data-testid={testId}>
+      Sources used: {balance.left} left, {balance.center} center, {balance.right} right, {balance.unrated} not rated.
+      {balance.note ? ` ${balance.note}` : ""}
+    </p>
+  );
 }

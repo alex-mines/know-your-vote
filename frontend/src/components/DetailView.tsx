@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { TitleTable } from "./BallotItem";
 import { ChatLauncher } from "./ChatLauncher";
-import { LeanAttribution, SourceList, type SourceIndex, showsLean } from "./Citations";
+import { BalanceLine, LeanAttribution, SourceList, type SourceIndex, showsLean } from "./Citations";
 import { ComparisonPanel } from "./ComparisonPanel";
 import { ElectionBanner } from "./ElectionBanner";
 import styles from "./DetailView.module.css";
@@ -64,7 +64,7 @@ function Detail({ contest }: { contest: Contest }) {
           <OfficialText contest={contest} />
         </div>
         <div className={styles.fit}>
-          <ComparisonPanel contestId={contest.id} />
+          <ComparisonPanel contestId={contest.id} showResearchSummary={false} />
         </div>
         <div className={styles.sources}>
           <ResearchSection contest={contest} />
@@ -184,7 +184,66 @@ function Research({ result }: { result: ResearchResult }) {
           <Candidate key={candidate.candidate_id} candidate={candidate} sources={sources} />
         ))}
       {result.candidate && result.candidate.candidates.length === 0 && <p className="notice">{COLLECTING}</p>}
+      <Conflicts result={result} sources={sources} />
+      <Gaps result={result} />
+      <BalanceLine balance={result.balance} testId="research-balance" />
       {showsLean(result.sources) && <LeanAttribution testId="research-attribution" />}
+    </div>
+  );
+}
+
+// Gaps and conflicts are part of the answer (RESEARCH_SPEC.md section 5, item 3), so they are always shown here,
+// from the research, whether or not the comparison loads. The comparison panel leaves them out on this page.
+
+/** Every claim in the result by ID: measure sections, supporters, opponents, candidate bios and positions. */
+function claimIndex(result: ResearchResult): Map<string, ResearchClaim> {
+  const claims: ResearchClaim[] = [];
+  if (result.measure) {
+    const m = result.measure;
+    claims.push(...m.summary, ...m.yes_effect, ...m.no_effect, ...m.fiscal_impact, ...m.arguments_for, ...m.arguments_against);
+    for (const party of [...m.supporters, ...m.opponents]) claims.push(...party.claims);
+  }
+  for (const candidate of result.candidate?.candidates ?? []) {
+    claims.push(...candidate.bio);
+    for (const position of candidate.positions) claims.push(...position.claims);
+  }
+  return new Map(claims.map((c) => [c.id, c]));
+}
+
+function Conflicts({ result, sources }: { result: ResearchResult; sources: SourceIndex }) {
+  if (result.conflicts.length === 0) return null;
+  const claims = claimIndex(result);
+  return (
+    <div data-testid="research-conflicts">
+      <h3>Sources disagree</h3>
+      <ul className={styles.claims}>
+        {result.conflicts.map((conflict) => (
+          <li key={conflict.about}>
+            <p className="label">{conflict.about}</p>
+            <ClaimList
+              claims={conflict.claim_ids.map((id) => claims.get(id)).filter((c): c is ResearchClaim => !!c)}
+              sources={sources}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Gaps({ result }: { result: ResearchResult }) {
+  if (result.gaps.length === 0) return null;
+  return (
+    <div data-testid="research-gaps">
+      <h3>What the sources could not cover</h3>
+      <ul className={styles.claims}>
+        {result.gaps.map((gap) => (
+          <li key={gap.about}>
+            <p>{gap.about}</p>
+            {gap.searched_for && <p className="hint">Searched for: {gap.searched_for}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

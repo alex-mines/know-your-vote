@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
-import { ClaimCitations, LeanAttribution, showsLean } from "./Citations";
+import { BalanceLine, ClaimCitations, LeanAttribution, showsLean } from "./Citations";
 import { CompareError, compare } from "@/lib/api";
 import { TOPICS } from "@/lib/content";
 import { useProfile } from "@/lib/profileStore";
@@ -27,7 +27,9 @@ const TOPIC_NAMES = Object.fromEntries(TOPICS.map((t) => [t.id, t.name]));
 
 type Loaded = { key: string } & ({ result: ComparisonResult } | { error: string });
 
-export function ComparisonPanel({ contestId }: { contestId: string }) {
+/** `showResearchSummary={false}` leaves out gaps, conflicts and the balance line, for a page (the Detail View)
+ * that already shows them from the research result. */
+export function ComparisonPanel({ contestId, showResearchSummary = true }: { contestId: string; showResearchSummary?: boolean }) {
   const { profile, ready } = useProfile();
   const key = `${contestId}:${profile?.profile_hash ?? ""}`;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -54,7 +56,7 @@ export function ComparisonPanel({ contestId }: { contestId: string }) {
   else if (!profile) body = <NeedsProfile />;
   else if (!current) body = <p className="hint">Comparing the sources with your answers...</p>;
   else if ("error" in current) body = <p className="error">{current.error}</p>;
-  else if (result?.status === "ok") body = <Comparison result={result} />;
+  else if (result?.status === "ok") body = <Comparison result={result} showResearchSummary={showResearchSummary} />;
   else if (result?.status === "needs_research")
     body = <p className="notice">We are still collecting sources for this contest. Check back soon.</p>;
   else body = <NeedsProfile />;
@@ -78,7 +80,7 @@ function NeedsProfile() {
 
 // ---------------------------------------------------------------- the comparison
 
-function Comparison({ result }: { result: ComparisonOk }) {
+function Comparison({ result, showResearchSummary }: { result: ComparisonOk; showResearchSummary: boolean }) {
   const claims = new Map(result.claims.map((c) => [c.id, c]));
   const sources = new Map(result.sources.map((s) => [s.id, s]));
   const evidence = { claims, sources };
@@ -87,7 +89,7 @@ function Comparison({ result }: { result: ComparisonOk }) {
       {result.subjects.map((subject) => (
         <SubjectBlock key={subject.candidate_id ?? result.contest_id} subject={subject} evidence={evidence} />
       ))}
-      {result.conflicts.length > 0 && (
+      {showResearchSummary && result.conflicts.length > 0 && (
         <div className="stack">
           <h3>Sources disagree</h3>
           <ul>
@@ -100,7 +102,7 @@ function Comparison({ result }: { result: ComparisonOk }) {
           </ul>
         </div>
       )}
-      {result.gaps.length > 0 && (
+      {showResearchSummary && result.gaps.length > 0 && (
         <div>
           <h3>What the sources could not cover</h3>
           <ul>
@@ -110,10 +112,7 @@ function Comparison({ result }: { result: ComparisonOk }) {
           </ul>
         </div>
       )}
-      <p className="hint" data-testid="balance">
-        Sources used: {result.balance.left} left, {result.balance.center} center, {result.balance.right} right,{" "}
-        {result.balance.unrated} not rated.{result.balance.note ? ` ${result.balance.note}` : ""}
-      </p>
+      {showResearchSummary && <BalanceLine balance={result.balance} />}
       {showsLean(result.sources) && <LeanAttribution />}
     </div>
   );

@@ -14,7 +14,11 @@ import senate from "./fixtures/research-us-senate.json";
 
 // The comparison and chat panels have their own tests. Here they are stubs that record their props.
 vi.mock("../ComparisonPanel", () => ({
-  ComparisonPanel: ({ contestId }: { contestId: string }) => <section data-testid="comparison-stub">{contestId}</section>,
+  ComparisonPanel: ({ contestId, showResearchSummary }: { contestId: string; showResearchSummary?: boolean }) => (
+    <section data-testid="comparison-stub" data-summary={String(showResearchSummary)}>
+      {contestId}
+    </section>
+  ),
 }));
 const chatMounts = vi.hoisted(() => ({ count: 0 }));
 vi.mock("../ChatPanel", async () => {
@@ -193,6 +197,39 @@ describe("DetailView: research", () => {
     expect(within(research()).getAllByText(claim.citations[0].quote).length).toBeGreaterThan(0);
     if (source.lean === "unrated") expect(link.parentElement).toHaveTextContent(`${source.outlet}, Not rated`);
     expect(within(research()).getByTestId("research-attribution")).toHaveTextContent("AllSides Media Bias Ratings by AllSides.com");
+  });
+
+  it("always shows conflicts with both sides cited, gaps and the balance, once (real Amendment 87)", async () => {
+    fetchMock.mockResolvedValue(json(amendment87));
+    render(<DetailView contestId={A87} />);
+    const conflicts = await within(research()).findByTestId("research-conflicts");
+    const conflict = amendment87.conflicts[0];
+    expect(within(conflicts).getByText(conflict.about)).toBeInTheDocument();
+    const all = [
+      ...amendment87.measure.summary, ...amendment87.measure.yes_effect, ...amendment87.measure.no_effect,
+      ...amendment87.measure.fiscal_impact, ...amendment87.measure.arguments_for, ...amendment87.measure.arguments_against,
+      ...amendment87.measure.supporters.flatMap((p) => p.claims), ...amendment87.measure.opponents.flatMap((p) => p.claims),
+    ];
+    for (const id of conflict.claim_ids) {
+      const claim = all.find((c) => c.id === id)!;
+      expect(within(conflicts).getByText(claim.text)).toBeInTheDocument();
+      const source = amendment87.sources.find((s) => s.id === claim.citations[0].source_id)!;
+      expect(within(conflicts).getAllByRole("link", { name: source.title })[0]).toHaveAttribute("target", "_blank");
+    }
+    const gaps = within(research()).getByTestId("research-gaps");
+    for (const gap of amendment87.gaps) expect(within(gaps).getByText(gap.about)).toBeInTheDocument();
+    expect(within(gaps).getByText(`Searched for: ${amendment87.gaps[0].searched_for}`)).toBeInTheDocument();
+    expect(within(research()).getByTestId("research-balance")).toHaveTextContent("Sources used: 3 left, 3 center, 0 right, 1 not rated.");
+    // The comparison stub renders nothing of its own, so these come from the research alone, once.
+    expect(screen.getAllByRole("heading", { name: "Sources disagree" })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { name: "What the sources could not cover" })).toHaveLength(1);
+  });
+
+  it("asks the comparison panel to leave out what the research section shows", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+    render(<DetailView contestId={A87} />);
+    expect(screen.getByTestId("comparison-stub")).toHaveAttribute("data-summary", "false");
+    await screen.findByText(COLLECTING);
   });
 
   it("shows no election result even when the stored research has one", async () => {
