@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { storageAvailable, useProfile } from "@/lib/profileStore";
-import { BALLOT_ROUTE, PROFILE_ROUTE, resolveRoute } from "@/lib/routing";
+import { BALLOT_ROUTE, DASHBOARD_ROUTE, PROFILE_ROUTE, resolveRoute } from "@/lib/routing";
 import { bindSavedToProfile } from "@/lib/savedStore";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -48,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {ready && status === "complete" && (
           <nav aria-label="Main">
             <Link href={BALLOT_ROUTE}>Ballot</Link>
+            <Link href={DASHBOARD_ROUTE}>Dashboard</Link>
             <Link href={PROFILE_ROUTE}>Profile</Link>
           </nav>
         )}

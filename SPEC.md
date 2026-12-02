@@ -495,7 +495,7 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 This covers the whole repository. Module details are in BALLOTVIEW_SPEC.md and RESEARCH_SPEC.md.
 
 ```
-frontend/   Next.js app (survey, profile, route guard, Ballot View, chat panel, tests)
+frontend/   Next.js app (survey, profile, route guard, Ballot View, Dashboard, chat panel, tests)
   src/content/survey-content.json   single source for topics, statements, context items
   src/lib/        pure logic: scoring, summary, timeline, surveyFlow, profileStore, routing, api,
                   contests, savedStore, countyClerks, researched, chat

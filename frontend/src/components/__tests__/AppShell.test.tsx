@@ -55,6 +55,7 @@ describe("AppShell route guard", () => {
     page();
     expect(await screen.findByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
     expect(screen.getByRole("link", { name: "Ballot" })).toHaveAttribute("href", "/ballot");
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
   });
 
   it("treats corrupt storage as no profile without crashing", async () => {

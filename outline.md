@@ -99,7 +99,7 @@ The contest record is defined in [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md) sectio
 
 ## 6. Architecture (draft)
 
-- **Frontend**: React/Next.js. Routes `/welcome`, `/profile`, `/ballot`, `/ballot/:contestId`, `/dashboard`, plus a chat panel with streamed responses on the detail view. On `main`: `/welcome`, `/profile` and `/ballot`, plus the chat panel component, which no page shows until the detail route exists.
+- **Frontend**: React/Next.js. Routes `/welcome`, `/profile`, `/ballot`, `/ballot/:contestId`, `/dashboard`, plus a chat panel with streamed responses on the detail view. On `main`: `/welcome`, `/profile`, `/ballot` and `/dashboard`, plus the chat panel component, which no page shows until the detail route exists.
 - **Backend**: Python (FastAPI), stateless with respect to users: the client sends the profile in the request body when a feature needs it (comparison agent only). Implemented: `/health`, `/geocode`, `/survey/ask`, `/research/{contest_id}`, `/chat` (streaming). Planned: `/compare`. The ballot is resolved in the browser from `shared/contests/co-2026.json` (BALLOTVIEW_SPEC.md).
 - **Agents**:
   - Survey helper: answers "Ask a question" about one statement; never suggests an answer (SPEC.md section 8.3).

@@ -3,6 +3,7 @@ import type { ProfileStatus } from "./types";
 export const BALLOT_ROUTE = "/ballot";
 export const WELCOME_ROUTE = "/welcome";
 export const PROFILE_ROUTE = "/profile";
+export const DASHBOARD_ROUTE = "/dashboard";
 
 export function resolveRoute(pathname: string, status: ProfileStatus): string | null {
   const complete = status === "complete";
