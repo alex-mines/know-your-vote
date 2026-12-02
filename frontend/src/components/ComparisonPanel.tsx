@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import { ClaimCitations, LeanAttribution, showsLean } from "./Citations";
 import { CompareError, compare } from "@/lib/api";
 import { TOPICS } from "@/lib/content";
-import { ALLSIDES_ATTRIBUTION, ALLSIDES_LICENSE_URL, ALLSIDES_RATINGS_URL, LEAN_LABELS } from "@/lib/leanAttribution";
 import { useProfile } from "@/lib/profileStore";
 import type {
   Alignment,
@@ -82,7 +82,6 @@ function Comparison({ result }: { result: ComparisonOk }) {
   const claims = new Map(result.claims.map((c) => [c.id, c]));
   const sources = new Map(result.sources.map((s) => [s.id, s]));
   const evidence = { claims, sources };
-  const showsLean = result.sources.some((s) => s.lean !== "unrated");
   return (
     <div className="stack">
       {result.subjects.map((subject) => (
@@ -115,17 +114,7 @@ function Comparison({ result }: { result: ComparisonOk }) {
         Sources used: {result.balance.left} left, {result.balance.center} center, {result.balance.right} right,{" "}
         {result.balance.unrated} not rated.{result.balance.note ? ` ${result.balance.note}` : ""}
       </p>
-      {showsLean && (
-        <p className="hint" data-testid="allsides-attribution">
-          {ALLSIDES_ATTRIBUTION.replace(` (${ALLSIDES_LICENSE_URL})`, "")}{" "}
-          <a href={ALLSIDES_LICENSE_URL} target="_blank" rel="noopener noreferrer">
-            License
-          </a>{" "}
-          <a href={ALLSIDES_RATINGS_URL} target="_blank" rel="noopener noreferrer">
-            AllSides ratings
-          </a>
-        </p>
-      )}
+      {showsLean(result.sources) && <LeanAttribution />}
     </div>
   );
 }
@@ -236,36 +225,7 @@ function IssueList({ issues, evidence }: { issues: ComparisonIssue[]; evidence: 
 
 function Citations({ claimIds, evidence }: { claimIds: string[]; evidence: Evidence }) {
   const claims = claimIds.map((id) => evidence.claims.get(id)).filter((c): c is ResearchClaim => !!c);
-  if (claims.length === 0) return null;
-  return (
-    <details>
-      <summary>Sources ({claims.length})</summary>
-      <ul>
-        {claims.map((claim) => (
-          <li key={claim.id}>
-            <p>{claim.text}</p>
-            <ul>
-              {claim.citations.map((citation, index) => {
-                const source = evidence.sources.get(citation.source_id);
-                if (!source) return null;
-                return (
-                  <li key={`${citation.source_id}-${index}`}>
-                    <a href={source.url} target="_blank" rel="noopener noreferrer">
-                      {source.title}
-                    </a>{" "}
-                    <span className="hint">
-                      {source.outlet}, {LEAN_LABELS[source.lean] ?? "Not rated"}
-                    </span>
-                    <blockquote>{citation.quote}</blockquote>
-                  </li>
-                );
-              })}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
+  return <ClaimCitations claims={claims} sources={evidence.sources} />;
 }
 
 function PointList({ title, points }: { title: string; points: string[] }) {
