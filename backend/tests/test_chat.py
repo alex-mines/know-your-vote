@@ -16,11 +16,12 @@ from app.research.chat import (
     ChatAgent,
     ChatRequest,
     ModelEvent,
+    _sources_event,
     excerpt,
     passage_found,
 )
 from app.research.fetch import FetchedPage
-from app.research.prompts import CHAT_PROMPT_VERSION, CHAT_SYSTEM, PROMPT_VERSION
+from app.research.prompts import CHAT_PROMPT_VERSION, CHAT_SYSTEM, NO_SEARCH_NOTE, PROMPT_VERSION
 from app.research.store import ResearchStore
 from app.research.verify import normalize
 from tests.test_api import RESULT, FakeGeocoder, FakeHelper
@@ -192,7 +193,9 @@ def test_request_has_cited_documents_then_cached_summary_then_question(store):
     assert params["betas"] == ["server-side-fallback-2026-07-01"] and params["fallbacks"] == "default"
     assert "tools" not in params and "output_config" in params and "format" not in params["output_config"]
     [message] = params["messages"]
-    document, summary, question = message["content"]
+    document, summary, note, question = message["content"]
+    # This chat has no search, so a note after the cached material says so (q20, 2026-11-30).
+    assert note == {"type": "text", "text": NO_SEARCH_NOTE} and "cache_control" not in note
     assert document["type"] == "document" and document["citations"] == {"enabled": True}
     assert document["title"] == "s1: Blue Book"
     assert json.loads(document["context"])["source_id"] == "s1"
@@ -211,7 +214,7 @@ def test_thread_follows_the_material(store):
     messages = model.calls[0]["messages"]
     assert [m["role"] for m in messages] == ["user", "assistant", "user"]
     assert messages[0]["content"][-1] == {"type": "text", "text": "Hi [s2]"}  # the user's own text is kept as is
-    assert messages[0]["content"][-2]["cache_control"] == {"type": "ephemeral"}
+    assert messages[0]["content"][-3]["cache_control"] == {"type": "ephemeral"}
     # The markers the stream added to an earlier answer are removed before it goes back to the model.
     assert messages[1:] == [{"role": "assistant", "content": "Hello.\n\nMore"}, {"role": "user", "content": "And then?"}]
 
@@ -775,3 +778,29 @@ def test_window_edges_drop_half_words():
     assert _whole_words(text_, 11, 20) == "income"  # ends mid-word
     assert _whole_words(text_, 0, len(text_)) == text_
     assert _whole_words(text_, 2, 6) == ""
+
+
+def test_sources_event_uses_the_lean_table_outlet_name():
+    # Page metadata gave "Denvergazette" in the 2026-11-29 prebuild; the lean table has the outlet's real name.
+    from app.research.chat import CitedPassage
+    from app.research.lean import default_table
+
+    result = {"sources": [
+        {"id": "s1", "url": "https://www.denvergazette.com/2026/10/02/race/", "outlet": "Denvergazette"},
+        {"id": "s2", "url": "https://unlisted.example/a", "outlet": "Unlisted Blog"},
+    ]}
+    passages = [CitedPassage("s1", "a", True), CitedPassage("s2", "b", True)]
+    event = _sources_event(result, passages, {}, default_table())
+    assert [s["outlet"] for s in event["sources"]] == ["The Denver Gazette", "Unlisted Blog"]
+    assert result["sources"][0]["outlet"] == "Denvergazette"  # the stored result is not changed
+
+
+def test_no_search_note_only_when_the_chat_has_no_tools():
+    from app.research.chat import build_messages
+
+    request = ChatRequest(contest_id=CID, question="Q?")
+    contest, result = {"id": CID, "title": "Amendment 87"}, {"sources_before": "2026-11-03"}
+    with_search = build_messages(contest, result, [], request, search=True)[0]["content"]
+    without = build_messages(contest, result, [], request, search=False)[0]["content"]
+    assert NO_SEARCH_NOTE not in [b.get("text") for b in with_search]
+    assert without[:-1] == [*with_search[:-1], {"type": "text", "text": NO_SEARCH_NOTE}]

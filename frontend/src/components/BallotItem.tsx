@@ -77,7 +77,7 @@ function BallotTitle({ text, table }: { text: string; table: BallotTitleTable | 
   );
 }
 
-function TitleTable({ table }: { table: BallotTitleTable }) {
+export function TitleTable({ table }: { table: BallotTitleTable }) {
   return (
     <div className="table-scroll above-link">
       <table>

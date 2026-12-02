@@ -16,7 +16,7 @@ from app.research.agent import (
     ResearchError,
 )
 from app.research.fetch import FetchedPage, FetchError
-from app.research.models import ResearchResult
+from app.research.models import ResearchDraft, ResearchResult
 from app.research.prompts import BUILD_SYSTEM, NUDGE_SUBMIT, PROMPT_VERSION
 from app.research.search import SearchError, SearchResult
 from app.research.store import CachingFetcher, ResearchStore
@@ -565,6 +565,24 @@ async def test_candidate_news_ids_filtered_and_listed(store):
     assert [s["id"] for s in result["sources"]] == ["s1", "s2", "s3"]
 
 
+async def test_candidate_news_urls_map_to_source_ids(store):
+    # The model may list URLs instead of IDs (live build, 2026-11-28): each URL maps to the page it fetched.
+    pat = person(PAT, bio=[bio_claim("c1", "Background.", ("s2", Q_FOR))],
+                 news=["http://washingtonexaminer.com/news/amendment-99/", "[s2]", SUN, "The Colorado Sun", "s9"])
+    agent, _ = make_agent(store, [*RESEARCH_TURNS, submit(candidate_draft(pat, person(LEE, "Lee Sample")))])
+    outcome = await agent.build(CANDIDATE_CONTEST)
+    assert outcome.result["candidate"]["candidates"][0]["news"] == ["s3", "s2"]
+    assert [s["id"] for s in outcome.result["sources"]] == ["s2", "s3"]
+    run = store.get_run(outcome.run_id)
+    assert run.usage["news_unmatched"] == ["The Colorado Sun", "s9"]
+
+
+def test_news_prompt_and_schema_ask_for_source_ids():
+    assert "`news` holds source IDs" in BUILD_SYSTEM
+    news = ResearchDraft.model_json_schema()["$defs"]["DraftCandidate"]["properties"]["news"]
+    assert "Source IDs" in news["description"]
+
+
 async def test_candidates_follow_the_contest_record(store):
     # submitted out of order with a misspelled name and another party: the record wins on all three
     lee = person(LEE, "Lee Sampel", party="Green", bio=[bio_claim("c1", "Background.", ("s2", Q_FOR))])
@@ -779,3 +797,18 @@ def store_runs(store):
     with store._conn() as conn:
         ids = [row["run_id"] for row in conn.execute("SELECT run_id FROM runs ORDER BY started_at")]
     return [store.get_run(run_id) for run_id in ids]
+
+
+def test_source_record_prefers_the_lean_table_outlet_name():
+    from types import SimpleNamespace
+
+    from app.research.agent import source_record
+    from app.research.lean import default_table
+
+    def page(url, outlet):
+        return SimpleNamespace(url=url, final_url=url, title="T", outlet=outlet, domain=url.split("/")[2],
+                               published_at=None, retrieved_at="2026-11-29")
+
+    table = default_table()
+    assert source_record("s1", page("https://www.denvergazette.com/a", "Denvergazette"), table)["outlet"] == "The Denver Gazette"
+    assert source_record("s2", page("https://unlisted.example/a", "Unlisted Blog"), table)["outlet"] == "Unlisted Blog"

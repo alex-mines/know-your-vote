@@ -50,7 +50,7 @@ from app.research.agent import (
 from app.research.cutoff import parse_day
 from app.research.chat_tools import CHAT_BUDGETS, CHAT_TOOL_DEFINITIONS, ChatTools
 from app.research.lean import LeanTable, default_table
-from app.research.prompts import CHAT_PROMPT_VERSION, CHAT_SYSTEM, chat_material_intro
+from app.research.prompts import CHAT_PROMPT_VERSION, CHAT_SYSTEM, NO_SEARCH_NOTE, chat_material_intro
 from app.research.search import SearchProvider
 from app.research.service import ResearchService, ServiceError
 from app.research.store import CachingFetcher, ResearchStore, StoredResult
@@ -198,9 +198,12 @@ def build_documents(stored: StoredResult, store: ResearchStore) -> list[Document
     return documents
 
 
-def build_messages(contest: dict, result: dict, documents: list[Document], request: ChatRequest) -> list[dict]:
+def build_messages(
+    contest: dict, result: dict, documents: list[Document], request: ChatRequest, search: bool = True
+) -> list[dict]:
     """The material (documents, then the summary) opens the first user turn and ends at a cache breakpoint, so
-    every question about this contest reads it from the cache."""
+    every question about this contest reads it from the cache. Without search, a note after the breakpoint says
+    there are no tools."""
     summary = json.dumps({key: result.get(key) for key in SUMMARY_FIELDS}, separators=(",", ":"))
     material = [
         *(d.block for d in documents),
@@ -210,6 +213,8 @@ def build_messages(contest: dict, result: dict, documents: list[Document], reque
             "cache_control": {"type": "ephemeral"},
         },
     ]
+    if not search:
+        material.append({"type": "text", "text": NO_SEARCH_NOTE})
     turns = [(t.role, _history_text(t)) for t in request.thread] + [("user", request.question)]
     messages = []
     for index, (role, text) in enumerate(turns):
@@ -395,7 +400,7 @@ class ChatAgent:
             # The chat run gets the build's s1..sN, so the evaluation can read each cited snapshot by run.
             await asyncio.to_thread(self.store.copy_sources, stored.run_id, run_id)
             yield "status", {"state": "answering"}
-            messages = build_messages(contest, stored.result, documents, request)
+            messages = build_messages(contest, stored.result, documents, request, search=tools is not None)
             wrote = False  # answer text already streamed, in this turn or an earlier one
             for turn in range(self.max_turns):
                 block: list[str] = []  # source IDs cited by the text block being streamed
@@ -437,7 +442,7 @@ class ChatAgent:
                     "content": [_tool_result(_field(c, "id"), o.content, o.is_error) for c, o in zip(calls, outcomes)],
                 })
                 yield "status", {"state": "answering"}
-            sources = _sources_event(stored.result, passages, tools.sources if tools else {})
+            sources = _sources_event(stored.result, passages, tools.sources if tools else {}, self.lean or default_table())
             await asyncio.to_thread(finish, "succeeded")
             yield "sources", sources
             yield "done", {}
@@ -469,9 +474,14 @@ class ChatAgent:
         return CitedPassage(document.source_id, event.cited_text, passage_found(event.cited_text, document.full_text))
 
 
-def _sources_event(result: dict, passages: list[CitedPassage], fetched: dict | None = None) -> dict:
-    """Cited sources in the order first cited: the stored result's, and pages fetched for this question."""
-    by_id = {**(fetched or {}), **{s["id"]: s for s in result["sources"]}}
+def _sources_event(
+    result: dict, passages: list[CitedPassage], fetched: dict | None = None, lean: LeanTable | None = None
+) -> dict:
+    """Cited sources in the order first cited: the stored result's, and pages fetched for this question.
+    A stored source from a domain in the lean table shows the table's outlet name, like a new source does
+    (source_record); results built before 2026-11-29 carry the page's own name, such as "Denvergazette"."""
+    stored = [{**s, "outlet": (lean.lookup(s["url"]).outlet if lean else None) or s["outlet"]} for s in result["sources"]]
+    by_id = {**(fetched or {}), **{s["id"]: s for s in stored}}
     cited = list(dict.fromkeys(p.source_id for p in passages if p.source_id in by_id))
     unverified = list(dict.fromkeys(p.source_id for p in passages if p.source_id and not p.verified))
     return {
