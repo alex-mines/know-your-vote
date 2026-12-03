@@ -1,0 +1,859 @@
+{
+  "balance": {
+    "balanced": true,
+    "center": 3,
+    "left": 2,
+    "note": null,
+    "right": 0,
+    "unrated": 3
+  },
+  "built_at": "2026-11-25T19:17:15.173108+00:00",
+  "candidate": null,
+  "conflicts": [],
+  "contest_id": "co-2026-proposition-134",
+  "contest_type": "measure",
+  "gaps": [
+    {
+      "about": "Campaign websites for both sides could not be read directly. Protect Kids Colorado's site returned only a version dated after the research date, and the opposition site was not fetched, so committee arguments come from news coverage and press releases.",
+      "searched_for": "protectkidscolorado.org; protecttranskidscolorado.org; Families Not Politics campaign site"
+    },
+    {
+      "about": "No fundraising totals were found for The People’s No or Protect Trans Kids, two registered opposition committees.",
+      "searched_for": "Campaign finance reporting on Proposition 134 issue committees"
+    },
+    {
+      "about": "Colorado Public Radio's voter guide, KDVR coverage and GLAAD's fact sheet blocked automated reading and were not used.",
+      "searched_for": "cpr.org Prop 134 voter guide; kdvr.com Families Not Politics coalition; glaad.org fact sheet"
+    },
+    {
+      "about": "Research stopped at the budget limit.",
+      "searched_for": "page budget"
+    }
+  ],
+  "measure": {
+    "arguments_against": [
+      {
+        "citations": [
+          {
+            "quote": "The measure does not protect fairness; it turns athletic eligibility into a body inspection and manufactures new grounds for discrimination.",
+            "source_id": "s7",
+            "verified": true
+          },
+          {
+            "quote": "Mandating a statewide eligibility standard, but not a clear method for determining eligibility, will require schools and districts to create their own separate policies, which will likely lead to unfair and uneven treatment of student athletes across the state.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "ag1",
+        "text": "Opponents say the measure turns eligibility into a body inspection. Because it sets no method for checking sex, they expect schools to adopt different policies and treat athletes unevenly across the state.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "When schools are asked to police students’ gender, any child who looks too tall, too strong, or doesn’t fit someone’s idea of what a girl should look like could be singled out.",
+            "source_id": "s4",
+            "verified": true
+          },
+          {
+            "quote": "Certain athletes could even be targeted for additional testing based on their physical strength, appearance or athletic success.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "ag2",
+        "text": "Opponents say girls who are not transgender could be singled out for scrutiny or testing if they seem too tall, too strong or too successful.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Targeting an at-risk group of students by preventing them from playing on teams with their peers and instead requiring them to play on teams that do not match their gender identity leads to harassment, shame, embarrassment, and feelings of isolation and exclusion.",
+            "source_id": "s7",
+            "verified": true
+          },
+          {
+            "quote": "There are kids in the state who, if this passes starting in January, they may not be able to play with their friends if they’re 6 years old",
+            "source_id": "s12",
+            "verified": true
+          }
+        ],
+        "id": "ag3",
+        "text": "Opponents say barring an at-risk group of students from playing with their peers leads to harassment and isolation, and that the rules would reach even young children who just want to play with friends.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Opponents, including Families Not Politics and One Colorado, say Proposition 134 gives government too much control over school sports and could lead to intrusive eligibility checks.",
+            "source_id": "s11",
+            "verified": true
+          },
+          {
+            "quote": "is written so vaguely that there aren’t any boundaries, no parameters, no appeal process at all",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "ag4",
+        "text": "Opponents say the measure gives government too much control over school sports and is so vague that it sets no limits and offers no appeal process.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      }
+    ],
+    "arguments_for": [
+      {
+        "citations": [
+          {
+            "quote": "lose their scholarships, their trophies, their podium spots, their records, their championships, their spot on the team",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "af1",
+        "text": "Supporters say biological males on female teams have an unfair advantage and can cost girls wins, records, podium spots and scholarships.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Allowing biological males to participate on female teams or in female sports jeopardizes the safety and physical and emotional boundaries of female athletes.",
+            "source_id": "s7",
+            "verified": true
+          },
+          {
+            "quote": "Little girls are on the team with males, are going to have to sleep in overnight rooms, share locker rooms, share bathrooms with biological males, and the girls are uncomfortable.",
+            "source_id": "s12",
+            "verified": true
+          }
+        ],
+        "id": "af2",
+        "text": "Supporters say physical differences between the sexes create injury risks and that shared spaces raise privacy concerns. They argue the measure would keep males out of girls' locker rooms and overnight rooms.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Without uniform rules, female athletes across the state compete under different policies and conditions, resulting in an uneven playing field.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "af3",
+        "text": "Supporters say one statewide standard would replace the current patchwork of school policies, so female athletes compete under the same rules wherever they live.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Everyone is subjected to the requirement to prove biological sex, and then no one has to guess or question or single anyone out.",
+            "source_id": "s5",
+            "verified": true
+          },
+          {
+            "quote": "Students already are required to turn in a form signed by their doctor in order to play sports, which could be used in the future to verify a child’s biological sex, she said.",
+            "source_id": "s4",
+            "verified": true
+          }
+        ],
+        "id": "af4",
+        "text": "Supporters say every athlete would have to prove their sex, so no one is singled out. They suggest the doctor-signed form athletes already submit could be used for this.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      }
+    ],
+    "fiscal_impact": [
+      {
+        "citations": [
+          {
+            "quote": "Proposition 134 will increase workload and legal costs by an indeterminate amount in the",
+            "source_id": "s2",
+            "verified": true
+          }
+        ],
+        "id": "f1",
+        "text": "State workload and legal costs would rise by an unknown amount at the Colorado Department of Education if a school district is intentionally out of compliance and the Commissioner of Education must take corrective action.",
+        "topic_ids": [
+          "taxes_spending",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "In addition, state institutions of higher education will have increased costs to adopt or update",
+            "source_id": "s2",
+            "verified": true
+          },
+          {
+            "quote": "Any costs are assumed to be paid by institutional revenue, such as tuition, fees, or",
+            "source_id": "s2",
+            "verified": true
+          }
+        ],
+        "id": "f2",
+        "text": "State colleges and universities would have higher costs to adopt or update athletic policies. These costs are assumed to be paid from institutional revenue such as tuition, fees or athletic department revenue.",
+        "topic_ids": [
+          "taxes_spending",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "implement their policies. These costs are expected to be minimal.",
+            "source_id": "s2",
+            "verified": true
+          }
+        ],
+        "id": "f3",
+        "text": "Schools, districts and charter schools with athletic programs would have more work and possibly higher costs to update and carry out their policies. The Blue Book expects these costs to be minimal.",
+        "topic_ids": [
+          "taxes_spending",
+          "education"
+        ]
+      }
+    ],
+    "full_text_url": "https://leg.colorado.gov/ballots/male-and-female-participation-in-school-and-collegiate-sports-2",
+    "no_effect": [
+      {
+        "citations": [
+          {
+            "quote": "districts and athletic associations may continue to set their own policies in alignment with current state and federal law about who is eligible to participate on a team or in a sport.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "n1",
+        "text": "A no vote means schools, districts and athletic associations could keep setting their own eligibility policies within current state and federal law.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Currently, Colorado schools have varying policies on whether transgender students can play on sports teams that match their gender identity.",
+            "source_id": "s5",
+            "verified": true
+          },
+          {
+            "quote": "The Colorado High School Activities Association (CHSAA) recognizes transgender athletes' right to compete on teams matching their gender identity, while leaving eligibility decisions to schools and districts.",
+            "source_id": "s11",
+            "verified": true
+          }
+        ],
+        "id": "n2",
+        "text": "Policies now vary across the state. The Colorado High School Activities Association recognizes transgender athletes' right to compete on teams matching their gender identity and leaves eligibility decisions to schools and districts, while several districts have adopted stricter rules.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      }
+    ],
+    "number": "Proposition 134",
+    "opponents": [
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Opponents include Families Not Politics, a coalition of dozens of LGBTQ, legal, and other groups.",
+                "source_id": "s5",
+                "verified": true
+              },
+              {
+                "quote": "The group has received funding from liberal advocacy groups including LGBTQ+ rights organization One Colorado; reproductive rights groups Cobalt and Planned Parenthood; and the American Civil Liberties Union.",
+                "source_id": "s6",
+                "verified": true
+              }
+            ],
+            "id": "op1",
+            "text": "Families Not Politics is the main committee opposing Propositions 134 and 135, a coalition of dozens of LGBTQ, legal and other groups. Its funders include One Colorado, Cobalt, Planned Parenthood and the ACLU.",
+            "topic_ids": []
+          },
+          {
+            "citations": [
+              {
+                "quote": "Families Not Politics has raised nearly $1.4 million to oppose the measures, while No on 134 and 135 has collected $867.",
+                "source_id": "s7",
+                "verified": true
+              },
+              {
+                "quote": "Families Not Politics, the campaign opposing Propositions 134 and 135, has outspent Protect Kids Colorado by a 5-to-1 margin since it was registered in February.",
+                "source_id": "s6",
+                "verified": true
+              }
+            ],
+            "id": "op2",
+            "text": "The committee had raised nearly $1.4 million against both measures as of early October, and by late October it had outspent Protect Kids Colorado about 5 to 1.",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "Families Not Politics"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Organized opposition includes the issue committees No on 134 and 135 and Families Not Politics. Families Not Politics has raised nearly $1.4 million to oppose the measures, while No on 134 and 135 has collected $867.",
+                "source_id": "s7",
+                "verified": true
+              }
+            ],
+            "id": "op3",
+            "text": "No on 134 and 135 is a registered opposition committee. It had collected $867 as of early October.",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "No on 134 and 135"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Oppose\nThe People’s No\nRegistered agent: Dusti Gurule",
+                "source_id": "s3",
+                "verified": true
+              }
+            ],
+            "id": "op4",
+            "text": "The People’s No is listed with the Secretary of State as an issue committee opposing Proposition 134.",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "The People’s No"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Protect Trans Kids\nRegistered agent: Z Williams",
+                "source_id": "s3",
+                "verified": true
+              }
+            ],
+            "id": "op5",
+            "text": "Protect Trans Kids is listed with the Secretary of State as an issue committee opposing Proposition 134.",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "Protect Trans Kids"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Nadine Bridges, executive director of the LGBTQ advocacy group One Colorado, said the measure amounts to government overreach that would impede privacy and parent decision-making.",
+                "source_id": "s5",
+                "verified": true
+              }
+            ],
+            "id": "op6",
+            "text": "One Colorado executive director Nadine Bridges calls the measure government overreach that would impede privacy and parents' decisions.",
+            "topic_ids": [
+              "gender_lgbtq",
+              "education"
+            ]
+          }
+        ],
+        "kind": "organization",
+        "name": "One Colorado"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Opposers, like the Executive Director of Rocky Mountain Equality Bruce Parker, said it is exclusionary.",
+                "source_id": "s12",
+                "verified": true
+              },
+              {
+                "quote": "Parker said it is reasonable to have questions on this topic, but he adds it should be experts on the subject making policies.",
+                "source_id": "s12",
+                "verified": true
+              }
+            ],
+            "id": "op7",
+            "text": "Rocky Mountain Equality executive director Bruce Parker calls the measure exclusionary and says decisions about fairness should be left to expert bodies.",
+            "topic_ids": [
+              "gender_lgbtq",
+              "education"
+            ]
+          }
+        ],
+        "kind": "organization",
+        "name": "Rocky Mountain Equality"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "This is a very clear attack on trans girls,” said Z Williams, who is director of Bread and Roses Legal Center",
+                "source_id": "s4",
+                "verified": true
+              },
+              {
+                "quote": "The measure is an overreach attempting to regulate a tiny fraction of the population, said Williams, who uses they/them pronouns.",
+                "source_id": "s4",
+                "verified": true
+              }
+            ],
+            "id": "op8",
+            "text": "Z Williams, director of Bread and Roses Legal Center, calls the measure an attack on transgender girls and an overreach aimed at a tiny share of the population.",
+            "topic_ids": [
+              "gender_lgbtq"
+            ]
+          }
+        ],
+        "kind": "organization",
+        "name": "Bread and Roses Legal Center"
+      }
+    ],
+    "summary": [
+      {
+        "citations": [
+          {
+            "quote": "requiring a school, institution of higher education, or athletic association to designate each school or intramural athletic team or sport as male, female, or coeducational",
+            "source_id": "s3",
+            "verified": true
+          }
+        ],
+        "id": "sm1",
+        "text": "Proposition 134 is a citizen-initiated change to state law. It would require schools, colleges and athletic associations to label every school or intramural team or sport as male, female, or coeducational.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "creating an exception to allow a female to participate on a male-designated team or sport if there is no female team available",
+            "source_id": "s3",
+            "verified": true
+          },
+          {
+            "quote": "Biological male students could not join female teams. Biological female students could not join male teams, except if there is no female team in a given sport. Any student could join co-ed teams.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "sm2",
+        "text": "Students could play only on teams matching their biological sex or on coed teams, which are open to everyone. Girls could join a boys' team when no girls' team exists for that sport.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "The measure defines biological sex in terms of production of reproductive cells.",
+            "source_id": "s2",
+            "verified": true
+          },
+          {
+            "quote": "The ballot measure doesn’t specify, so it would be up to schools to decide.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "sm3",
+        "text": "The measure defines sex by whether a person's reproductive system is organized around producing sperm or eggs. It does not say how schools must check a student's sex, so each school or district would decide.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "If passed, the measure would apply to sports teams offered through Colorado’s public or private schools for students in kindergarten through 12th grade. It would also apply to sports teams at Colorado’s public or private colleges. It would not apply to youth sports teams offered through private clubs or leagues.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "sm4",
+        "text": "It covers sports at public and private K-12 schools and at public and private colleges. It does not cover youth clubs or leagues that operate separately from schools.",
+        "topic_ids": [
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "The Colorado Department of Education would be responsible for enforcing Proposition 134 in public K-12 schools. The ballot measure includes no enforcement mechanism for colleges or universities or private K-12 schools.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "sm5",
+        "text": "The Colorado Department of Education would enforce the measure in public K-12 schools. The measure has no enforcement mechanism for colleges, universities or private K-12 schools.",
+        "topic_ids": [
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Current state law allows players to choose a male or female sports team based on their gender identity.",
+            "source_id": "s12",
+            "verified": true
+          },
+          {
+            "quote": "identity is different from their biological sex. It is unclear at this time how the measure will",
+            "source_id": "s2",
+            "verified": true
+          },
+          {
+            "quote": "A recent U.S. Supreme Court decision allows, but doesn’t require, states to ban transgender students from school sports teams that match their gender identity.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "sm6",
+        "text": "Current state law lets students play on teams that match their gender identity, and the Blue Book says it is unclear how the measure would interact with that law. A recent U.S. Supreme Court decision allows states to ban transgender students from teams matching their gender identity but does not require them to.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      }
+    ],
+    "supporters": [
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "The measure comes from Protect Kids Colorado, a group of parents, grandparents and other citizens who collected signatures across the state to get the measure on the ballot.",
+                "source_id": "s4",
+                "verified": true
+              }
+            ],
+            "id": "sp1",
+            "text": "Protect Kids Colorado is a registered issue committee supporting the measure. It describes itself as a group of parents, grandparents and other citizens, and it gathered the signatures that put the measure on the ballot.",
+            "topic_ids": []
+          },
+          {
+            "citations": [
+              {
+                "quote": "Support for the measures has largely come through Protect Kids Colorado, which has raised about $160,000.",
+                "source_id": "s7",
+                "verified": true
+              },
+              {
+                "quote": "The group’s top donors include a dark-money nonprofit also named Protect Kids Colorado, which has contributed about 60% of its funding; brewing scion Jeff Coors; and two groups associated with far-right Woodland Park pastor Andrew Wommack, the Truth and Liberty Coalition and Andrew Wommack Ministries.",
+                "source_id": "s6",
+                "verified": true
+              }
+            ],
+            "id": "sp2",
+            "text": "The committee had raised about $160,000 as of early October. Its top donors include its affiliated nonprofit (about 60% of its funding), Jeff Coors, and two groups tied to pastor Andrew Wommack.",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "Protect Kids Colorado"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "A second supporting committee, Protect Our Children, had not reported fundraising activity as of the most recent campaign finance filings.",
+                "source_id": "s7",
+                "verified": true
+              }
+            ],
+            "id": "sp3",
+            "text": "Protect Our Children is a second registered committee supporting the measure. As of early October it had not reported any fundraising.",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "Protect Our Children"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Athletes for Action, an organization of former female athletes, coaches, and parents dedicated to protecting girls' and women's sports, today announced a partnership with Protect Kids Colorado in support of Proposition 134",
+                "source_id": "s8",
+                "verified": true
+              }
+            ],
+            "id": "sp4",
+            "text": "Athletes for Action, a group of former female athletes, coaches and parents, partnered with Protect Kids Colorado and launched a statewide ad supporting the measure.",
+            "topic_ids": []
+          },
+          {
+            "citations": [
+              {
+                "quote": "Prop 134 gives every girl a fair shot at a roster spot, a podium, and a scholarship...and a girls-only locker room.",
+                "source_id": "s8",
+                "verified": true
+              }
+            ],
+            "id": "sp5",
+            "text": "Co-founder Paula Scanlan says the measure gives girls a fair chance at roster spots, podiums and scholarships, plus girls-only locker rooms.",
+            "topic_ids": [
+              "gender_lgbtq",
+              "education"
+            ]
+          }
+        ],
+        "kind": "organization",
+        "name": "Athletes for Action"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Policies that allow biological men to participate in women’s sports promote the unfair treatment of women and pose potentially dangerous and inappropriate situations for young women, including sharing bathrooms and locker rooms with biological men.",
+                "source_id": "s9",
+                "verified": true
+              }
+            ],
+            "id": "sp6",
+            "text": "The Catholic bishops of Colorado urge a yes vote. They say letting biological males play in women's sports is unfair to women and creates safety and privacy risks, including shared bathrooms and locker rooms.",
+            "topic_ids": [
+              "gender_lgbtq",
+              "education"
+            ]
+          }
+        ],
+        "kind": "organization",
+        "name": "Colorado Catholic Conference (Colorado bishops)"
+      }
+    ],
+    "title": "Male and Female Participation in School and Collegiate Sports",
+    "topic_ids": [
+      "gender_lgbtq",
+      "education",
+      "taxes_spending"
+    ],
+    "yes_effect": [
+      {
+        "citations": [
+          {
+            "quote": "means that all school-based athletic teams and sports must be designated as being for biological males or biological females only, or as mixed, and requires schools and school districts to adopt policies on sex eligibility for sports.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "y1",
+        "text": "A yes vote means every school-based team or sport must be designated for biological males only, biological females only, or mixed. Schools and districts would have to adopt policies on sex eligibility for sports.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "prohibiting a government entity, licensing or accrediting organization, or athletic association from entertaining a complaint, opening an investigation, or taking other adverse action against a school for maintaining separate teams or sports for females",
+            "source_id": "s3",
+            "verified": true
+          }
+        ],
+        "id": "y2",
+        "text": "Government bodies, licensing or accrediting groups, and athletic associations could not investigate or penalize a school for keeping separate teams for females.",
+        "topic_ids": [
+          "gender_lgbtq",
+          "education"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "If passed, it would take effect Jan. 1, 2027.",
+            "source_id": "s5",
+            "verified": true
+          },
+          {
+            "quote": "Proposition 134 would change only state statute, not the state constitution, meaning the legislature could tweak or totally eliminate changes made by the initiative should it pass.",
+            "source_id": "s4",
+            "verified": true
+          }
+        ],
+        "id": "y3",
+        "text": "If passed, the measure would take effect January 1, 2027. Because it changes state statute rather than the constitution, the legislature could later change or repeal it.",
+        "topic_ids": []
+      }
+    ]
+  },
+  "model": "claude-opus-5-5",
+  "outcome": null,
+  "prompt_version": "research-2026-11-20.1",
+  "schema_version": 2,
+  "sources": [
+    {
+      "domain": "leg.colorado.gov",
+      "id": "s2",
+      "kind": "official",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "leg.colorado.gov",
+      "published_at": null,
+      "retrieved_at": "2026-11-25T19:14:45.960738+00:00",
+      "title": "Proposition 134: Male and Female Participation in School and Collegiate Sports",
+      "url": "https://leg.colorado.gov/ballots/male-and-female-participation-in-school-and-collegiate-sports-2/files/blue-book"
+    },
+    {
+      "domain": "coloradosos.gov",
+      "id": "s3",
+      "kind": "official",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "coloradosos.gov",
+      "published_at": "2016-01-01",
+      "retrieved_at": "2026-11-25T19:12:33.900725+00:00",
+      "title": "Amendments and Propositions on the 2026 Ballot",
+      "url": "https://www.coloradosos.gov/pubs/elections/Initiatives/ballot/contacts/2026.html"
+    },
+    {
+      "domain": "coloradosun.com",
+      "id": "s4",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-sun-media-bias",
+      "outlet": "The Colorado Sun",
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-25T19:14:51.416055+00:00",
+      "title": "Proposition 134: Colorado voters asked to ban transgender kids from gendered sports",
+      "url": "https://coloradosun.com/2026/10/01/proposition-134-explaine-colorado-transgender-kids-sports/"
+    },
+    {
+      "domain": "chalkbeat.org",
+      "id": "s5",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/chalkbeat-media-bias",
+      "outlet": "Chalkbeat",
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-25T19:14:52.154718+00:00",
+      "title": "Colorado voters will decide whether transgender students should be barred from certain sports teams",
+      "url": "https://www.chalkbeat.org/colorado/2026/10/02/co-voter-guide-on-transgender-student-athlete-measure-prop-134/"
+    },
+    {
+      "domain": "coloradonewsline.com",
+      "id": "s6",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-newsline-media-bias",
+      "outlet": "Colorado Newsline",
+      "published_at": "2026-10-27",
+      "retrieved_at": "2026-11-25T19:12:52.700344+00:00",
+      "title": "Millions in 'dark money' spent to influence votes on Colorado ballot measures | Colorado Newsline",
+      "url": "https://coloradonewsline.com/2026/10/27/millions-dark-money-colorado-ballot-measures/"
+    },
+    {
+      "domain": "gazette.com",
+      "id": "s7",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-springs-gazette-media-bias",
+      "outlet": "The Gazette",
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-25T19:15:01.703061+00:00",
+      "title": "Proposition 134 | Transgender athletes in schools",
+      "url": "https://gazette.com/2026/10/02/transgender-athletes-biological-sex-colorado-proposition-134/"
+    },
+    {
+      "domain": "prnewswire.com",
+      "id": "s8",
+      "kind": "advocacy",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "Cision PR Newswire",
+      "published_at": "2026-10-01",
+      "retrieved_at": "2026-11-25T19:15:04.757741+00:00",
+      "title": "Athletes for Action and Protect Kids Colorado Join Forces to Pass Proposition 134, Launch Statewide Ad Campaign",
+      "url": "https://www.prnewswire.com/news-releases/athletes-for-action-and-protect-kids-colorado-join-forces-to-pass-proposition-134-launch-statewide-ad-campaign-302896194.html"
+    },
+    {
+      "domain": "cocatholic.org",
+      "id": "s9",
+      "kind": "advocacy",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "Colorado Catholic Conference",
+      "published_at": "2026-09-18",
+      "retrieved_at": "2026-11-25T19:15:12.383957+00:00",
+      "title": "The Colorado Bishops Support Ballot Propositions 133, 134 & 135 And Encourage Coloradans to Vote to Protect Kids | Colorado Catholic Conference",
+      "url": "https://www.cocatholic.org/letter/2026-election-bishops-letter"
+    },
+    {
+      "domain": "axios.com",
+      "id": "s11",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/axios-media-bias",
+      "outlet": "Axios Denver",
+      "published_at": "2026-10-16",
+      "retrieved_at": "2026-11-25T19:15:23.254091+00:00",
+      "title": "Propositions 134 and 135 on the Colorado ballot: A quick voter guide",
+      "url": "https://www.axios.com/local/denver/2026/10/16/proposition-134-colorado-ballot-voting-guide"
+    },
+    {
+      "domain": "kktv.com",
+      "id": "s12",
+      "kind": "news",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "KKTV",
+      "published_at": "2026-10-30",
+      "retrieved_at": "2026-11-25T19:15:23.955644+00:00",
+      "title": "Colorado ballot measure looks to require sports teams based off biological sex only",
+      "url": "https://www.kktv.com/2026/10/30/colorado-ballot-measure-looks-require-sports-teams-based-off-biological-sex-only/"
+    }
+  ],
+  "sources_before": "2026-11-03"
+}

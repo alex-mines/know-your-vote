@@ -1,4 +1,4 @@
-import type { ProfileLocation } from "./types";
+import type { ComparisonResult, Profile, ProfileLocation } from "./types";
 
 export type GeocodeErrorCode = "NOT_IN_CO" | "NO_MATCH" | "SERVICE_ERROR";
 
@@ -23,6 +23,20 @@ export class GeocodeError extends Error {
 export class AskError extends Error {
   constructor(public code: string) {
     super(ASK_MESSAGES[code] ?? "The question helper is not available right now.");
+  }
+}
+
+export const COMPARE_MESSAGES: Record<string, string> = {
+  UNKNOWN_CONTEST: "We could not find this contest.",
+  RATE_LIMITED: "Too many requests. Try again in a few minutes.",
+  COMPARISON_UNAVAILABLE: "The comparison is not available right now.",
+  COMPARISON_FAILED: "The comparison could not be completed. Try again later.",
+  MODEL_REFUSED: "The comparison could not be completed. Try again later.",
+};
+
+export class CompareError extends Error {
+  constructor(public code: string) {
+    super(COMPARE_MESSAGES[code] ?? COMPARE_MESSAGES.COMPARISON_UNAVAILABLE);
   }
 }
 
@@ -108,4 +122,24 @@ export function districtsChanged(a: ProfileLocation, b: ProfileLocation): boolea
     a.districts.state_senate !== b.districts.state_senate ||
     a.districts.state_house !== b.districts.state_house
   );
+}
+
+/** POST /compare: how the profile relates to the stored research for one contest. The profile goes in the body
+ * only; the server keeps nothing. */
+export async function compare(contestId: string, profile: Profile, fetcher: typeof fetch = fetch): Promise<ComparisonResult> {
+  let response: Response;
+  try {
+    response = await fetcher(`${API_BASE}/compare`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ contest_id: contestId, profile }),
+    });
+  } catch {
+    throw new CompareError("COMPARISON_UNAVAILABLE");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new CompareError(response.status === 429 ? "RATE_LIMITED" : (body?.detail?.code ?? "COMPARISON_UNAVAILABLE"));
+  }
+  return (await response.json()) as ComparisonResult;
 }

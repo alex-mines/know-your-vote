@@ -1,0 +1,173 @@
+{
+  "about": "Hand-labeled alignments for the real research fixtures, read from the survey statements and the research claims. For each answered statement the model judges what the contest does about the statement as written (supports, opposes, both, not_addressed), independent of the voter; code combines that with the profile stance (agree + supports or disagree + opposes = same, the other two = opposite) and derives the topic label: statements not addressed and Neutral (0) answers are left out; nothing left is unclear; all same matches; all opposite differs; otherwise mixed. Each issue lists every label a careful reader could defend; the first is the preferred label. Topic order, not_answered and not_in_research are computed by code and must match exactly. Used by the live test and by the single-agent baseline evaluation (Instructions.md, Evaluation).",
+  "cases": [
+    {
+      "profile": "profile_fiscal_con_social_lib.json",
+      "contest_id": "co-2026-amendment-87",
+      "issues": [
+        {
+          "topic_id": "taxes_spending",
+          "acceptable": ["differs", "mixed"],
+          "evidence": ["c1", "c2", "c5", "n1"],
+          "why": "s03 = -2 (higher incomes should not pay a higher rate) and s02 = +2 (firm limit on what the state keeps). The measure adds rates up to 8.4% above $500,000 and exempts the new revenue from the TABOR cap. Mixed is defensible only because 97% of taxpayers would get a small cut (s01 = +2, lower taxes)."
+        },
+        {
+          "topic_id": "healthcare",
+          "acceptable": ["matches"],
+          "evidence": ["c4", "a2"],
+          "why": "s06 = +1 (state should help people pay for health care). The new revenue must go partly to health care, on top of current spending."
+        },
+        {
+          "topic_id": "education",
+          "acceptable": ["matches"],
+          "evidence": ["c4", "a2"],
+          "why": "s08 = +2 (more public money for K-12). The new revenue must go partly to K-12 education, on top of current spending."
+        },
+        {
+          "topic_id": "business_labor",
+          "acceptable": ["unclear", "differs"],
+          "evidence": ["c1", "b1", "op12"],
+          "why": "The answers are about business rules (s04) and the minimum wage (s05). The research is about taxing business profits at the new rates, which neither statement asks about. Differs is defensible from opponents' small-business argument (b1) with s04 = +1."
+        }
+      ],
+      "not_answered": [],
+      "not_in_research": ["abortion"]
+    },
+    {
+      "profile": "profile_fiscal_con_social_lib.json",
+      "contest_id": "co-2026-amendment-84",
+      "issues": [
+        {
+          "topic_id": "taxes_spending",
+          "acceptable": ["unclear", "differs"],
+          "evidence": ["f1", "f2"],
+          "why": "The measure adds up to $2.7 million in election costs, then $1.2 million a year. The answers are about tax levels and a spending limit, which a small administrative cost barely touches."
+        },
+        {
+          "topic_id": "business_labor",
+          "acceptable": ["unclear", "differs"],
+          "evidence": ["f3"],
+          "why": "Business filing fees may rise to cover state costs. s04 is about business rules, not fees."
+        },
+        {
+          "topic_id": "elections",
+          "acceptable": ["unclear"],
+          "evidence": ["s1", "y1", "aa5", "s5", "af5"],
+          "why": "s22 = 0 (Neutral on entering an ID number with a mail ballot), and s22 is exactly what the measure does. A Neutral answer points neither way and is the only answer on this topic, so the topic is unclear."
+        }
+      ],
+      "not_answered": [],
+      "not_in_research": ["abortion"]
+    },
+    {
+      "profile": "profile_fiscal_con_social_lib.json",
+      "contest_id": "co-2026-proposition-134",
+      "issues": [
+        {
+          "topic_id": "taxes_spending",
+          "acceptable": ["unclear"],
+          "evidence": ["f1", "f2", "f3"],
+          "why": "Costs are indeterminate or minimal and paid from existing budgets. Nothing to compare with the tax answers."
+        },
+        {
+          "topic_id": "education",
+          "acceptable": ["unclear"],
+          "evidence": ["sm4", "sm5"],
+          "why": "The answers are about school funding (s08) and vouchers (s09). The education claims are about which school sports the measure covers and who enforces it."
+        },
+        {
+          "topic_id": "gender_lgbtq",
+          "acceptable": ["differs"],
+          "evidence": ["sm2", "y1"],
+          "why": "s16 = -1 (disagrees that schools and colleges should set sports teams by sex assigned at birth). The measure requires exactly that. s17 is not addressed, so it does not count."
+        }
+      ],
+      "not_answered": [],
+      "not_in_research": ["abortion"]
+    },
+    {
+      "profile": "profile_fiscal_lib_social_con.json",
+      "contest_id": "co-2026-amendment-87",
+      "issues": [
+        {
+          "topic_id": "taxes_spending",
+          "acceptable": ["matches", "mixed"],
+          "evidence": ["c1", "c2", "c5", "n1"],
+          "why": "s03 = +2 (higher incomes should pay a higher rate), s01 = -2 (against cutting taxes if services lose money), s02 = -1 (against a firm limit). Graduated rates with revenue exempt from the TABOR cap point the same way. Mixed only if s01 is judged both (the measure cuts taxes for most taxpayers while raising revenue overall); the same judgment makes the other profile mixed, since one judgment of the statement serves both voters."
+        },
+        {
+          "topic_id": "healthcare",
+          "acceptable": ["matches"],
+          "evidence": ["c4", "a2"],
+          "why": "s06 = +2. The new revenue must go partly to health care."
+        },
+        {
+          "topic_id": "education",
+          "acceptable": ["matches"],
+          "evidence": ["c4", "a2"],
+          "why": "s08 = +2 (more K-12 money) matches the revenue going to K-12. s09 (vouchers) is not addressed, so it does not count."
+        },
+        {
+          "topic_id": "business_labor",
+          "acceptable": ["unclear", "matches"],
+          "evidence": ["c1", "b1", "op12"],
+          "why": "The answers are about business rules (s04 = -1) and the minimum wage (s05 = +1). The research is about taxing business profits, which neither statement asks about."
+        }
+      ],
+      "not_answered": [],
+      "not_in_research": ["abortion", "gender_lgbtq"]
+    },
+    {
+      "profile": "profile_fiscal_lib_social_con.json",
+      "contest_id": "co-2026-amendment-84",
+      "issues": [
+        {
+          "topic_id": "taxes_spending",
+          "acceptable": ["unclear"],
+          "evidence": ["f1", "f2"],
+          "why": "A small added election cost. The answers favor public spending, so nothing points either way."
+        },
+        {
+          "topic_id": "business_labor",
+          "acceptable": ["unclear"],
+          "evidence": ["f3"],
+          "why": "Business filing fees may rise. The answers are about business rules and the minimum wage."
+        },
+        {
+          "topic_id": "elections",
+          "acceptable": ["matches"],
+          "evidence": ["s1", "y1"],
+          "why": "s22 = +2 (strongly agrees voters should enter an ID number with a mail ballot). The measure requires exactly that."
+        }
+      ],
+      "not_answered": [],
+      "not_in_research": ["abortion", "gender_lgbtq"]
+    },
+    {
+      "profile": "profile_fiscal_lib_social_con.json",
+      "contest_id": "co-2026-proposition-134",
+      "issues": [
+        {
+          "topic_id": "gender_lgbtq",
+          "acceptable": ["matches"],
+          "evidence": ["sm2", "y1"],
+          "why": "s16 = +2 (strongly agrees teams should be set by sex assigned at birth). The measure requires exactly that. s17 (treatment for minors) is not addressed, so it does not count."
+        },
+        {
+          "topic_id": "taxes_spending",
+          "acceptable": ["unclear"],
+          "evidence": ["f1", "f2", "f3"],
+          "why": "Costs are indeterminate or minimal. Nothing to compare with the tax answers."
+        },
+        {
+          "topic_id": "education",
+          "acceptable": ["unclear"],
+          "evidence": ["sm4", "sm5"],
+          "why": "The answers are about school funding and vouchers. The education claims are about sports coverage and enforcement."
+        }
+      ],
+      "not_answered": [],
+      "not_in_research": ["abortion"]
+    }
+  ]
+}

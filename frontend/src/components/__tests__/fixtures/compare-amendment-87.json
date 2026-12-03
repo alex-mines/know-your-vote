@@ -1,0 +1,556 @@
+{
+  "status": "ok",
+  "contest_id": "co-2026-amendment-87",
+  "contest_type": "measure",
+  "profile_hash": "5f1caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "research_built_at": "2026-11-20T16:17:05.338727+00:00",
+  "subjects": [
+    {
+      "name": "Amendment 87: Graduated Income Tax",
+      "kind": "measure",
+      "tally": {
+        "total": 5,
+        "compared": 3,
+        "matches": 2,
+        "differs": 1,
+        "mixed": 0,
+        "unclear": 1,
+        "not_answered": 0,
+        "not_in_research": 1,
+        "uncategorized": 0
+      },
+      "issues": [
+        {
+          "topic_id": "taxes_spending",
+          "tier": 1,
+          "statements": [
+            {
+              "statement_id": "s01",
+              "stance": 2
+            },
+            {
+              "statement_id": "s02",
+              "stance": 2
+            },
+            {
+              "statement_id": "s03",
+              "stance": -2
+            }
+          ],
+          "contest_detail": "Replaces the flat 4.4% tax with six brackets, raising rates on top incomes and exempting new revenue from the TABOR cap",
+          "alignment": "differs",
+          "explanation": "You strongly agreed that taxes should be lowered even if services get less money. The research says most taxpayers under about $500,000 would get a small cut, but the measure would raise about $2 billion a year overall and fund services. You strongly agreed on a firm limit on state spending, but the added revenue would be exempt from the TABOR cap, which is the current limit. You strongly disagreed with higher rates for higher incomes, and the measure would set rates that rise with income.",
+          "claim_ids": [
+            "c1",
+            "c2",
+            "c4",
+            "c5",
+            "y1",
+            "f1",
+            "f2"
+          ]
+        },
+        {
+          "topic_id": "healthcare",
+          "tier": 2,
+          "statements": [
+            {
+              "statement_id": "s06",
+              "stance": 1
+            }
+          ],
+          "contest_detail": "Dedicates new revenue partly to health care, on top of existing spending",
+          "alignment": "matches",
+          "explanation": "You agreed the state should do more to help people pay for health care. The research says the new revenue must go partly to health care and add to existing spending, though lawmakers would pick the programs. The claims say nothing about who sets prices and coverage.",
+          "claim_ids": [
+            "c4",
+            "a2"
+          ]
+        },
+        {
+          "topic_id": "education",
+          "tier": 2,
+          "statements": [
+            {
+              "statement_id": "s08",
+              "stance": 2
+            }
+          ],
+          "contest_detail": "Dedicates new revenue partly to K-12 schools, on top of existing spending",
+          "alignment": "matches",
+          "explanation": "You strongly agreed Colorado should spend more public money on K-12 schools. The research says the new revenue must go partly to K-12 education and add to existing spending, and supporters say schools are underfunded. The claims say nothing about public money for private or charter schools.",
+          "claim_ids": [
+            "c4",
+            "a2"
+          ]
+        },
+        {
+          "topic_id": "business_labor",
+          "tier": null,
+          "statements": [
+            {
+              "statement_id": "s04",
+              "stance": 1
+            },
+            {
+              "statement_id": "s05",
+              "stance": -1
+            }
+          ],
+          "contest_detail": "Taxes business profits at higher rates; opponents warn of job and competitiveness effects",
+          "alignment": "unclear",
+          "explanation": "You agreed there should be fewer government rules on businesses and disagreed with a higher minimum wage. The research covers business tax rates and opponents' concerns about jobs, but says nothing about business rules or the minimum wage.",
+          "claim_ids": [
+            "c1",
+            "b1",
+            "op12"
+          ]
+        }
+      ],
+      "alignment_points": [
+        "Your answer on more money for K-12 schools matches the measure's dedicated funding for schools.",
+        "Your answer on more state help with health care costs matches the measure's dedicated health care funding."
+      ],
+      "difference_points": [
+        "Your answer on lowering taxes even if services get less money differs from a measure that raises about $2 billion a year for services.",
+        "Your answer on a firm cap on state spending differs from the exemption of new revenue from the TABOR cap.",
+        "Your answer against higher rates for higher incomes differs from the measure's graduated brackets."
+      ],
+      "not_answered": [],
+      "not_in_research": [
+        "abortion"
+      ],
+      "uncategorized": [],
+      "narrative": "On taxes and state spending, your top-ranked topic, your answers differ from the measure on all three points. On health care and public education, your answers on more state help and more school money match what the measure funds. The research does not address your answers on private companies setting health prices, private or charter school funding, business rules, or the minimum wage. The final decision is yours."
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Amendment 87 would replace Colorado's flat 4.4% income tax, for both individuals and businesses, with a graduated tax that has six brackets.",
+      "citations": [
+        {
+          "source_id": "s3",
+          "quote": "The measure replaces the state’s current flat income tax rate for individuals and businesses with",
+          "verified": true
+        },
+        {
+          "source_id": "s5",
+          "quote": "Under Amendment 87, individual income and business profits would be taxed at different rates across six brackets.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending",
+        "business_labor"
+      ]
+    },
+    {
+      "id": "c2",
+      "text": "Rates would drop to 4.2% or less on the first $100,000 of taxable income. They would stay at 4.4% up to $500,000, then rise to 7.4% above $500,000, 7.9% above $750,000 and 8.4% above $1 million.",
+      "citations": [
+        {
+          "source_id": "s5",
+          "quote": "Taxes would go down to 4.2% or less on the first $100,000 of taxable income.",
+          "verified": true
+        },
+        {
+          "source_id": "s10",
+          "quote": "the new higher rates would initially be set at 7.4 percent above $500,000, 7.9 percent above $750,000, and 8.4 percent above $1 million.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "c4",
+      "text": "The new revenue must go to K-12 education, health care, and early childhood care and education, and it must add to existing spending rather than replace it. The legislature would decide which programs get the money.",
+      "citations": [
+        {
+          "source_id": "s6",
+          "quote": "The revenue would be dedicated to K-12 education, healthcare and early childhood care and education, though lawmakers would decide how the money is allocated among specific programs.",
+          "verified": true
+        },
+        {
+          "source_id": "s3",
+          "quote": "It must add to, and not replace, spending on",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "education",
+        "healthcare",
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "c5",
+      "text": "The added revenue would be exempt from the TABOR revenue cap. The measure needs only a simple majority because it deletes constitutional language rather than adding new language.",
+      "citations": [
+        {
+          "source_id": "s6",
+          "quote": "the additional revenue generated under Amendment 87 would be exempt from the TABOR revenue cap, while existing revenue limits and projected taxpayer refunds would remain in place.",
+          "verified": true
+        },
+        {
+          "source_id": "s5",
+          "quote": "Although constitutional amendments typically require 55% approval to pass in Colorado, Amendment 87 only needs a simple majority.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "c6",
+      "text": "Proposition 136, also on the ballot, would cap the income tax rate at 4.4%. If both measures pass, lawmakers or the courts may have to decide how they interact. Generally, the measure with more votes prevails where they conflict.",
+      "citations": [
+        {
+          "source_id": "s6",
+          "quote": "If both pass, lawmakers or the courts may need to determine how the measures interact. Broadly speaking, when voter-approved measures with conflicting provisions both pass, the one that receives the larger number of votes prevails.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "y1",
+      "text": "A yes vote creates the graduated income tax. Taxpayers with taxable income below about $500,000 would generally get a tax cut of up to about $325, and those above that level would pay more.",
+      "citations": [
+        {
+          "source_id": "s6",
+          "quote": "Under the proposal, taxpayers with taxable income below $500,000 would generally receive a tax cut. The maximum reduction would be about $325 per taxpayer.",
+          "verified": true
+        },
+        {
+          "source_id": "s3",
+          "quote": "For taxpayers with incomes of about $500,000 and above, the measure increases the amount of",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "y2",
+      "text": "The Colorado Sun reported that the measure would not affect state tax exemptions for Social Security or military veterans' benefits, and that the ballot language and Blue Book mention no such effect.",
+      "citations": [
+        {
+          "source_id": "s9",
+          "quote": "Opponents of the measure — including Advance Colorado, a conservative political group, and Democratic Gov. Jared Polis — have incorrectly said Amendment 87 would eliminate those tax breaks, but that claim is simply not true.",
+          "verified": true
+        },
+        {
+          "source_id": "s9",
+          "quote": "But the ballot language and state voters guide don’t mention any effect on senior tax breaks.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "f1",
+      "text": "Legislative Council Staff estimate the measure would raise $958.4 million in budget year 2026-27 (a half-year) and $1.972 billion in 2027-28, with more in later years.",
+      "citations": [
+        {
+          "source_id": "s3",
+          "quote": "revenue from income taxes by an estimated $958.4 million in budget year 2026-27, $1.972",
+          "verified": true
+        },
+        {
+          "source_id": "s3",
+          "quote": "billion in budget year 2027-28, and increasing amounts in future years based on income and",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "f2",
+      "text": "The ballot asks to raise taxes by up to $2.7 billion a year, which is the maximum estimate. Analysts expect about $2 billion, enough to cover the projected $1.6 billion deficit in the 2027-28 budget.",
+      "citations": [
+        {
+          "source_id": "s5",
+          "quote": "Amendment 87 asks voters for permission to raise taxes by up to $2.7 billion a year on the high end. However, legislative analysts project it would only generate around $2 billion for next year’s budget.",
+          "verified": true
+        },
+        {
+          "source_id": "s5",
+          "quote": "For the 2027-28 budget, the money generated by Amendment 87 would be enough to cover the state’s projected $1.6 billion budget deficit, with $400 million leftover.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "a2",
+      "text": "Supporters say the money is badly needed for schools, health care and child care. They argue that schools are underfunded, Medicaid cuts are becoming likely, and federal policy changes put programs at risk.",
+      "citations": [
+        {
+          "source_id": "s6",
+          "quote": "Revenue from the graduated tax will fund education, healthcare and child care, public services that many Colorado households rely on. Colorado public schools are significantly underfunded, and constraints on the state budget make Medicaid cuts increasingly likely.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "education",
+        "healthcare",
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "b1",
+      "text": "Opponents say higher rates on top incomes would make Colorado less competitive, push high earners and businesses to leave, and cost jobs. The Tax Foundation argues the higher rates would largely fall on small business owners.",
+      "citations": [
+        {
+          "source_id": "s6",
+          "quote": "Higher tax rates make Colorado a less competitive place to start and grow a business, and may encourage some high earners to leave the state entirely.",
+          "verified": true
+        },
+        {
+          "source_id": "s10",
+          "quote": "high tax rates on those with incomes above $500,000 function, to a considerable degree, as higher taxes on small business ownership.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending",
+        "business_labor"
+      ]
+    },
+    {
+      "id": "op9",
+      "text": "Polis, a Democrat, called the measure a $2.7 billion tax hike and said it would destroy the economy. He also said it would raise taxes for seniors and veterans; he later told 9News it only could, depending on how courts interpret it.",
+      "citations": [
+        {
+          "source_id": "s12",
+          "quote": "“They’re calling that a progressive tax,” he said. “It’s not. It’s just a bad policy that would destroy our economy and raise taxes for low-income Coloradans.”",
+          "verified": true
+        },
+        {
+          "source_id": "s12",
+          "quote": "bashed it as, “the $2.7 billion tax hike that would also raise taxes for seniors and for veterans.”",
+          "verified": true
+        },
+        {
+          "source_id": "s9",
+          "quote": "“What I should have said is that it could, depending on the courts’ interpretation,” he told 9News.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "op10",
+      "text": "Weiser says he supports a progressive income tax but opposes this measure. He warned that if Proposition 136 also passes, the state could lose $600 million, and said the measure lacks a clear plan for spending the money.",
+      "citations": [
+        {
+          "source_id": "s11",
+          "quote": "Weiser said he supports a progressive income tax in Colorado, but thinks Amendment 87 is the wrong approach for two reasons.",
+          "verified": true
+        },
+        {
+          "source_id": "s11",
+          "quote": "Weiser said that could reduce state revenue by $600 million.",
+          "verified": true
+        },
+        {
+          "source_id": "s11",
+          "quote": "Additionally, Weiser said Amendment 87 doesn’t provide enough information on how the revenue it generates should be spent.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "op11",
+      "text": "Supporters reply that the new brackets are designed to take effect entirely or not at all, so blocking the higher rates would also cancel the tax cuts.",
+      "citations": [
+        {
+          "source_id": "s11",
+          "quote": "Supporters of Amendment 87, however, say the new tax brackets are designed to take effect in their entirety, or not at all.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending"
+      ]
+    },
+    {
+      "id": "op12",
+      "text": "State director Michael Smith said Coloradans cannot afford a nearly $3 billion tax hike, and that big businesses would leave while small businesses and farms would face job and wage cuts.",
+      "citations": [
+        {
+          "source_id": "s5",
+          "quote": "“Coloradans cannot afford a nearly $3 billion tax hike,” Michael Smith, the state director of the National Federation of Independent Business, said in a statement.",
+          "verified": true
+        },
+        {
+          "source_id": "s5",
+          "quote": "“When taxes go up, big businesses leave and take their good-paying jobs with them,” Smith said.",
+          "verified": true
+        }
+      ],
+      "topic_ids": [
+        "taxes_spending",
+        "business_labor"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "s3",
+      "url": "https://leg.colorado.gov/ballots/graduated-income-tax-2/files/blue-book",
+      "title": "Amendment 87: Graduated Income Tax",
+      "outlet": "leg.colorado.gov",
+      "domain": "leg.colorado.gov",
+      "kind": "official",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "published_at": null,
+      "retrieved_at": "2026-11-20T16:14:14.446412+00:00"
+    },
+    {
+      "id": "s5",
+      "url": "https://coloradosun.com/2026/10/02/amendment-87-graduated-income-tax-colorado-voters-guide/",
+      "title": "Amendment 87: A graduated income tax would raise taxes on Colorado’s highest earners",
+      "outlet": "The Colorado Sun",
+      "domain": "coloradosun.com",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-sun-media-bias",
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-20T16:14:19.823458+00:00"
+    },
+    {
+      "id": "s6",
+      "url": "https://www.denvergazette.com/2026/10/02/graduated-income-tax-colorado-amendment-87/",
+      "title": "Amendment 87: Graduated income tax rate",
+      "outlet": "Denvergazette",
+      "domain": "denvergazette.com",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/denver-gazette-media-bias",
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-20T16:14:21.534361+00:00"
+    },
+    {
+      "id": "s9",
+      "url": "https://coloradosun.com/2026/10/28/amendment-87-faq-social-security-income-tax-ballot-table-joint-filers/",
+      "title": "Answers to your questions about Amendment 87, Colorado’s graduated income tax ballot measure",
+      "outlet": "The Colorado Sun",
+      "domain": "coloradosun.com",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-sun-media-bias",
+      "published_at": "2026-10-28",
+      "retrieved_at": "2026-11-20T16:14:31.201223+00:00"
+    },
+    {
+      "id": "s10",
+      "url": "https://taxfoundation.org/blog/colorado-income-tax-amendment-87-proposition-136/",
+      "title": "Colorado’s Election Day Choice on Income Taxes",
+      "outlet": "Tax Foundation",
+      "domain": "taxfoundation.org",
+      "kind": "advocacy",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-20T16:14:33.961265+00:00"
+    },
+    {
+      "id": "s11",
+      "url": "https://coloradosun.com/2026/10/30/weiser-amendment-87-position/",
+      "title": "Phil Weiser announces opposition to Amendment 87, Colorado’s graduated income tax ballot question",
+      "outlet": "The Colorado Sun",
+      "domain": "coloradosun.com",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-sun-media-bias",
+      "published_at": "2026-10-30",
+      "retrieved_at": "2026-11-20T16:14:41.260694+00:00"
+    },
+    {
+      "id": "s12",
+      "url": "https://gazette.com/2026/10/11/editorial-just-ask-polis-amendment-87-would-destroy-our-economy/",
+      "title": "EDITORIAL: Just ask Polis — Amendment 87 ‘would destroy our economy’",
+      "outlet": "The Gazette",
+      "domain": "gazette.com",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-springs-gazette-media-bias",
+      "published_at": "2026-10-11",
+      "retrieved_at": "2026-11-20T16:14:44.426971+00:00"
+    }
+  ],
+  "gaps": [
+    {
+      "about": "The Colorado Public Radio voter guide and its explainer on the dueling income tax measures could not be read (HTTP 403).",
+      "searched_for": "CPR coverage of Amendment 87 and Proposition 136"
+    },
+    {
+      "about": "The Denver Post fact-check on the campaign's claims and the court challenge only returned a summary, so its details are not included.",
+      "searched_for": "Denver Post article on Amendment 87 court battles, money and false claims"
+    },
+    {
+      "about": "Final pre-election contribution totals were not checked directly in the Secretary of State's TRACER filings. Funding figures come from news reports dated mid-to-late October 2026.",
+      "searched_for": "Campaign finance totals for committees supporting and opposing Amendment 87"
+    },
+    {
+      "about": "The Common Sense Institute's economic analysis of Amendment 87 and the Protect Colorado's Future campaign FAQ could not be used because the available versions were dated after the research cutoff.",
+      "searched_for": "Economic impact analyses and campaign FAQ for Amendment 87"
+    },
+    {
+      "about": "Research stopped at the budget limit.",
+      "searched_for": "page budget"
+    }
+  ],
+  "conflicts": [
+    {
+      "about": "Whether Amendment 87 would affect state tax breaks for Social Security and veterans' benefits. Gov. Polis said it would raise taxes on seniors and veterans and later said it could, depending on court interpretation. The Colorado Sun reported that the claim is not true.",
+      "claim_ids": [
+        "op9",
+        "y2"
+      ]
+    },
+    {
+      "about": "What happens if both Amendment 87 and Proposition 136 pass. Weiser and Polis warn that only the tax cuts could take effect and the state could lose revenue. Supporters say the brackets take effect entirely or not at all. The Blue Book says the outcome is unclear.",
+      "claim_ids": [
+        "op10",
+        "op11",
+        "c6"
+      ]
+    }
+  ],
+  "balance": {
+    "left": 3,
+    "center": 3,
+    "right": 0,
+    "unrated": 1,
+    "balanced": true,
+    "note": null
+  }
+}
