@@ -148,6 +148,33 @@ def _merge(spans: list[tuple[int, int]]) -> list[list[int]]:
     return merged
 
 
+def _word_span(text: str, quote_start: int, quote_end: int, half: int) -> tuple[int, int]:
+    """The quote with up to `half` characters on each side, cut at a space so the excerpt does not start or end
+    inside a word. A cut inside a word put a [sN] marker inside one in a live answer ("taxable inc [s3]ome",
+    2026-12-02): the model cited the cut-off piece and finished the word after the citation. The span only
+    shrinks, so the quote stays whole and the excerpt stays within its limit; with no space before the quote
+    (or after it) that side is left as it is."""
+    start, end = max(0, quote_start - half), min(len(text), quote_end + half)
+    if start > 0 and not text[start - 1].isspace():
+        space = next((i for i in range(start, quote_start) if text[i].isspace()), None)
+        if space is not None:
+            start = space + 1
+    if end < len(text) and not text[end].isspace():
+        space = next((i for i in range(end - 1, quote_end - 1, -1) if text[i].isspace()), None)
+        if space is not None:
+            end = space
+    return start, end
+
+
+def _start_of_page(text: str, limit: int) -> str:
+    """The first `limit` characters, cut back to the last space when the cut falls inside a word."""
+    if len(text) <= limit or text[limit].isspace():
+        return text[:limit]
+    head = text[:limit]
+    space = max(head.rfind(" "), head.rfind("\n"))
+    return head[:space] if space > 0 else head
+
+
 def excerpt(normal_text: str, quotes: Iterable[str], context: int = CONTEXT_CHARS, limit: int = MAX_DOCUMENT_CHARS) -> str:
     """The parts of a normalized snapshot around each quote, merged where they overlap, in page order.
 
@@ -157,10 +184,10 @@ def excerpt(normal_text: str, quotes: Iterable[str], context: int = CONTEXT_CHAR
     listed only as news)."""
     spans = _quote_spans(normal_text, quotes)
     if not spans:
-        return normal_text[: min(context * 2, limit)]
+        return _start_of_page(normal_text, min(context * 2, limit))
     half = context // 2
     while True:
-        merged = _merge([(max(0, start - half), min(len(normal_text), end + half)) for start, end in spans])
+        merged = _merge([_word_span(normal_text, start, end, half) for start, end in spans])
         if half == 0 or sum(end - start for start, end in merged) <= limit:
             break
         half //= 2

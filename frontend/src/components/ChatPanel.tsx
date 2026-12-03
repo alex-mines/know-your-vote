@@ -5,6 +5,7 @@ import {
   ALLSIDES_ATTRIBUTION,
   ALLSIDES_LICENSE_URL,
   ALLSIDES_RATINGS_URL,
+  type ChatCitation,
   ChatError,
   type ChatSources,
   type ChatStatus,
@@ -218,7 +219,7 @@ function Answer({ exchange, index }: { exchange: Exchange; index: number }) {
           <p className="label">Sources</p>
           <ol>
             {exchange.sources.sources.map((source) => {
-              const quotes = exchange.sources!.citations.filter((c) => c.source_id === source.id);
+              const quotes = sourceQuotes(exchange.sources!.citations, source.id);
               const unverified = exchange.sources!.unverified_markers.includes(source.id);
               return (
                 <li key={source.id} id={anchor(source.id)}>
@@ -238,7 +239,7 @@ function Answer({ exchange, index }: { exchange: Exchange; index: number }) {
                     <ul className="chat-quotes">
                       {quotes.map((quote, i) => (
                         <li key={i}>
-                          <q>{cleanQuote(quote.quote)}</q>
+                          <q>{quote.quote}</q>
                           {!quote.verified && <span className="hint"> (not verified)</span>}
                         </li>
                       ))}
@@ -257,4 +258,21 @@ function Answer({ exchange, index }: { exchange: Exchange; index: number }) {
 /** A cited passage without surrounding space or its own outer quotation marks, since <q> adds them. */
 export function cleanQuote(quote: string): string {
   return quote.trim().replace(/^["“”]+|["“”]+$/g, "").trim();
+}
+
+/**
+ * One source's cited passages, cleaned, each shown once. An answer that cites the same passage twice sends
+ * two citations with the same quote (live check 2026-12-02); a repeat is kept as verified if either was.
+ */
+export function sourceQuotes(citations: ChatCitation[], sourceId: string): { quote: string; verified: boolean }[] {
+  const byQuote = new Map<string, { quote: string; verified: boolean }>();
+  for (const citation of citations) {
+    if (citation.source_id !== sourceId) continue;
+    const quote = cleanQuote(citation.quote);
+    if (!quote) continue;
+    const seen = byQuote.get(quote);
+    if (seen) seen.verified ||= citation.verified;
+    else byQuote.set(quote, { quote, verified: citation.verified });
+  }
+  return [...byQuote.values()];
 }

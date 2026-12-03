@@ -429,7 +429,30 @@ def test_excerpt_shrinks_context_to_the_limit_and_falls_back_to_the_start():
     normal = normalize(PAGE_TEXT)
     assert QUOTE in excerpt(normal, [QUOTE], context=4000, limit=500)
     assert len(excerpt(normal, [QUOTE], context=4000, limit=500)) <= 500 + 2 * len(EXCERPT_GAP)
-    assert excerpt(normal, ["a quote that is nowhere on this page"], context=100) == normal[:200]
+    start = excerpt(normal, ["a quote that is nowhere on this page"], context=100)
+    assert normal.startswith(start) and 150 < len(start) <= 200
+
+
+def test_excerpt_never_starts_or_ends_inside_a_word():
+    # Live answer 2026-12-02: an excerpt cut at "taxable inc" put a marker inside the word ("inc [s3]ome").
+    quote = "Taxes would go down to 4.2% or less on the first $100,000 of taxable income."
+    words = " ".join(f"word{i:04d}" for i in range(400))
+    normal = normalize(f"{words} {quote} {words}")
+    whole_words = set(normal.split())
+    for context in (100, 101, 137, 250):
+        data = excerpt(normal, [quote], context=context)
+        assert quote in data
+        tokens = data.removeprefix("[...]").removesuffix("[...]").split()
+        assert tokens[0] in whole_words and tokens[-1] in whole_words
+    # No space within reach: that side keeps its cut rather than dropping the quote's context.
+    unbroken = normalize("Z" * 500 + " " + quote + " " + "Z" * 500)
+    assert quote in excerpt(unbroken, [quote], context=100)
+
+
+def test_start_of_page_fallback_ends_at_a_word():
+    normal = normalize("alpha " * 100)
+    start = excerpt(normal, ["not on the page"], context=100)
+    assert start.endswith("alpha") and len(start) <= 200
 
 
 def test_excerpt_keeps_every_quote_whole_when_the_page_is_quoted_often():
