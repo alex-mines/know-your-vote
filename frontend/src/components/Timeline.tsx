@@ -11,12 +11,18 @@ interface Props {
 
 export function Timeline({ state, onChange }: Props) {
   const dragging = useRef<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+
+  function endDrag() {
+    dragging.current = null;
+    setDraggingId(null);
+    setOver(null);
+  }
 
   function draggedId(event: React.DragEvent): string | null | undefined {
     const id = dragging.current ?? event.dataTransfer?.getData("text/plain");
-    dragging.current = null;
-    setOver(null);
+    endDrag();
     return id;
   }
 
@@ -41,38 +47,41 @@ export function Timeline({ state, onChange }: Props) {
     return (
       <li
         key={id}
-        className="topic-card"
+        className={`topic-card${draggingId === id ? " is-dragging" : ""}`}
         data-testid={`card-${id}`}
         draggable
         onDragStart={(event) => {
           dragging.current = id;
+          setDraggingId(id);
           event.dataTransfer?.setData("text/plain", id);
         }}
-        onDragEnd={() => {
-          dragging.current = null;
-          setOver(null);
-        }}
+        onDragEnd={endDrag}
       >
-        {topicById(id).name}
+        <span className="card-name">{topicById(id).name}</span>
       </li>
     );
   }
 
-  const gap = (index: number) => (
-    <li
-      key={`gap-${index}`}
-      className={`gap${over === `gap-${index}` ? " over" : ""}`}
-      data-testid={`gap-${index}`}
-      onDragOver={(event) => allowDrop(event, `gap-${index}`)}
-      onDragLeave={() => setOver(null)}
-      onDrop={(event) => drop(event, { kind: "gap", index })}
-    />
-  );
+  const gap = (index: number) => {
+    const isEnd = index === state.columns.length;
+    return (
+      <li
+        key={`gap-${index}`}
+        className={`${isEnd ? "end-slot" : "gap"}${over === `gap-${index}` ? " over" : ""}`}
+        data-testid={`gap-${index}`}
+        onDragOver={(event) => allowDrop(event, `gap-${index}`)}
+        onDragLeave={() => setOver(null)}
+        onDrop={(event) => drop(event, { kind: "gap", index })}
+      >
+        {isEnd && <span className="slot">{index === 0 ? "Drag an issue here" : "New column"}</span>}
+      </li>
+    );
+  };
 
   const feedback = describeTimeline(state);
 
   return (
-    <div className="timeline">
+    <div className={`timeline${draggingId ? " dragging" : ""}`}>
       <h3>Not placed yet</h3>
       <ul
         className={`tray${over === "tray" ? " over" : ""}`}
@@ -84,12 +93,12 @@ export function Timeline({ state, onChange }: Props) {
       >
         {state.tray.map((id) => card(id))}
       </ul>
-      <div className="track-labels" aria-hidden="true">
+      <div className="track-axis" aria-hidden="true">
         <span>Most important</span>
+        <span className="axis-line" />
         <span>Least important</span>
       </div>
       <ol className="track" data-testid="track" aria-label="Issues from most important to least important">
-        {state.columns.length === 0 && <li className="empty-track">Drag an issue here.</li>}
         {gap(0)}
         {state.columns.map((column, index) => (
           <Fragment key={column.join("|")}>
@@ -101,6 +110,9 @@ export function Timeline({ state, onChange }: Props) {
               onDrop={(event) => drop(event, { kind: "column", index })}
             >
               <ul>{column.map((id) => card(id))}</ul>
+              <span className="slot tie-slot" aria-hidden="true">
+                Drop here to tie
+              </span>
             </li>
             {gap(index + 1)}
           </Fragment>

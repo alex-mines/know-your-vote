@@ -279,7 +279,11 @@ Layout:
 5. Dropping a card in a gap between columns, or past an end, creates a new column.
 6. Moving the last card out of a column removes the empty column.
 7. Continue is always enabled. The user does not have to place every topic.
-8. The page and the track are wide (page max width 1280 pixels, columns share the track width equally, the track scrolls sideways when there are many tiers). The layout targets desktop browsers only. There is no mobile layout.
+8. The page and the track are wide (page max width 1280 pixels). Every card has the same fixed size, in the tray and on the track. Columns have a fixed width and start at the left end. The track scrolls sideways when the columns do not fit. The layout targets desktop browsers only. There is no mobile layout.
+8a. Drop targets are always visible:
+   1. Each column shows a dashed "Drop here to tie" slot under its cards.
+   2. A dashed slot at the right end of the track creates a new column. It reads "Drag an issue here" when the track is empty and "New column" otherwise.
+   3. The gaps between columns widen and show a dashed line while a card is dragged.
 9. The timeline uses drag and drop only. It has no buttons and no keyboard controls. A card is only its draggable name:
    1. Drag a card from the tray onto a column or a gap to place it.
    2. Drag a placed card to another column or gap to move it.

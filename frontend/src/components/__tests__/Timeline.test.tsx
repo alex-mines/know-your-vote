@@ -75,6 +75,31 @@ describe("Timeline", () => {
     expect(screen.getByTestId("gap-0")).toHaveClass("over");
   });
 
+  it("shows an end slot that invites the first drop, then a new column", () => {
+    start([], ["guns"]);
+    expect(screen.getByTestId("gap-0")).toHaveTextContent("Drag an issue here");
+    dragCard("guns", "gap-0");
+    expect(screen.getByTestId("gap-1")).toHaveTextContent("New column");
+    expect(screen.getByTestId("gap-0").textContent).toBe("");
+  });
+
+  it("shows a tie slot in every column", () => {
+    start([["guns"], ["abortion"]], []);
+    expect(screen.getByTestId("column-0")).toHaveTextContent("Drop here to tie");
+    expect(screen.getByTestId("column-1")).toHaveTextContent("Drop here to tie");
+  });
+
+  it("marks the timeline and the source card while a drag is active", () => {
+    const { container } = start([["guns"]], ["abortion"]);
+    const timeline = container.querySelector(".timeline")!;
+    fireEvent.dragStart(screen.getByTestId("card-abortion"));
+    expect(timeline).toHaveClass("dragging");
+    expect(screen.getByTestId("card-abortion")).toHaveClass("is-dragging");
+    fireEvent.dragEnd(screen.getByTestId("card-abortion"));
+    expect(timeline).not.toHaveClass("dragging");
+    expect(screen.getByTestId("card-abortion")).not.toHaveClass("is-dragging");
+  });
+
   it("lists tray cards separately from the track", () => {
     start([["guns"]], ["abortion"]);
     expect(within(screen.getByTestId("tray")).getByText("Abortion access")).toBeInTheDocument();
