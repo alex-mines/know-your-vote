@@ -429,7 +429,43 @@ def test_excerpt_shrinks_context_to_the_limit_and_falls_back_to_the_start():
     normal = normalize(PAGE_TEXT)
     assert QUOTE in excerpt(normal, [QUOTE], context=4000, limit=500)
     assert len(excerpt(normal, [QUOTE], context=4000, limit=500)) <= 500 + 2 * len(EXCERPT_GAP)
-    assert excerpt(normal, ["a quote that is nowhere on this page"], context=100) == normal[:200]
+    start = excerpt(normal, ["a quote that is nowhere on this page"], context=100)
+    assert normal.startswith(start) and 150 < len(start) <= 200
+
+
+def test_excerpt_never_starts_or_ends_inside_a_word():
+    # Live answer 2026-12-02: an excerpt cut at "taxable inc" put a marker inside the word ("inc [s3]ome").
+    quote = "Taxes would go down to 4.2% or less on the first $100,000 of taxable income."
+    words = " ".join(f"word{i:04d}" for i in range(400))
+    normal = normalize(f"{words} {quote} {words}")
+    whole_words = set(normal.split())
+    for context in (100, 101, 137, 250):
+        data = excerpt(normal, [quote], context=context)
+        assert quote in data
+        tokens = data.removeprefix("[...]").removesuffix("[...]").split()
+        assert tokens[0] in whole_words and tokens[-1] in whole_words
+
+
+def test_excerpt_keeps_its_cut_when_no_space_separates_the_edge_from_the_quote():
+    quote = "Taxes would go down to 4.2% or less on the first $100,000 of taxable income."
+    unbroken = normalize("Z" * 500 + quote + "Z" * 500)
+    assert excerpt(unbroken, [quote], context=100) == f"[...] {'Z' * 50}{quote}{'Z' * 50} [...]"
+
+
+def test_excerpt_merges_nearby_quotes_before_cutting_at_words():
+    # Review of #19: trimming each window before merging parted two windows that overlapped by a character,
+    # adding a [...] where no text was missing and dropping the word between them.
+    page = normalize("aaaa " * 20 + "QUOTEONE here bbbbbbbb cc cc QUOTETWO there " + "dddd " * 20)
+    for context in (22, 24):
+        data = excerpt(page, ["QUOTEONE", "QUOTETWO"], context=context)
+        assert "QUOTEONE here bbbbbbbb cc cc QUOTETWO" in data
+        assert data.count("[...]") == 2  # only at the two outer edges
+
+
+def test_start_of_page_fallback_ends_at_a_word():
+    normal = normalize("alpha " * 100)
+    start = excerpt(normal, ["not on the page"], context=100)
+    assert start.endswith("alpha") and len(start) <= 200
 
 
 def test_excerpt_keeps_every_quote_whole_when_the_page_is_quoted_often():

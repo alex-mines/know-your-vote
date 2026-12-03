@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ALLSIDES_ATTRIBUTION } from "@/lib/chat";
-import { ChatPanel, cleanQuote } from "../ChatPanel";
+import { ChatPanel, cleanQuote, sourceQuotes } from "../ChatPanel";
 
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
@@ -167,6 +167,24 @@ describe("ChatPanel", () => {
   it("shows quotes without doubled quotation marks or edge spaces", () => {
     expect(cleanQuote('“"Those are the same programs.  ')).toBe("Those are the same programs.");
     expect(cleanQuote("plain text")).toBe("plain text");
+  });
+
+  it("shows a passage cited twice only once under its source", () => {
+    const cite = (source_id: string, quote: string, verified: boolean) => ({ source_id, quote, verified });
+    expect(
+      sourceQuotes(
+        [
+          cite("s2", "| $50,001-$100,000 | $1,877 |", false),
+          cite("s1", "another source", true),
+          cite("s2", ' "| $50,001-$100,000 | $1,877 |" ', true),
+          cite("s2", "a second passage", true),
+        ],
+        "s2",
+      ),
+    ).toEqual([
+      { quote: "| $50,001-$100,000 | $1,877 |", verified: true },
+      { quote: "a second passage", verified: true },
+    ]);
   });
 
   it("keeps follow-ups working after an answer longer than the backend's per-turn limit", async () => {
