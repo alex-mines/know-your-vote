@@ -444,9 +444,22 @@ def test_excerpt_never_starts_or_ends_inside_a_word():
         assert quote in data
         tokens = data.removeprefix("[...]").removesuffix("[...]").split()
         assert tokens[0] in whole_words and tokens[-1] in whole_words
-    # No space within reach: that side keeps its cut rather than dropping the quote's context.
-    unbroken = normalize("Z" * 500 + " " + quote + " " + "Z" * 500)
-    assert quote in excerpt(unbroken, [quote], context=100)
+
+
+def test_excerpt_keeps_its_cut_when_no_space_separates_the_edge_from_the_quote():
+    quote = "Taxes would go down to 4.2% or less on the first $100,000 of taxable income."
+    unbroken = normalize("Z" * 500 + quote + "Z" * 500)
+    assert excerpt(unbroken, [quote], context=100) == f"[...] {'Z' * 50}{quote}{'Z' * 50} [...]"
+
+
+def test_excerpt_merges_nearby_quotes_before_cutting_at_words():
+    # Review of #19: trimming each window before merging parted two windows that overlapped by a character,
+    # adding a [...] where no text was missing and dropping the word between them.
+    page = normalize("aaaa " * 20 + "QUOTEONE here bbbbbbbb cc cc QUOTETWO there " + "dddd " * 20)
+    for context in (22, 24):
+        data = excerpt(page, ["QUOTEONE", "QUOTETWO"], context=context)
+        assert "QUOTEONE here bbbbbbbb cc cc QUOTETWO" in data
+        assert data.count("[...]") == 2  # only at the two outer edges
 
 
 def test_start_of_page_fallback_ends_at_a_word():

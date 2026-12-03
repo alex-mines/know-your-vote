@@ -138,32 +138,38 @@ def _quote_spans(normal_text: str, quotes: Iterable[str]) -> list[tuple[int, int
     return spans
 
 
-def _merge(spans: list[tuple[int, int]]) -> list[list[int]]:
-    merged: list[list[int]] = []
-    for start, end in sorted(spans):
-        if merged and start <= merged[-1][1]:
-            merged[-1][1] = max(merged[-1][1], end)
+def _windows(text: str, spans: list[tuple[int, int]], half: int) -> list[tuple[int, int]]:
+    """Each quote with up to `half` characters on each side, merged where they overlap, in page order. Each
+    merged window is then cut at a space on its outer edges, so the excerpt does not start or end inside a
+    word. A cut inside a word put a [sN] marker inside one in a live answer ("taxable inc [s3]ome",
+    2026-12-02): the model cited the cut-off piece and finished the word after the citation.
+
+    Windows are merged before they are trimmed: trimming first could part two windows that overlapped by a
+    few characters, adding a gap marker where no text is missing and dropping the word between them (review
+    of #19). A trim only shrinks a window and stops at its first quote's start and its last quote's end, so
+    every quote stays whole and the excerpt stays within its limit. An edge with no space between it and the
+    nearest quote keeps its cut."""
+    groups: list[list[int]] = []  # [start, end, first quote start, last quote end]
+    for quote_start, quote_end in sorted(spans):
+        start, end = max(0, quote_start - half), min(len(text), quote_end + half)
+        if groups and start <= groups[-1][1]:
+            group = groups[-1]
+            group[1] = max(group[1], end)
+            group[3] = max(group[3], quote_end)
         else:
-            merged.append([start, end])
-    return merged
-
-
-def _word_span(text: str, quote_start: int, quote_end: int, half: int) -> tuple[int, int]:
-    """The quote with up to `half` characters on each side, cut at a space so the excerpt does not start or end
-    inside a word. A cut inside a word put a [sN] marker inside one in a live answer ("taxable inc [s3]ome",
-    2026-12-02): the model cited the cut-off piece and finished the word after the citation. The span only
-    shrinks, so the quote stays whole and the excerpt stays within its limit; with no space before the quote
-    (or after it) that side is left as it is."""
-    start, end = max(0, quote_start - half), min(len(text), quote_end + half)
-    if start > 0 and not text[start - 1].isspace():
-        space = next((i for i in range(start, quote_start) if text[i].isspace()), None)
-        if space is not None:
-            start = space + 1
-    if end < len(text) and not text[end].isspace():
-        space = next((i for i in range(end - 1, quote_end - 1, -1) if text[i].isspace()), None)
-        if space is not None:
-            end = space
-    return start, end
+            groups.append([start, end, quote_start, quote_end])
+    windows = []
+    for start, end, first_quote, last_quote in groups:
+        if start > 0 and not text[start - 1].isspace():
+            space = next((i for i in range(start, first_quote) if text[i].isspace()), None)
+            if space is not None:
+                start = space + 1
+        if end < len(text) and not text[end].isspace():
+            space = next((i for i in range(end - 1, last_quote - 1, -1) if text[i].isspace()), None)
+            if space is not None:
+                end = space
+        windows.append((start, end))
+    return windows
 
 
 def _start_of_page(text: str, limit: int) -> str:
@@ -187,7 +193,7 @@ def excerpt(normal_text: str, quotes: Iterable[str], context: int = CONTEXT_CHAR
         return _start_of_page(normal_text, min(context * 2, limit))
     half = context // 2
     while True:
-        merged = _merge([_word_span(normal_text, start, end, half) for start, end in spans])
+        merged = _windows(normal_text, spans, half)
         if half == 0 or sum(end - start for start, end in merged) <= limit:
             break
         half //= 2
