@@ -16,6 +16,11 @@ describe("axis sentences", () => {
     expect(axisSentence(allLiberal(), "social")).toContain("liberal on social issues");
   });
 
+  it("keeps acronyms in topic names when it lowercases them", () => {
+    const text = axisSentence(answersFrom({ s16: 2, s17: -2 }), "social");
+    expect(text).toContain("on social issues. Your answers pointed that way on gender and LGBTQ issues.");
+  });
+
   it("describes mixed answers", () => {
     const answers = answersFrom({ s10: 2, s11: 2 });
     expect(axisSentence(answers, "social")).toContain("Your social answers were mixed");
