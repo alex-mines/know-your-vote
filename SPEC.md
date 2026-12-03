@@ -351,12 +351,13 @@ if length(selected) > 5: show a note "Several issues tied."
 If fewer than 3 topics exist in total, top_issues holds all of them.
 
 Summary screen shows, in this order:
-1. Fiscal views: label plus one templated sentence naming the topics that drove it.
-2. Social views: same.
-3. Top issues: topic names in tier order. Ties shown side by side.
-4. Not sure: topic names whose stance is unknown.
-5. Not sure how important: topic names left unplaced. This section is hidden when the list is empty.
-6. Buttons: "Looks right, save" and "Edit my answers".
+1. Views chart: a square chart with fiscal across (liberal left, conservative right) and social up and down (conservative top, liberal bottom). One dot marks the two axis scores. Faint bands mark the Mixed zone (below 0.2) and dashed lines mark the Strongly threshold (0.6). When one axis is null, a dashed line at the known score replaces the dot. When both are null, nothing is plotted. Under the chart, one chip per axis shows the axis label and "N of M answers".
+2. Fiscal views: one bar per fiscal topic. The bar grows left for liberal and right for conservative, sized by the topic's mean signed answer (-1 to +1). A topic with no answers shows "Not sure". The templated sentence follows as a caption.
+3. Social views: same.
+4. Top issues: topic names in tier order, as chips. Ties shown side by side.
+5. Not sure: topic names whose stance is unknown, as chips.
+6. Not sure how important: topic names left unplaced, as chips. This section is hidden when the list is empty.
+7. Buttons: "Looks right, save" and "Edit my answers".
 
 Template wording (final):
 1. Lean: "You lean conservative on fiscal issues. Your answers pointed that way on taxes and state spending, and health care." Strong lean uses "You lean strongly conservative". Up to three topics are named. A topic is named only when its answers pointed the same way as the lean, strongest first.
@@ -381,17 +382,23 @@ Confirm:
 
 Access: if no complete profile exists, redirect to `/welcome`.
 
+Header: "Your profile", the county and districts on one line, and "Last saved" with the date of `updated_at`.
+
+Section menu: a menu that sticks to the top of the window links to each section below. It marks the section in view.
+
 Sections:
 1. **Summary**: the same summary as Step 4, computed live from the stored answers.
-2. **Your answers**: all statements grouped by topic. Each shows the current stance. A Change button opens an inline stance picker with the same helper actions as the survey.
+2. **Your answers**: all statements grouped by topic. Each topic is a group that opens and closes, and shows "N of M answered". Groups start closed. Each statement shows the current stance. A Change button opens an inline stance picker with the same helper actions as the survey.
 3. **Issue order**: the same timeline control, prefilled from stored tiers.
-4. **Location**: county and district names. A Change address button.
-5. **Actions**: Redo survey, Clear all my data.
+4. **Location**: county and district numbers as a list. A Change address button.
+5. **Actions**: Redo survey. Clear all my data sits in a separate danger area.
+
+Save bar: a bar that sticks to the bottom of the window appears when there are unsaved edits to answers or issue order. It holds Discard changes and Save changes. After a save it shows "Your changes are saved." for four seconds and then hides.
 
 Editing answers:
 1. User presses Change on a statement and picks a stance (or Not sure). The page recomputes the summary, topics and tiers immediately in a working copy. Nothing is stored until the user presses Save changes. Discard changes restores the stored values.
 2. A topic that gains its first answer appears in the tray. It stays "not sure how important" until the user drags it onto the track. Topics whose stance becomes unsure leave the timeline and tiers are re-normalized.
-3. Save changes is enabled when there are edits. Topics left in the tray are allowed. Save writes `kyv.profile.v1`, recomputes `profile_hash` and fires `onProfileChange`.
+3. Save changes appears in the save bar when there are edits. Topics left in the tray are allowed. Save writes `kyv.profile.v1`, recomputes `profile_hash` and fires `onProfileChange`.
 
 Changing address:
 1. User enters a new address. Same flow and errors as Step 1.
@@ -440,6 +447,7 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 3. Summary templates describe the user's own answers only.
 4. The helper refuses to pick an answer.
 5. Every summary screen carries the line: "This summary describes your answers. It is not a voting recommendation."
+6. The views chart and the topic bars use one colour for both sides. They never use party colours. The chart names only the ends of each axis. It never names quadrants or ideologies.
 
 ## 13. Error and edge cases
 

@@ -7,6 +7,7 @@
   --accent: #1f4e8c;
   --accent-fg: #ffffff;
   --danger: #a12b2b;
+  --danger-bg: #fbf1f1;
   --over: #e5eefb;
   --gutter: 16px;
   --slot: #f1f1ec;
@@ -79,10 +80,79 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 .timeline-feedback { margin: 12px 0 0; padding: 0; list-style: none; font-weight: 500; }
 .timeline-feedback li + li { margin-top: 4px; }
 
-.top-issues { margin: 0; padding-left: 20px; }
-.topic-block { margin-bottom: 16px; }
-.topic-block li { margin-bottom: 12px; list-style: none; }
-.topic-block ul { padding: 0; }
+/* Summary panel: views compass, per-topic breakdown and issue chips. One neutral colour for both sides (SPEC 12). */
+.views { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 24px 32px; align-items: start; }
+.compass { margin: 0; }
+.compass svg { display: block; width: 100%; height: auto; }
+.compass-frame { fill: var(--card); stroke: var(--border); }
+.compass-band { fill: var(--muted); opacity: 0.08; }
+.compass-strong line { stroke: var(--border); stroke-dasharray: 3 3; }
+.compass-axis { stroke: var(--muted); opacity: 0.45; }
+.compass-label { fill: var(--muted); font-size: 8.5px; }
+.compass-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+.compass-guess { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 4; opacity: 0.8; }
+.compass-empty { fill: var(--muted); font-size: 10px; }
+.compass-caption { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 14px; }
+.chip.muted { border-style: dashed; background: var(--slot); color: var(--muted); }
+.chip-key { font-weight: 600; }
+.chip-note { color: var(--muted); font-size: 12px; }
+.breakdown { display: grid; gap: 20px; }
+.breakdown-head, .breakdown-row { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; align-items: center; gap: 12px; }
+.breakdown-head { align-items: end; margin-bottom: 6px; }
+.breakdown-head h3 { margin: 0; }
+.breakdown-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.breakdown ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.breakdown-row { font-size: 14px; }
+.lean-track { position: relative; display: block; height: 10px; border-radius: 999px; background: var(--slot); }
+.lean-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; transform: translateX(-1px); background: var(--border); }
+.lean-fill { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: 0.75; }
+.lean-fill.liberal { right: 50%; border-radius: 999px 0 0 999px; }
+.lean-fill.conservative, .lean-fill.center { left: 50%; border-radius: 0 999px 999px 0; }
+.lean-unsure { color: var(--muted); font-size: 13px; font-style: italic; }
+.breakdown-group .hint { margin-top: 8px; }
+.summary-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 32px; }
+.top-issues { margin: 0; padding-left: 24px; }
+.top-issues li { margin-bottom: 6px; }
+.top-issues li::marker { color: var(--muted); font-weight: 600; }
+@media (max-width: 760px) { .views { grid-template-columns: 1fr; } }
+
+/* Profile page (SPEC section 9). */
+.profile-header h1 { margin: 0; }
+.profile-meta { margin: 4px 0 0; font-weight: 500; }
+.section-nav { position: sticky; top: 0; z-index: 10; margin-top: 8px; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--border); }
+.section-nav ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.section-nav a { display: block; padding: 6px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.section-nav a:hover { background: var(--slot); color: var(--fg); }
+.section-nav a[aria-current="true"] { background: var(--accent); color: var(--accent-fg); }
+.profile section[id] { scroll-margin-top: 64px; }
+.topic-groups { display: grid; gap: 8px; }
+.topic-group { border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.topic-group > summary { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.topic-group > summary::-webkit-details-marker { display: none; }
+.topic-group > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform 120ms ease; }
+.topic-group[open] > summary::before { transform: rotate(45deg); }
+.topic-group[open] > summary { border-bottom: 1px solid var(--border); }
+.topic-group > summary h3 { flex: 1; margin: 0; }
+.topic-count { color: var(--muted); font-size: 14px; }
+.topic-group ul { margin: 0; padding: 0 16px; list-style: none; }
+.answer-row { padding: 12px 0; }
+.answer-row + .answer-row { border-top: 1px solid var(--slot); }
+.answer-text { margin: 0 0 8px; }
+.answer-meta { display: flex; align-items: center; gap: 12px; }
+.pill { display: inline-block; padding: 2px 12px; border-radius: 999px; background: var(--over); color: var(--accent); font-size: 14px; font-weight: 600; }
+.pill.muted { background: var(--slot); color: var(--muted); font-weight: 500; }
+.district-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.district-list div { padding: 12px 16px; border-radius: 8px; background: var(--slot); }
+.district-list dt { color: var(--muted); font-size: 13px; }
+.district-list dd { margin: 0; font-size: 20px; font-weight: 600; }
+.action-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.action-row .hint { margin-top: 2px; }
+.danger-zone { margin-top: 16px; padding: 16px; border: 1px solid var(--danger); border-radius: 8px; background: var(--danger-bg); }
+.save-bar { position: sticky; bottom: 16px; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 16px; border-radius: 10px; background: var(--fg); color: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+.save-bar.saved { justify-content: center; }
+.save-bar-text { margin: 0; font-weight: 500; }
 
 /* Ballot View (BALLOTVIEW_SPEC.md section 8). No party colors or icons (section 11). */
 .ballot { max-width: 800px; }
@@ -125,7 +195,7 @@ a.chat-marker { text-decoration: none; }
 .dashboard h4 { font-size: 16px; margin: 0 0 4px; }
 .dashboard section > h3 { margin-top: 16px; }
 @media print {
-  .nav, .no-print { display: none !important; }
+  .nav, .no-print, .section-nav, .save-bar { display: none !important; }
   body { background: #fff; color: #000; }
   .page { max-width: none; padding: 0; }
   .card, .panel { border-color: #888; break-inside: avoid; }

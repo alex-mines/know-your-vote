@@ -13,7 +13,7 @@ export interface SummaryView {
   importanceUnsure: string[];
 }
 
-function topicSignedMean(answers: Answer[], topicId: string): number | null {
+export function topicLean(answers: Answer[], topicId: string): number | null {
   const values = statementsForTopic(topicId).flatMap((s) => {
     const stance = stanceOf(answers, s.id);
     return stance === null || s.direction === 0 ? [] : [signedValue(stance as Stance, s.direction)];
@@ -25,7 +25,7 @@ export function axisSentence(answers: Answer[], axis: AxisId): string {
   const result = computeAxis(answers, axis);
   if (result.score === null) return `There were not enough answers to describe your ${axis} views.`;
   const perTopic = TOPICS.filter((t) => t.axis === axis).flatMap((t) => {
-    const value = topicSignedMean(answers, t.id);
+    const value = topicLean(answers, t.id);
     return value === null ? [] : [{ name: lowerFirst(t.name), value }];
   });
   if (result.label === "Mixed") {
