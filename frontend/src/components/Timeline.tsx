@@ -73,7 +73,7 @@ export function Timeline({ state, onChange }: Props) {
         onDragLeave={() => setOver(null)}
         onDrop={(event) => drop(event, { kind: "gap", index })}
       >
-        {isEnd && <span className="slot">{index === 0 ? "Drag an issue here" : "New column"}</span>}
+        {isEnd && <span className="slot">{index === 0 ? "Drag an issue here" : "New row"}</span>}
       </li>
     );
   };
@@ -93,33 +93,37 @@ export function Timeline({ state, onChange }: Props) {
       >
         {state.tray.map((id) => card(id))}
       </ul>
-      <div className="track-axis" aria-hidden="true">
-        <span>Most important</span>
-        <span className="axis-line" />
-        <span>Least important</span>
+      <div className="track-wrap">
+        <div className="track-axis" aria-hidden="true">
+          <span>Most important</span>
+          <span className="axis-line" />
+          <span>Least important</span>
+        </div>
+        <ol className="track" data-testid="track" aria-label="Issues from most important to least important">
+          {gap(0)}
+          {state.columns.map((column, index) => (
+            <Fragment key={column.join("|")}>
+              <li
+                className={`column${over === `col-${index}` ? " over" : ""}`}
+                data-testid={`column-${index}`}
+                onDragOver={(event) => allowDrop(event, `col-${index}`)}
+                onDragLeave={() => setOver(null)}
+                onDrop={(event) => drop(event, { kind: "column", index })}
+              >
+                <ul>
+                  {column.map((id) => card(id))}
+                  <li className="slot tie-slot" aria-hidden="true">
+                    Drop here to tie
+                  </li>
+                </ul>
+              </li>
+              {gap(index + 1)}
+            </Fragment>
+          ))}
+        </ol>
       </div>
-      <ol className="track" data-testid="track" aria-label="Issues from most important to least important">
-        {gap(0)}
-        {state.columns.map((column, index) => (
-          <Fragment key={column.join("|")}>
-            <li
-              className={`column${over === `col-${index}` ? " over" : ""}`}
-              data-testid={`column-${index}`}
-              onDragOver={(event) => allowDrop(event, `col-${index}`)}
-              onDragLeave={() => setOver(null)}
-              onDrop={(event) => drop(event, { kind: "column", index })}
-            >
-              <ul>{column.map((id) => card(id))}</ul>
-              <span className="slot tie-slot" aria-hidden="true">
-                Drop here to tie
-              </span>
-            </li>
-            {gap(index + 1)}
-          </Fragment>
-        ))}
-      </ol>
       <p className="hint">
-        Drag issues onto the track. Issues in the same column count as equally important. Issues left in Not placed yet
+        Drag issues onto the track. Issues in the same row count as equally important. Issues left in Not placed yet
         count as not sure. Drag an issue back to the top area to remove it from the track.
       </p>
       <ul className="timeline-feedback" data-testid="timeline-feedback" aria-live="polite">

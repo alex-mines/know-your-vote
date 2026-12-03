@@ -79,7 +79,7 @@ describe("Timeline", () => {
     start([], ["guns"]);
     expect(screen.getByTestId("gap-0")).toHaveTextContent("Drag an issue here");
     dragCard("guns", "gap-0");
-    expect(screen.getByTestId("gap-1")).toHaveTextContent("New column");
+    expect(screen.getByTestId("gap-1")).toHaveTextContent("New row");
     expect(screen.getByTestId("gap-0").textContent).toBe("");
   });
 
