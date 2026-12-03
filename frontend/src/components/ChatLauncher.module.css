@@ -1,0 +1,20 @@
+/* The chat pop-up on the Detail View. Colors come from the globals.css variables. */
+.launcher { position: fixed; right: 24px; bottom: 24px; z-index: 20; border-radius: 999px; padding: 10px 18px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); }
+.panel { position: fixed; right: 24px; bottom: 80px; z-index: 20; width: min(420px, calc(100vw - 48px)); height: min(600px, calc(100vh - 120px)); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22); }
+.panel[hidden] { display: none; }
+.panel:focus { outline: none; }
+.panel:focus-visible { outline: 2px solid var(--accent); }
+.close { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 4px 10px; }
+.body { flex: 1; overflow-y: auto; border-radius: 12px; }
+/* ChatPanel draws its own card; inside the pop-up the pop-up is the card. Its heading leaves room for Close. */
+.body > :global(.card) { border: 0; border-radius: 0; background: transparent; }
+.body :global(#chat-title) { padding-right: 72px; }
+
+@media (max-width: 600px) {
+  .launcher { right: 12px; bottom: 12px; }
+  .panel { right: 8px; left: 8px; bottom: 64px; width: auto; height: calc(100vh - 80px); }
+}
+
+@media print {
+  .launcher, .panel { display: none !important; }
+}

@@ -1,6 +1,6 @@
 # Welcome Survey and User Profile Page: Specification
 
-Owner: Aaron. Status: v1.0, implemented. Last updated 2026-11-29.
+Owner: Aaron. Status: v1.0, implemented. Last updated 2026-11-30.
 
 This spec matches the survey and profile code in `frontend/` and `backend/`. Section 17 lists every place where the build differs from the first draft, and section 18 explains how to run and test the module.
 
@@ -495,10 +495,10 @@ The rate limit key is the last entry of `X-Forwarded-For` (the Next.js proxy app
 This covers the whole repository. Module details are in BALLOTVIEW_SPEC.md and RESEARCH_SPEC.md.
 
 ```
-frontend/   Next.js app (survey, profile, route guard, Ballot View, tests)
+frontend/   Next.js app (survey, profile, route guard, Ballot View, Dashboard, chat panel, tests)
   src/content/survey-content.json   single source for topics, statements, context items
   src/lib/        pure logic: scoring, summary, timeline, surveyFlow, profileStore, routing, api,
-                  contests, savedStore, countyClerks, researched
+                  contests, savedStore, countyClerks, researched, chat
   src/components/ UI components and their tests
   scripts/sync-contests.mjs         copies the contest file and county table into src/content/
 backend/    FastAPI app (geocode, helper, profile mirror, research agent and chat, tests)

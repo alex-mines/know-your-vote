@@ -1,0 +1,751 @@
+{
+  "balance": {
+    "balanced": true,
+    "center": 4,
+    "left": 2,
+    "note": null,
+    "right": 0,
+    "unrated": 2
+  },
+  "built_at": "2026-11-25T19:14:40.225815+00:00",
+  "candidate": null,
+  "conflicts": [
+    {
+      "about": "Sources disagree on how many mail ballots could be flagged or rejected. Opponents estimate 10% to 50% could be set aside for fixing. The county clerks association's director called the 50% figure 'ridiculous', and the proponent says other states' rates don't apply because Colorado allows more time and more ways to fix a ballot.",
+      "claim_ids": [
+        "aa5",
+        "s5",
+        "af5"
+      ]
+    }
+  ],
+  "contest_id": "co-2026-amendment-84",
+  "contest_type": "measure",
+  "gaps": [
+    {
+      "about": "The CPR News and Axios Denver voter guides on Amendment 84 could not be read (HTTP 403), so their reporting is not included.",
+      "searched_for": "CPR and Axios coverage of Amendment 84"
+    },
+    {
+      "about": "No campaign website for the supporting committee (Colorado Voter Trust Initiative) was found. Supporters' arguments come from the Blue Book, news coverage, and a proponents' op-ed.",
+      "searched_for": "Colorado Voter Trust Initiative / Yes on 84 campaign website"
+    },
+    {
+      "about": "The Secretary of State's list of committees for Amendment 84 also shows Watchdog for the People and several unnamed entries under 'Oppose'. No reporting was found on their activity or funding for this measure.",
+      "searched_for": "Secretary of State registered issue committees for Amendment 84"
+    },
+    {
+      "about": "The ultimate donors behind the groups funding both the support committee and the main opposition committee are not publicly disclosed.",
+      "searched_for": "Funding sources of Colorado Voter Trust Initiative and Defend Our Ballots"
+    },
+    {
+      "about": "Research stopped at the budget limit.",
+      "searched_for": "page budget"
+    }
+  ],
+  "measure": {
+    "arguments_against": [
+      {
+        "citations": [
+          {
+            "quote": "The measure adds an unnecessary burden to voting, without meaningfully improving election security.",
+            "source_id": "s5",
+            "verified": true
+          },
+          {
+            "quote": "The measure could result in eligible voters’ ballots not being counted due to minor mistakes when submitting their mail ballot.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "aa1",
+        "text": "Opponents say the measure adds an unnecessary burden without meaningfully improving security, and that eligible voters' ballots could go uncounted over minor mistakes.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Opponents say the proposal adds privacy concerns for voters without further securing Colorado’s election process.",
+            "source_id": "s6",
+            "verified": true
+          },
+          {
+            "quote": "Opponents of Amendment 84 say Colorado’s current signature verification system is effective and secure and argue that Amendment 84 could expose voters to identity theft.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "aa2",
+        "text": "Opponents say writing ID numbers on envelopes raises privacy concerns and could expose voters to identity theft.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "The current signature verification process is effective, secure and convenient for voters and it successfully identifies the rare cases when ineligible individuals attempt to submit a mail ballot.",
+            "source_id": "s5",
+            "verified": true
+          },
+          {
+            "quote": "They also say it could slow down ballot counting and undermine confidence in mail voting, which was used by 92% of Colorado voters in 2024.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "aa3",
+        "text": "Opponents say the current signature process is effective and secure and already catches the rare ineligible ballot. They also say the change could slow ballot counting.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "After Texas adopted its ID requirements, the rejection rate for mail ballots surged to 11.6% in the 2022 primary election, up from 0.9% in the 2020 election, the Voting Rights Lab said.",
+            "source_id": "s11",
+            "verified": true
+          },
+          {
+            "quote": "The rejection rate in the 2024 general election was 3.5%.",
+            "source_id": "s11",
+            "verified": true
+          }
+        ],
+        "id": "aa4",
+        "text": "Opponents point to other states: after Texas added similar ID-number rules, its mail ballot rejection rate rose to 11.6% in the 2022 primary, up from 0.9% in 2020. It later fell to about 3.5%.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Opponents of Amendment 84 estimate between 10% to 50% of Colorado mail ballots could be set aside for “curing” if the measure passes.",
+            "source_id": "s11",
+            "verified": true
+          }
+        ],
+        "id": "aa5",
+        "text": "Opponents estimate that 10% to 50% of Colorado mail ballots could be set aside for fixing if the measure passes.",
+        "topic_ids": [
+          "elections"
+        ]
+      }
+    ],
+    "arguments_for": [
+      {
+        "citations": [
+          {
+            "quote": "Additional voter verification for mail ballots strengthens election security while preserving convenient access to voting. Government-issued identification documents are more consistent and less subjective than the current signature verification process.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "af1",
+        "text": "Supporters say a second check strengthens election security while keeping voting convenient, because ID numbers are more consistent and less subjective than signature matching.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Many online accounts require some form of two-step verification.",
+            "source_id": "s13",
+            "verified": true
+          },
+          {
+            "quote": "Still, signatures can change over time, and the process leans heavily on one piece of information.",
+            "source_id": "s13",
+            "verified": true
+          }
+        ],
+        "id": "af2",
+        "text": "The proponents compare the measure to two-step verification used for banking and online accounts. They say signatures can change over time and the current process leans on one piece of information.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Most voters already have an eligible identification card, or know their Social Security number. If a voter does not have one of the required forms of identification to complete their mail ballot, they can choose to vote in person using several identification options.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "af3",
+        "text": "Supporters say most voters already have an eligible ID or know their Social Security number, and voters without one can vote in person using other forms of ID.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Adding a convenient form of additional verification for mail ballots promotes public confidence that election officials will not count ineligible ballots.",
+            "source_id": "s5",
+            "verified": true
+          }
+        ],
+        "id": "af4",
+        "text": "Supporters say the added verification would raise public confidence that ineligible ballots are not counted.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "In Texas, for example, voters only have three days to fix any problems flagged with their ballot, Broerman said. Colorado voters who need to follow up not only have more time but would have multiple ways to provide their ID information, including by text message, he said.",
+            "source_id": "s11",
+            "verified": true
+          }
+        ],
+        "id": "af5",
+        "text": "Broerman says other states' rejection rates are not a fair comparison. He notes that Texas gives voters only three days to fix problems, while Colorado voters would have more time and several ways to provide ID, including by text message.",
+        "topic_ids": [
+          "elections"
+        ]
+      }
+    ],
+    "fiscal_impact": [
+      {
+        "citations": [
+          {
+            "quote": "The amendment would increase spending by up to $2.7 million during the 2026-2027 fiscal year, which ends June 30, and by $1.2 million annually in future years, divided between state and local governments, the state voter guide said.",
+            "source_id": "s4",
+            "verified": true
+          }
+        ],
+        "id": "f1",
+        "text": "Nonpartisan legislative staff estimate that state and local spending would rise by up to $2.7 million in budget year 2026-27 and by $1.2 million a year after that, split between state and local governments.",
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Checking identification numbers provided by voters would increase required staffing hours and overtime spending during elections, the analysts say.",
+            "source_id": "s7",
+            "verified": true
+          },
+          {
+            "quote": "Most of the new spending would fall to counties but they could be reimbursed by the state for about 45% of their spending, according to the analysts.",
+            "source_id": "s7",
+            "verified": true
+          }
+        ],
+        "id": "f2",
+        "text": "Most of the cost would fall on counties, for extra staff hours and overtime to check ID numbers. The state would reimburse about 45% of county costs.",
+        "topic_ids": [
+          "taxes_spending"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "outreach and communication campaign at a cost of $100,000 in state budget year 2026-27 and",
+            "source_id": "s2",
+            "verified": true
+          },
+          {
+            "quote": "To cover the costs in the Department of State discussed above, business filing fees may need to",
+            "source_id": "s2",
+            "verified": true
+          }
+        ],
+        "id": "f3",
+        "text": "The Department of State would run a voter outreach campaign costing $100,000 in 2026-27. Business filing fees may need to rise to cover the department's costs.",
+        "topic_ids": [
+          "taxes_spending",
+          "business_labor"
+        ]
+      }
+    ],
+    "full_text_url": "https://leg.colorado.gov/ballots/mail-ballot-voter-identification-2",
+    "no_effect": [
+      {
+        "citations": [
+          {
+            "quote": "A vote no would mean mail ballots would require only a voter’s signature – identification numbers would not be required in order for ballots to be counted by county clerks and recorders.",
+            "source_id": "s9",
+            "verified": true
+          }
+        ],
+        "id": "n1",
+        "text": "A no vote keeps the current signature-only system, in which no ID number is needed for a mail ballot to be counted.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "Election officials compare signatures on ballot envelopes with signatures already on file in state records.",
+            "source_id": "s5",
+            "verified": true
+          },
+          {
+            "quote": "found, the signature is then reviewed by two election judges of different political parties. If they",
+            "source_id": "s2",
+            "verified": true
+          }
+        ],
+        "id": "n2",
+        "text": "Under current law, election officials compare the envelope signature with signatures on file. A possible mismatch is reviewed by two election judges from different political parties.",
+        "topic_ids": [
+          "elections"
+        ]
+      }
+    ],
+    "number": "Amendment 84",
+    "opponents": [
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Defend Our Ballots, an issue committee registered to oppose Amendment 84, reported spending $75,000 as of Oct. 14. Its largest donor is a Denver-based dark-money nonprofit of the same name.",
+                "source_id": "s10",
+                "verified": true
+              }
+            ],
+            "id": "op1",
+            "text": "The registered opposition committee had reported spending $75,000 as of Oct. 14. Its largest donor is a Denver-based nonprofit of the same name that does not disclose its donors.",
+            "topic_ids": []
+          },
+          {
+            "citations": [
+              {
+                "quote": "“Every extra step is a place where a valid vote gets lost – and the voters most likely to be tripped up are the ones who rely on mail ballots most,” the organization said on its website.",
+                "source_id": "s9",
+                "verified": true
+              }
+            ],
+            "id": "op2",
+            "text": "The committee says every extra step is a chance for a valid vote to be lost, especially for voters who rely most on mail ballots.",
+            "topic_ids": [
+              "elections"
+            ]
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "Defend Our Ballots Issue Committee"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Vote Common Sense, a coalition of liberal groups, including environmental, labor and abortion rights organizations, that are opposing a range of ballot proposals, including Amendment 84, had raised about $495,000 through mid-September.",
+                "source_id": "s7",
+                "verified": true
+              },
+              {
+                "quote": "Vote Common Sense, a committee funded by a wide range of left-leaning advocacy groups, has also spent $130,112 to oppose a slate of nine conservative ballot measures than includes Amendment 84.",
+                "source_id": "s10",
+                "verified": true
+              }
+            ],
+            "id": "op3",
+            "text": "Vote Common Sense is a coalition of liberal groups opposing several ballot measures, including Amendment 84. It had raised about $495,000 through mid-September and had spent $130,112 opposing nine measures.",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "Vote Common Sense"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Opponents include the League of Women Voters of Colorado, Common Cause Colorado and the advocacy arm of Courageous Colorado",
+                "source_id": "s7",
+                "verified": true
+              },
+              {
+                "quote": "This measure sounds like a simple identification requirement, but in practice it creates a new way for eligible voters to lose their vote over a clerical mismatch",
+                "source_id": "s9",
+                "verified": true
+              }
+            ],
+            "id": "op4",
+            "text": "The League of Women Voters of Colorado opposes the measure, along with Common Cause Colorado and the advocacy arm of Courageous Colorado. The League says eligible voters could lose their vote over a clerical mismatch.",
+            "topic_ids": [
+              "elections"
+            ]
+          }
+        ],
+        "kind": "organization",
+        "name": "League of Women Voters of Colorado"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Denver Clerk Paul Lopez thinks the rejection rate could be high because people would be hesitant to include their identification numbers.",
+                "source_id": "s11",
+                "verified": true
+              }
+            ],
+            "id": "op5",
+            "text": "Denver Clerk and Recorder Paul Lopez expects a high rejection rate because people would hesitate to write ID numbers on their envelopes.",
+            "topic_ids": [
+              "elections"
+            ]
+          }
+        ],
+        "kind": "person",
+        "name": "Denver Clerk Paul Lopez"
+      }
+    ],
+    "summary": [
+      {
+        "citations": [
+          {
+            "quote": "Voters in federal and state elections would be required to include the last four digits of a government-issued identification number — their Social Security number, a Colorado driver’s license number or a state ID card number — on the envelope when submitting their mail ballot.",
+            "source_id": "s4",
+            "verified": true
+          }
+        ],
+        "id": "s1",
+        "text": "Amendment 84 would change the Colorado Constitution so that, in federal and state elections, mail voters must write the last four digits of their Social Security number, Colorado driver's license number, or state ID card number on the ballot envelope, in addition to signing it.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "The ballot would not be counted unless the voter corrected the information within eight days of Election Day, according to the state’s Blue Book voter guide.",
+            "source_id": "s4",
+            "verified": true
+          },
+          {
+            "quote": "Alternately, a voter may provide a copy of a U.S. passport, a U.S. military",
+            "source_id": "s2",
+            "verified": true
+          }
+        ],
+        "id": "s2",
+        "text": "If the number is missing or does not match the state voter registration database, the county must contact the voter. The ballot is not counted unless the voter fixes the problem within eight days of Election Day. To fix it, voters may also use a U.S. passport, military ID, or tribal photo ID.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "No. The measure does not change the forms of identification that may be presented when",
+            "source_id": "s2",
+            "verified": true
+          }
+        ],
+        "id": "s3",
+        "text": "The measure does not change the forms of ID accepted for in-person voting at voter service and polling centers.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "The state constitutional amendment will need at least 55% support from voters to pass in the Nov. 3 election.",
+            "source_id": "s4",
+            "verified": true
+          },
+          {
+            "quote": "In 2024, 92% of all ballots cast in Colorado were mail ballots, most of which were deposited in drop boxes, according to the state voter guide.",
+            "source_id": "s4",
+            "verified": true
+          }
+        ],
+        "id": "s4",
+        "text": "Because it amends the constitution, the measure needs at least 55% of the vote to pass. In 2024, 92% of Colorado ballots were cast by mail.",
+        "topic_ids": [
+          "elections"
+        ]
+      },
+      {
+        "citations": [
+          {
+            "quote": "The Colorado County Clerks Association has not taken a position on Amendment 84.",
+            "source_id": "s11",
+            "verified": true
+          },
+          {
+            "quote": "the association’s executive director, Matt Crane, a Republican who served as Arapahoe County’s clerk, said the estimate of 50% rejection rate was “ridiculous.”",
+            "source_id": "s11",
+            "verified": true
+          },
+          {
+            "quote": "About 99% of voters already have a number listed in the system now, he said.",
+            "source_id": "s11",
+            "verified": true
+          }
+        ],
+        "id": "s5",
+        "text": "The Colorado County Clerks Association has not taken a position. Its executive director, Matt Crane, called opponents' estimate of a 50% rejection rate \"ridiculous.\" He said about 99% of voters already have an ID number in the registration system.",
+        "topic_ids": [
+          "elections"
+        ]
+      }
+    ],
+    "supporters": [
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "A committee organized to pass the initiative, the Colorado Voter Trust Initiative, had raised $4.2 million through mid September from three groups that use shipping stores as their addresses, two of them in the Washington, D.C., area and one in Colorado Springs.",
+                "source_id": "s7",
+                "verified": true
+              }
+            ],
+            "id": "sp1",
+            "text": "The issue committee organized to pass the measure had raised $4.2 million by mid-September. The money came from groups that list shipping stores as their addresses.",
+            "topic_ids": []
+          },
+          {
+            "citations": [
+              {
+                "quote": "More than $5.7 million in dark money has been spent to convince voters to back Amendment 84",
+                "source_id": "s10",
+                "verified": true
+              },
+              {
+                "quote": "has received all of its funding from four entities: the Texas-based American Prosperity Caucus, which contributed $2.4 million; the Coalition for American Prosperity and Growth, which contributed $2.2 million and is based in Colorado Springs;",
+                "source_id": "s10",
+                "verified": true
+              }
+            ],
+            "id": "sp2",
+            "text": "By late October, more than $5.7 million had been spent backing the measure, all of it from four groups that do not disclose their donors. The largest were the Texas-based American Prosperity Caucus ($2.4 million) and the Coalition for American Prosperity and Growth ($2.2 million).",
+            "topic_ids": []
+          }
+        ],
+        "kind": "issue_committee",
+        "name": "Colorado Voter Trust Initiative"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "The proposed amendment was filed by former Colorado deputy secretary of state Suzanne Taheri, a lawyer at West Group, a Colorado law firm that works for conservative candidates and causes, and Chuck Broerman, a Republican and former top elections official in El Paso County.",
+                "source_id": "s7",
+                "verified": true
+              }
+            ],
+            "id": "sp3",
+            "text": "The measure was filed by Suzanne Taheri, a former deputy secretary of state and West Group lawyer, and Chuck Broerman, a Republican and former El Paso County elections official.",
+            "topic_ids": []
+          },
+          {
+            "citations": [
+              {
+                "quote": "“Colorado’s elections work well — this proposal makes them stronger, using a very common form of identification,” Broerman said.",
+                "source_id": "s7",
+                "verified": true
+              }
+            ],
+            "id": "sp4",
+            "text": "Broerman says Colorado's elections work well and the measure would make them stronger using a common form of ID.",
+            "topic_ids": [
+              "elections"
+            ]
+          }
+        ],
+        "kind": "person",
+        "name": "Chuck Broerman and Suzanne Taheri (proponents)"
+      },
+      {
+        "claims": [
+          {
+            "citations": [
+              {
+                "quote": "Amendment 84 protects voters against the vulnerabilities that occur when ballots are mailed to an outdated address and should increase faith in our election process.",
+                "source_id": "s12",
+                "verified": true
+              }
+            ],
+            "id": "sp5",
+            "text": "The Independence Institute, a free-market think tank, supports the measure. It says the measure protects against problems that arise when ballots are mailed to outdated addresses and would increase faith in elections.",
+            "topic_ids": [
+              "elections"
+            ]
+          }
+        ],
+        "kind": "organization",
+        "name": "Independence Institute"
+      }
+    ],
+    "title": "Mail Ballot Voter Identification",
+    "topic_ids": [
+      "elections",
+      "taxes_spending",
+      "business_labor"
+    ],
+    "yes_effect": [
+      {
+        "citations": [
+          {
+            "quote": "A vote yes would mean mail ballots won’t be counted without both a verified signature and identification numbers.",
+            "source_id": "s9",
+            "verified": true
+          }
+        ],
+        "id": "y1",
+        "text": "A yes vote means a mail ballot will not be counted unless it has both a verified signature and an ID number.",
+        "topic_ids": [
+          "elections"
+        ]
+      }
+    ]
+  },
+  "model": "claude-opus-5-5",
+  "outcome": null,
+  "prompt_version": "research-2026-11-20.1",
+  "schema_version": 2,
+  "sources": [
+    {
+      "domain": "leg.colorado.gov",
+      "id": "s2",
+      "kind": "official",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "leg.colorado.gov",
+      "published_at": null,
+      "retrieved_at": "2026-11-25T19:12:31.232756+00:00",
+      "title": "Amendment 84: Mail Ballot Voter Identification",
+      "url": "https://leg.colorado.gov/ballots/mail-ballot-voter-identification-2/files/blue-book"
+    },
+    {
+      "domain": "denverpost.com",
+      "id": "s4",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/denver-post-media-bias",
+      "outlet": "The Denver Post",
+      "published_at": "2026-10-03",
+      "retrieved_at": "2026-11-25T19:12:39.365324+00:00",
+      "title": "Amendment 84 would add ID requirement to Colorado’s mail voting system",
+      "url": "https://www.denverpost.com/2026/10/03/colorado-amendment-84-mail-voting-id/"
+    },
+    {
+      "domain": "coloradopolitics.com",
+      "id": "s5",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-politics-media-bias",
+      "outlet": "Colorado Politics",
+      "published_at": "2026-10-02",
+      "retrieved_at": "2026-11-25T19:12:39.435648+00:00",
+      "title": "Amendment 84 | ID requirements for mail ballots",
+      "url": "https://www.coloradopolitics.com/2026/10/02/identification-voting-ballot-colorado-amendment-84/"
+    },
+    {
+      "domain": "coloradonewsline.com",
+      "id": "s6",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-newsline-media-bias",
+      "outlet": "Colorado Newsline",
+      "published_at": "2026-10-09",
+      "retrieved_at": "2026-11-25T19:12:39.583509+00:00",
+      "title": "Amendment 84 | Voter Guide: 2026 Colorado general election • Colorado",
+      "url": "https://coloradonewsline.com/voter-guides/ballot-measures/amendment-84/"
+    },
+    {
+      "domain": "coloradosun.com",
+      "id": "s7",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-sun-media-bias",
+      "outlet": "The Colorado Sun",
+      "published_at": "2026-10-03",
+      "retrieved_at": "2026-11-25T19:12:47.712994+00:00",
+      "title": "Amendment 84: Colorado voters would be forced to put Social Security, driver’s license numbers on their ballots",
+      "url": "https://coloradosun.com/2026/10/03/amendment-84-explained-ballot-id-numbers/"
+    },
+    {
+      "domain": "durangoherald.com",
+      "id": "s9",
+      "kind": "news",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "Durango Herald",
+      "published_at": "2026-10-09",
+      "retrieved_at": "2026-11-25T19:12:48.329139+00:00",
+      "title": "Amendment 84: increased identification on mail ballots",
+      "url": "https://www.durangoherald.com/articles/news/amendment-84-increased-identification-on-mail-ballots/"
+    },
+    {
+      "domain": "coloradonewsline.com",
+      "id": "s10",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-newsline-media-bias",
+      "outlet": "Colorado Newsline",
+      "published_at": "2026-10-27",
+      "retrieved_at": "2026-11-25T19:12:52.700344+00:00",
+      "title": "Millions in 'dark money' spent to influence votes on Colorado ballot measures | Colorado Newsline",
+      "url": "https://coloradonewsline.com/2026/10/27/millions-dark-money-colorado-ballot-measures/"
+    },
+    {
+      "domain": "coloradosun.com",
+      "id": "s11",
+      "kind": "news",
+      "lean": "lean_left",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-sun-media-bias",
+      "outlet": "The Colorado Sun",
+      "published_at": "2026-10-21",
+      "retrieved_at": "2026-11-25T19:12:52.747585+00:00",
+      "title": "Rejection rates jumped in states that began requiring ID numbers on ballots. Colorado could be next.",
+      "url": "https://coloradosun.com/2026/10/21/amendment-84-other-states-ballot-rejections/"
+    },
+    {
+      "domain": "i2i.org",
+      "id": "s12",
+      "kind": "advocacy",
+      "lean": "unrated",
+      "lean_provenance": "none",
+      "lean_url": null,
+      "outlet": "Independence Institute",
+      "published_at": "2026-09-29",
+      "retrieved_at": "2026-11-25T19:12:56.493832+00:00",
+      "title": "2026 Voter Guide - Independence Institute",
+      "url": "https://i2i.org/2026-voter-guide/"
+    },
+    {
+      "domain": "coloradopolitics.com",
+      "id": "s13",
+      "kind": "news",
+      "lean": "center",
+      "lean_provenance": "AllSides, checked 2026-11-12",
+      "lean_url": "https://www.allsides.com/news-source/colorado-politics-media-bias",
+      "outlet": "Colorado Politics",
+      "published_at": "2026-04-08",
+      "retrieved_at": "2026-11-25T19:12:59.772295+00:00",
+      "title": "Update, safeguard Colorado’s mail ballot with voter ID | PODIUM",
+      "url": "https://www.coloradopolitics.com/2026/04/08/update-safeguard-colorados-mail-ballot-with-voter-id-podium/"
+    }
+  ],
+  "sources_before": "2026-11-03"
+}

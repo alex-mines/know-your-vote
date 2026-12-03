@@ -2,16 +2,16 @@
 
 Web app with AI agents that helps Colorado voters understand their personal ballot for the 2026 midterm. Built for CSCI 498E/598E P4 (group full-stack agent project, Colorado School of Mines, Fall 2026).
 
-Status on `main` as of 2026-11-30:
+Status on `main` as of 2026-12-01:
 
 | Part | Status |
 |---|---|
 | Welcome Survey and User Profile Page | Built. [SPEC.md](SPEC.md) covers how they work and how to run and test them. |
-| Research agent and chat | Backend built: `GET /research/{contest_id}`, `POST /chat` with web search, and a prebuild script; all 33 contests have been prebuilt. The Ballot View checks for stored research. The chat panel component (`ChatPanel.tsx`) is built and goes on the Detail View, which does not exist yet. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
-| Evaluation | 30-question set, runner and judge built in `backend/eval/`. Results in [EVAL.md](EVAL.md): 96% of the chat's claims are supported by sources, against 39 to 43% for a no-retrieval baseline. No GitHub Actions workflow yet. |
+| Research agent and chat | Backend built: `GET /research/{contest_id}`, `POST /chat` with web search, and a prebuild script. The Ballot View calls `GET /research` for its "Researched" badge. The chat panel component (`ChatPanel.tsx`) is built, but no page shows it until the Detail View exists. See [RESEARCH_SPEC.md](RESEARCH_SPEC.md). |
+| Evaluation | 30-question set, runner and judge built in `backend/eval/`. Full run results in [EVAL.md](EVAL.md). No GitHub Actions workflow yet. |
 | Ballot View | Built: contest file, county clerk table, resolver, saved list and the `/ballot` page. Opening an item shows a 404 until the Detail View exists, and county links are only partly checked. See [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md). |
 | Comparison agent and Detail View | Not on `main`. |
-| Dashboard and PDF export | Not on `main`. |
+| Dashboard and PDF export | Built: `/dashboard` lists the saved contests with their official text, the alignment summary and "Redo survey". "Export PDF" prints the page through the browser. See [BALLOTVIEW_SPEC.md](BALLOTVIEW_SPEC.md) section 8.10. |
 
 To run and test what is built, see [SPEC.md](SPEC.md) section 18. See [outline.md](outline.md) for the full project plan.
 
@@ -53,5 +53,5 @@ Canvas is the system of record for deadlines.
 |---|---|
 | Welcome Survey / User Profile Page | Aaron |
 | Research Agent / Chatbot | Chris |
-| Ballot View | Alex |
+| Ballot View, Dashboard and PDF export | Alex |
 | Comparison Agent and Candidate/Prop Detail View | Varsha |

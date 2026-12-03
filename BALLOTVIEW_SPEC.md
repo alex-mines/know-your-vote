@@ -1,6 +1,6 @@
 # Ballot View: Specification
 
-Owner: Alex. Status: v0.1, implemented: the contest file and its build script, the county clerk table, the resolver, the saved list store, the `/ballot` page and the "Researched" badge, with their tests. The detail route it links to is not built (Varsha), so opening an item shows a 404. The badge has not been tried against a running research backend. County links are only partly checked (section 5.2). Last updated 2026-11-29.
+Owner: Alex. Status: v0.1, implemented: the contest file and its build script, the county clerk table, the resolver, the saved list store, the `/ballot` page, the "Researched" badge and the `/dashboard` page with PDF export, with their tests. The detail route it links to is not built (Varsha), so opening an item shows a 404. The badge was checked against a running research backend with the prebuilt results on 2026-11-30 (RESEARCH_SPEC.md status line). County links are only partly checked (section 5.2). The printed PDF has not been checked by hand in a browser. Last updated 2026-12-01.
 
 This spec covers the Ballot View and the shared contest list. It follows the submitted proposal and [outline.md](outline.md) section 3.2, except for chat placement (section 8.5). The profile it reads is in [SPEC.md](SPEC.md). The research agent and chatbot are in [RESEARCH_SPEC.md](RESEARCH_SPEC.md). Items marked **[OPEN]** need a decision, and most of them need a teammate (section 16).
 
@@ -17,9 +17,10 @@ In scope:
 4. Ballot View page (route `/ballot`).
 5. Saved list store (shared frontend module).
 6. "Researched" badge from the research cache.
+7. Dashboard (route `/dashboard`) and PDF export (outline section 3.6, section 8.10). Owner: Alex (decided 2026-12-01).
 
 Out of scope:
-1. Dashboard and PDF export (outline section 3.6). **[OPEN]** owner (section 16, item 3).
+1. Vote choices per contest. The Dashboard lists saved contests; it does not record how the user plans to vote (decided 2026-12-01).
 2. Detail view and comparison (Varsha). This module only links to `/ballot/{contest_id}`.
 3. Research agent, chat agent, chat stream and chat panel component (Chris). The panel is on the Detail View (section 8.5).
 4. Survey, profile and geocoding (Aaron). This module only reads `location`.
@@ -142,7 +143,7 @@ Contract:
 1. `getContest(id)` returns `null` for an unknown ID. The caller must not crash. Varsha's detail view uses it for `/ballot/{contest_id}`.
 2. `contestsFor` is pure. It reads nothing but its argument and the contest file.
 3. The saved list only ever holds IDs that are on the user's current ballot (section 8.4).
-4. The Dashboard (whoever owns it) reads the saved list here. It never writes `kyv.ballot.saved.v1`.
+4. The Dashboard (section 8.10) reads the saved list here. It never writes `kyv.ballot.saved.v1`.
 5. The research agent reads the contest file directly through `get_contest`. It never reads the saved list or the districts.
 
 ## 7. Contests and IDs
@@ -300,12 +301,30 @@ Text (final): "This is the ballot for the November 3, 2026 general election. The
 1. The banner shows on every load.
 2. The list shows no results. Outcomes belong to the research and detail views (RESEARCH_SPEC.md section 19, item 4).
 
+### 8.10 Dashboard
+
+Route `/dashboard`, linked from the main navigation. Built in `components/Dashboard.tsx`.
+
+Top to bottom:
+1. Heading "Your dashboard", the election banner (section 8.9), and the county and congressional district.
+2. Buttons "Export PDF" and "Redo survey".
+3. "Saved ballot items": the saved list in the section 8.7 groups and ballot order, with a count "{N} saved". Each item shows its title (linked to `/ballot/{contest_id}`), every candidate with party and running mate, or a measure's full ballot title and table. The title is never clamped, so the printed page has all of it. With nothing saved, the section says so and links to `/ballot`.
+4. "Your alignment summary": the profile's `SummaryPanel` (SPEC.md), unchanged.
+5. The county sample ballot link (section 8.8).
+
+Rules:
+1. Reads the profile and the saved list. Writes neither (section 6, contract 4). Saving and unsaving stay on the Ballot View.
+2. Updates live through `useSavedContests()`, so a district change or "Clear all my data" shows at once.
+3. "Export PDF" calls `window.print()`. The `@media print` rules in `globals.css` hide the navigation and every `.no-print` element, and the user picks "Save as PDF". No PDF library. The button is disabled when nothing is saved.
+4. "Redo survey" clears the draft and opens `/welcome`, as on the Profile Page.
+5. No vote choices are recorded (section 2, out of scope item 1).
+
 ## 9. Routing
 
-| Profile state | `/ballot` | `/ballot/{contest_id}` |
-|---|---|---|
-| None or outdated | Redirect to `/welcome` (existing guard) | Redirect to `/welcome` (existing guard) |
-| Complete | Ballot View | Detail view (Varsha) |
+| Profile state | `/ballot` | `/ballot/{contest_id}` | `/dashboard` |
+|---|---|---|---|
+| None or outdated | Redirect to `/welcome` (existing guard) | Redirect to `/welcome` (existing guard) | Redirect to `/welcome` (existing guard) |
+| Complete | Ballot View | Detail view (Varsha) | Dashboard |
 
 This module changes no routing rules. `/` already redirects to `/ballot` for a complete profile (`frontend/src/lib/routing.ts`).
 
@@ -345,7 +364,7 @@ None. This module calls:
 | Aaron, Survey and Profile | `useProfile()`, `onProfileChange`, `location.districts`, `location.county_fips`, `location.county_name` | Nothing. This module never writes the profile keys. |
 | Chris, Research and Chat | `GET /research/{id}?cached_only=1` | The contest file and the ID scheme, for `get_contest`. |
 | Varsha, Comparison and Detail | The detail route `/ballot/{contest_id}`, where chat lives (section 8.5) | `getContest(id)`, with each candidate's `id` (the `candidate_id` in `ResearchResult`). Navigation from each list item. |
-| Dashboard owner **[OPEN]** | Nothing | `getSavedContestIds()`, `useSavedContests()`, `onSavedChange`, `getContest(id)`. |
+| Dashboard (Alex, section 8.10) | Nothing | `getSavedContestIds()`, `useSavedContests()`, `onSavedChange`, `getContest(id)`. |
 
 ## 14. Testing
 
@@ -392,7 +411,7 @@ Regression policy: the same as SPEC.md section 18. Every behavior has a test, an
 
 1. ~~**Contest record additions**~~ **Done 2026-11-30:** RESEARCH_SPEC.md section 7 documents `ballot_title`, `ballot_title_table`, `number`, `district` and `running_mate`, and points here (section 5.1) for the full file definition.
 2. ~~**Chat panel component**~~ **Decided 2026-11-29:** Chris builds the panel UI that consumes the SSE stream. It goes on the Detail View (section 8.5).
-3. **Dashboard and PDF export owner**: SPEC.md section 2 names Alex, the README ownership table names no one.
+3. ~~**Dashboard and PDF export owner**~~ **Decided 2026-12-01:** Alex. Built as section 8.10, saved contests only, PDF by the browser's print dialog.
 4. **Badge calls** (Chris): one `cached_only` call per contest is about 25 calls per page load. A batch endpoint such as `GET /research?cached_only=1&ids=...` would replace them.
 5. **Detail route** (Varsha): confirm `/ballot/{contest_id}` and that it handles an unknown ID with `getContest(id) = null`.
 
@@ -413,8 +432,11 @@ frontend/src/lib/
 frontend/src/components/
   BallotList.tsx, BallotItem.tsx, BallotFilter.tsx, ElectionBanner.tsx, CountyLink.tsx
   AppShell.tsx      also binds the saved list to the profile (section 8.4)
-  __tests__/BallotList.test.tsx
+  Dashboard.tsx     the Dashboard (section 8.10)
+  __tests__/BallotList.test.tsx, Dashboard.test.tsx
 frontend/src/app/ballot/page.tsx        the Ballot View
+frontend/src/app/dashboard/page.tsx     the Dashboard
+frontend/src/app/globals.css            also the print stylesheet for Export PDF
 ```
 
 Implementation note: Next.js does not resolve files outside `frontend/`, so `npm run dev`, `build` and `typecheck` first copy `co-2026.json` and `co-county-clerks.json` from `shared/contests/` into `frontend/src/content/` (gitignored). `shared/` stays the single source, and Vitest reads it directly. Use `npm run dev`, not `next dev`, so the copy runs.
