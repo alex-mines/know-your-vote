@@ -50,8 +50,14 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 .axis-line { flex: 1; width: 2px; min-height: 24px; position: relative; background: linear-gradient(to bottom, var(--accent), var(--border)); }
 .axis-line::after { content: ""; position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); border-top: 8px solid var(--border); border-left: 5px solid transparent; border-right: 5px solid transparent; }
 .track { display: flex; flex-direction: column; min-width: 0; }
-.column { padding: 8px; background: var(--slot); border: 1px solid transparent; border-radius: 8px; }
-.column ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.column { display: flex; gap: 6px; padding: 8px 8px 8px 4px; background: var(--slot); border: 1px solid transparent; border-radius: 8px; }
+.column ul { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; }
+.column.is-dragging { opacity: 0.4; }
+.row-handle { flex: 0 0 20px; position: relative; border-radius: 4px; cursor: grab; }
+.row-handle::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 16px; transform: translate(-50%, -50%); background: radial-gradient(circle, var(--grip) 1.2px, transparent 1.6px) 0 0 / 4px 4px; }
+.row-handle:hover { background: var(--border); }
+.row-handle:active { cursor: grabbing; }
+.timeline.dragging-row .tie-slot { visibility: hidden; }
 .column.over { background: var(--over); border-color: var(--accent); }
 .gap { flex: 0 0 8px; position: relative; transition: flex-basis 120ms ease; }
 .gap::after { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); border-top: 2px dashed transparent; }

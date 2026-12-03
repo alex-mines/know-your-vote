@@ -288,6 +288,7 @@ Layout:
    1. Drag a card from the tray onto a row or a gap to place it.
    2. Drag a placed card to another row or gap to move it.
    3. Drag a placed card onto the tray area to take it off the track.
+   4. Drag a row by its grip of dots on the left to move the whole row. Dropping it in a gap moves it there. Dropping it on another row swaps the two rows. Dropping it on the tray does nothing. The tie slots hide while a row is dragged.
 10. A topic left in the tray means the user is not sure how important it is. It gets `tier = null` and its id goes in `importance_unsure`. It never counts toward top issues.
 
 Feedback text (shown under the timeline, updated after every drop, announced politely to screen readers). Topic names are listed in a fixed order, joined as "A", "A and B", or "A, B and C":

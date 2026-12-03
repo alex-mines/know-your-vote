@@ -107,6 +107,50 @@ describe("Timeline", () => {
   });
 });
 
+describe("Timeline row dragging", () => {
+  const dragRow = (index: number, targetTestId: string) => {
+    fireEvent.dragStart(screen.getByTestId(`row-handle-${index}`));
+    fireEvent.dragOver(screen.getByTestId(targetTestId));
+    fireEvent.drop(screen.getByTestId(targetTestId));
+  };
+
+  it("gives every row a draggable handle", () => {
+    start([["guns"], ["abortion"]], []);
+    expect(screen.getByTestId("row-handle-0")).toHaveAttribute("draggable", "true");
+    expect(screen.getByTestId("row-handle-1")).toHaveAttribute("draggable", "true");
+  });
+
+  it("moves a whole row into a gap", () => {
+    start([["guns", "abortion"], ["education"], ["healthcare"]], []);
+    dragRow(0, "gap-2");
+    expect(latest.columns).toEqual([["education"], ["guns", "abortion"], ["healthcare"]]);
+  });
+
+  it("swaps two rows when a row is dropped on another row", () => {
+    start([["guns", "abortion"], ["education"], ["healthcare"]], []);
+    dragRow(2, "column-0");
+    expect(latest.columns).toEqual([["healthcare"], ["education"], ["guns", "abortion"]]);
+  });
+
+  it("ignores a row dropped on the tray", () => {
+    start([["guns"], ["abortion"]], ["education"]);
+    fireEvent.dragStart(screen.getByTestId("row-handle-0"));
+    fireEvent.dragOver(screen.getByTestId("tray"));
+    expect(screen.getByTestId("tray")).not.toHaveClass("over");
+    fireEvent.drop(screen.getByTestId("tray"));
+    expect(latest).toEqual({ columns: [["guns"], ["abortion"]], tray: ["education"] });
+  });
+
+  it("marks the dragged row and hides tie slots while a row is dragged", () => {
+    const { container } = start([["guns"], ["abortion"]], []);
+    fireEvent.dragStart(screen.getByTestId("row-handle-1"));
+    expect(container.querySelector(".timeline")).toHaveClass("dragging-row");
+    expect(screen.getByTestId("column-1")).toHaveClass("is-dragging");
+    fireEvent.dragEnd(screen.getByTestId("row-handle-1"));
+    expect(container.querySelector(".timeline")).not.toHaveClass("dragging-row");
+  });
+});
+
 describe("Timeline feedback text", () => {
   const feedback = () => screen.getByTestId("timeline-feedback").textContent;
 

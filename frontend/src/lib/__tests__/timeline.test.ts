@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { columnsToTiers, describeTimeline, initTimeline, place, reconcile, unplace, type TimelineState } from "../timeline";
+import {
+  columnsToTiers,
+  describeTimeline,
+  initTimeline,
+  moveColumn,
+  place,
+  reconcile,
+  swapColumns,
+  unplace,
+  type TimelineState,
+} from "../timeline";
 
 const state = (columns: string[][], tray: string[] = []): TimelineState => ({ columns, tray });
 
@@ -126,5 +136,39 @@ describe("describeTimeline", () => {
       "You place Public education as your most important issue.",
       "You are not sure how important Abortion access and Gun policy are.",
     ]);
+  });
+});
+
+describe("moveColumn", () => {
+  const start = state([["a", "b"], ["c"], ["d"]], ["e"]);
+
+  it("moves a whole column down to a later gap", () => {
+    expect(moveColumn(start, 0, 2)).toEqual(state([["c"], ["a", "b"], ["d"]], ["e"]));
+    expect(moveColumn(start, 0, 3)).toEqual(state([["c"], ["d"], ["a", "b"]], ["e"]));
+  });
+
+  it("moves a whole column up to an earlier gap", () => {
+    expect(moveColumn(start, 2, 0)).toEqual(state([["d"], ["a", "b"], ["c"]], ["e"]));
+  });
+
+  it("leaves the order alone when dropped in a gap next to itself", () => {
+    expect(moveColumn(start, 1, 1).columns).toEqual(start.columns);
+    expect(moveColumn(start, 1, 2).columns).toEqual(start.columns);
+  });
+
+  it("ignores a column index that does not exist", () => {
+    expect(moveColumn(start, 5, 0)).toBe(start);
+  });
+});
+
+describe("swapColumns", () => {
+  it("swaps two whole columns and keeps the tray", () => {
+    expect(swapColumns(state([["a", "b"], ["c"], ["d"]], ["e"]), 0, 2)).toEqual(state([["d"], ["c"], ["a", "b"]], ["e"]));
+  });
+
+  it("returns the same state for the same column or a missing one", () => {
+    const start = state([["a"], ["b"]]);
+    expect(swapColumns(start, 1, 1)).toBe(start);
+    expect(swapColumns(start, 0, 4)).toBe(start);
   });
 });
