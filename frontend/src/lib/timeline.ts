@@ -70,6 +70,21 @@ export function place(state: TimelineState, id: string, target: DropTarget): Tim
   return { columns: next, tray };
 }
 
+export function moveColumn(state: TimelineState, from: number, gapIndex: number): TimelineState {
+  if (from < 0 || from >= state.columns.length) return state;
+  const columns = [...state.columns];
+  const [moved] = columns.splice(from, 1);
+  columns.splice(gapIndex > from ? gapIndex - 1 : gapIndex, 0, moved);
+  return { columns, tray: state.tray };
+}
+
+export function swapColumns(state: TimelineState, a: number, b: number): TimelineState {
+  if (a === b || !state.columns[a] || !state.columns[b]) return state;
+  const columns = [...state.columns];
+  [columns[a], columns[b]] = [columns[b], columns[a]];
+  return { columns, tray: state.tray };
+}
+
 export function unplace(state: TimelineState, id: string): TimelineState {
   const { columns, tray } = detach(state, id);
   return {

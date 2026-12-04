@@ -200,7 +200,7 @@ function TimelineStep({ draft, shown, header, onTiers, onBack, onContinue }: Tim
     <div className="stack">
       {header}
       <h1>What matters most to you?</h1>
-      <p>Drag the issues in order from most important to least important. Drop issues in the same column when they matter equally. Leave an issue in Not placed yet if you are not sure how important it is.</p>
+      <p>Drag the issues in order from most important to least important. Drop issues in the same row when they matter equally. Leave an issue in Not placed yet if you are not sure how important it is.</p>
       <Timeline state={current} onChange={change} />
       <div className="row">
         <button type="button" onClick={onBack}>

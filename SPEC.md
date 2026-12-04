@@ -31,7 +31,7 @@ Out of scope:
 | Stance | The user's answer to a statement. |
 | Topic | A group of statements on one issue (for example Guns). |
 | Axis | `fiscal` or `social`. A statement may feed one axis or none. |
-| Tier | A column on the timeline. Tier 1 is most important. Topics in one tier are equally important. |
+| Tier | A row on the timeline. Tier 1 is most important. Topics in one tier are equally important. |
 | Importance unsure | A topic that has answers but was left in "Not placed yet". It has `tier = null`, `unsure = false`, and its id is in `importance_unsure`. |
 | Draft | Unconfirmed survey state. |
 | Profile | Confirmed result. Only a confirmed profile has `status = "complete"`. |
@@ -272,31 +272,36 @@ Purpose: rank topic importance by relative order only. Placing topics is optiona
 Which topics appear: every topic with at least one answered statement (`stance != null`). Topics where every statement is Not sure are excluded. They get `tier = null` and appear in `not_sure`. When no topic qualifies, the whole timeline step is skipped.
 
 Layout:
-1. A horizontal track. Left end label: "Most important". Right end label: "Least important". No numbers, no scale marks.
+1. A vertical track. Top label: "Most important". Bottom label: "Least important". An arrow runs between the labels. No numbers, no scale marks.
 2. Topic cards start in a tray above the track, titled "Not placed yet".
 3. The user drags a card onto the track.
-4. Dropping a card into an existing column places it in the same tier as the other cards. Cards in one column are equally important.
-5. Dropping a card in a gap between columns, or past an end, creates a new column.
-6. Moving the last card out of a column removes the empty column.
+4. Dropping a card into an existing row places it in the same tier as the other cards. Cards in one row are equally important. They sit side by side and wrap when the row is full.
+5. Dropping a card in a gap between rows, or past an end, creates a new row.
+6. Moving the last card out of a row removes the empty row.
 7. Continue is always enabled. The user does not have to place every topic.
-8. The page and the track are wide (page max width 1280 pixels, columns share the track width equally, the track scrolls sideways when there are many tiers). The layout targets desktop browsers only. There is no mobile layout.
+8. The page max width is 1280 pixels. Every card has the same fixed size, in the tray and on the track. Rows fill the track width. The track never scrolls sideways. More tiers make the page taller. The layout targets desktop browsers only. There is no mobile layout.
+8a. Drop targets are always visible:
+   1. Each row shows a dashed "Drop here to tie" slot after its cards.
+   2. A dashed slot at the bottom of the track creates a new row. It reads "Drag an issue here" when the track is empty and "New row" otherwise.
+   3. The gaps between rows widen and show a dashed line while a card is dragged.
 9. The timeline uses drag and drop only. It has no buttons and no keyboard controls. A card is only its draggable name:
-   1. Drag a card from the tray onto a column or a gap to place it.
-   2. Drag a placed card to another column or gap to move it.
+   1. Drag a card from the tray onto a row or a gap to place it.
+   2. Drag a placed card to another row or gap to move it.
    3. Drag a placed card onto the tray area to take it off the track.
+   4. Drag a row by its grip of dots on the left to move the whole row. Dropping it in a gap moves it there. Dropping it on another row swaps the two rows. Dropping it on the tray does nothing. The tie slots hide while a row is dragged.
 10. A topic left in the tray means the user is not sure how important it is. It gets `tier = null` and its id goes in `importance_unsure`. It never counts toward top issues.
 
 Feedback text (shown under the timeline, updated after every drop, announced politely to screen readers). Topic names are listed in a fixed order, joined as "A", "A and B", or "A, B and C":
-1. When at least one column exists: "You place A as your most important issue." The word issue is plural ("issues") when the first column holds more than one topic.
-2. When at least two columns exist: "You place Z as your least important issue." This uses the last column and the same plural rule. With only one column, this line is not shown.
+1. When at least one row exists: "You place A as your most important issue." The word issue is plural ("issues") when the top row holds more than one topic.
+2. When at least two rows exist: "You place Z as your least important issue." This uses the bottom row and the same plural rule. With only one row, this line is not shown.
 3. When the tray is not empty: "You are not sure how important X is." The verb is "are" when the tray holds more than one topic.
-4. With no columns and an empty tray, no text is shown.
+4. With no rows and an empty tray, no text is shown.
 
-Stored value: dense integer tiers. The leftmost column is 1. Next is 2. No gaps. The user never sees these numbers.
+Stored value: dense integer tiers. The top row is 1. Next is 2. No gaps. The user never sees these numbers.
 
 Pseudocode for normalizing tiers:
 ```
-columns = ordered list of non-empty columns, left to right
+columns = ordered list of non-empty rows, top to bottom
 for index, column in columns (starting at 1):
     for topic in column: topic.tier = index
 ```
