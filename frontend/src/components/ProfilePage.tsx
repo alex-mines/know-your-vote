@@ -380,12 +380,13 @@ function ProfileEditor({ profile }: { profile: Profile }) {
         </div>
       )}
       {!dirty && message && (
-        <div className="save-bar saved" data-testid="save-bar">
-          <p className="save-bar-text" role="status">
-            {message}
-          </p>
+        <div className="save-bar saved" data-testid="save-bar" aria-hidden="true">
+          <p className="save-bar-text">{message}</p>
         </div>
       )}
+      <p className="sr-only" role="status">
+        {message}
+      </p>
     </div>
   );
 }

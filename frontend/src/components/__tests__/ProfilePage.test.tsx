@@ -98,6 +98,8 @@ describe("ProfilePage: editing answers", () => {
     const before = seed();
     render(<ProfilePage />);
     expect(screen.queryByTestId("save-bar")).not.toBeInTheDocument();
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
     await change(user, "s01", "Strongly disagree");
     expect(screen.getByTestId("save-bar")).toHaveTextContent("You have unsaved changes.");
     expect(getProfile()!.profile_hash).toBe(before.profile_hash);
@@ -105,7 +107,7 @@ describe("ProfilePage: editing answers", () => {
     const after = getProfile()!;
     expect(after.profile_hash).not.toBe(before.profile_hash);
     expect(after.answers.find((a) => a.statement_id === "s01")!.stance).toBe(-2);
-    expect(await screen.findByRole("status")).toHaveTextContent("Your changes are saved.");
+    await waitFor(() => expect(status).toHaveTextContent("Your changes are saved."));
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   });
 
