@@ -52,10 +52,34 @@ describe("ProfilePage: viewing", () => {
     expect(screen.getByRole("heading", { name: "Summary" })).toBeInTheDocument();
     expect(screen.getByTestId("summary")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Gun policy" })).toBeInTheDocument();
-    expect(screen.getByText(/Jefferson County. Congressional district 7/)).toBeInTheDocument();
+    expect(screen.getByText("Jefferson County · Congressional 7 · Senate 20 · House 23")).toBeInTheDocument();
     expect(screen.getByTestId("track")).toBeInTheDocument();
-    const notSure = within(screen.getByTestId("summary")).getByText(/Gun policy/, { selector: "p" });
-    expect(notSure).toBeInTheDocument();
+    const notSure = within(screen.getByTestId("summary")).getByRole("heading", { name: "Not sure" }).parentElement!;
+    expect(within(notSure).getByText("Gun policy")).toBeInTheDocument();
+  });
+
+  it("shows the saved date, the section menu and every district", () => {
+    seed();
+    render(<ProfilePage />);
+    expect(screen.getByText(/^Last saved /)).toBeInTheDocument();
+    const nav = within(screen.getByRole("navigation", { name: "Profile sections" }));
+    for (const name of ["Summary", "Your answers", "Issue order", "Location", "Actions"]) {
+      expect(nav.getByRole("link", { name })).toBeInTheDocument();
+    }
+    expect(nav.getByRole("link", { name: "Summary" })).toHaveAttribute("aria-current", "true");
+    const location = within(screen.getByRole("region", { name: "Location" }));
+    expect(location.getByText("Congressional district").nextElementSibling).toHaveTextContent("7");
+    expect(location.getByText("State senate district").nextElementSibling).toHaveTextContent("20");
+    expect(location.getByText("State house district").nextElementSibling).toHaveTextContent("23");
+  });
+
+  it("groups answers by topic with an answered count", () => {
+    seed();
+    render(<ProfilePage />);
+    const guns = screen.getByRole("heading", { name: "Gun policy" }).closest("summary")!;
+    expect(guns).toHaveTextContent("0 of 2 answered");
+    const taxes = screen.getByRole("heading", { name: "Taxes and state spending" }).closest("summary")!;
+    expect(taxes).toHaveTextContent("3 of 3 answered");
   });
 
   it("shows each stored stance by name and Not sure for null", () => {
@@ -73,17 +97,18 @@ describe("ProfilePage: editing answers", () => {
     const user = userEvent.setup();
     const before = seed();
     render(<ProfilePage />);
-    const save = screen.getByRole("button", { name: "Save changes" });
-    expect(save).toBeDisabled();
+    expect(screen.queryByTestId("save-bar")).not.toBeInTheDocument();
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
     await change(user, "s01", "Strongly disagree");
-    expect(save).toBeEnabled();
+    expect(screen.getByTestId("save-bar")).toHaveTextContent("You have unsaved changes.");
     expect(getProfile()!.profile_hash).toBe(before.profile_hash);
-    await user.click(save);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     const after = getProfile()!;
     expect(after.profile_hash).not.toBe(before.profile_hash);
     expect(after.answers.find((a) => a.statement_id === "s01")!.stance).toBe(-2);
-    expect(await screen.findByRole("status")).toHaveTextContent("Your changes are saved.");
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await waitFor(() => expect(status).toHaveTextContent("Your changes are saved."));
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   });
 
   it("a topic that gains its first answer lands in the tray and saves as not sure how important", async () => {
@@ -148,7 +173,7 @@ describe("ProfilePage: editing answers", () => {
     await user.click(screen.getByRole("button", { name: "Discard changes" }));
     const s01 = screen.getByText(STATEMENTS[0].text).closest("li")!;
     expect(within(s01).getByText("Agree")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    expect(screen.queryByTestId("save-bar")).not.toBeInTheDocument();
   });
 
   it("cancelling an inline edit changes nothing", async () => {
@@ -158,7 +183,7 @@ describe("ProfilePage: editing answers", () => {
     await user.click(screen.getByRole("button", { name: `Change answer: ${STATEMENTS[0].text}` }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("region", { name: STATEMENTS[0].text })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    expect(screen.queryByTestId("save-bar")).not.toBeInTheDocument();
   });
 
   it("reordering the timeline saves new tiers", async () => {
@@ -210,7 +235,7 @@ describe("ProfilePage: address", () => {
     expect(after.location.districts.congressional).toBe("1");
     expect(after.profile_hash).not.toBe(before.profile_hash);
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText(/Denver County. Congressional district 1/)).toBeInTheDocument();
+    expect(await screen.findByText("Denver County · Congressional 1 · Senate 31 · House 6")).toBeInTheDocument();
   });
 
   it("cancelling the warning keeps the old location", async () => {

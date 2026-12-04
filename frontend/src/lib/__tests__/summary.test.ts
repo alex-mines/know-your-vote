@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSummary, axisSentence, summaryFromInputs } from "../summary";
+import { buildSummary, axisSentence, summaryFromInputs, topicLean } from "../summary";
 import { computeTopics } from "../scoring";
 import { allConservative, allLiberal, answersFrom } from "./helpers";
 
@@ -62,5 +62,22 @@ describe("summary view", () => {
     const view = summaryFromInputs(answers, tiers);
     expect(view.topIssues).toHaveLength(5);
     expect(view.topIssuesTied).toBe(true);
+  });
+});
+
+describe("topicLean", () => {
+  it("is -1 for all liberal and +1 for all conservative answers", () => {
+    expect(topicLean(allLiberal(), "taxes_spending")).toBe(-1);
+    expect(topicLean(allConservative(), "taxes_spending")).toBe(1);
+  });
+
+  it("averages signed answers and respects statement direction", () => {
+    expect(topicLean(answersFrom({ s01: 1 }), "taxes_spending")).toBe(0.5);
+    expect(topicLean(answersFrom({ s03: 2 }), "taxes_spending")).toBe(-1);
+    expect(topicLean(answersFrom({ s01: 2, s03: 2 }), "taxes_spending")).toBe(0);
+  });
+
+  it("is null when the topic has no answers", () => {
+    expect(topicLean(answersFrom({}), "guns")).toBeNull();
   });
 });

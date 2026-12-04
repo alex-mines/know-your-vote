@@ -16,8 +16,11 @@ describe("SummaryPanel", () => {
     const topics = computeTopics(answers, { guns: 1, abortion: 1 });
     render(<SummaryPanel answers={answers} topics={topics} />);
     const summary = within(screen.getByTestId("summary"));
-    expect(summary.getByText("Abortion access and Gun policy")).toBeInTheDocument();
-    expect(summary.getByText(/Taxes and state spending/)).toBeInTheDocument();
+    const firstTier = within(summary.getByRole("heading", { name: "Top issues" }).parentElement!.querySelector("ol > li")!);
+    expect(firstTier.getByText("Abortion access")).toBeInTheDocument();
+    expect(firstTier.getByText("Gun policy")).toBeInTheDocument();
+    const notSure = within(summary.getByRole("heading", { name: "Not sure" }).parentElement!);
+    expect(notSure.getByText("Taxes and state spending")).toBeInTheDocument();
     expect(summary.getByText("Not enough answers")).toBeInTheDocument();
   });
 });
