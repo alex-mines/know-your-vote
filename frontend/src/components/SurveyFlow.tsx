@@ -14,7 +14,7 @@ import {
 import { BALLOT_ROUTE, PROFILE_ROUTE } from "@/lib/routing";
 import { buildProfile, computeTopics, shownTopicIds, stanceOf } from "@/lib/scoring";
 import {
-  TOTAL_ITEMS, answerContext, answerStatement, continueFromTimeline, currentItem, editAnswers,
+  TOTAL_ITEMS, answerContext, answerStatement, answeredCount, continueFromTimeline, currentItem, editAnswers,
   goBack, newDraft, setLocation, setTiers,
 } from "@/lib/surveyFlow";
 import { columnsToTiers, initTimeline, reconcile, type TimelineState } from "@/lib/timeline";
@@ -95,7 +95,7 @@ export function SurveyFlow() {
       )}
       <SurveyStepper
         step={draft.step}
-        answered={draft.step === "statements" ? { done: draft.index, total: TOTAL_ITEMS } : undefined}
+        answered={draft.step === "statements" ? { done: answeredCount(draft), total: TOTAL_ITEMS } : undefined}
       />
     </>
   );

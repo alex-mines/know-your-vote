@@ -20,9 +20,9 @@ describe("SurveyStepper", () => {
     expect(steps()[3]).toHaveClass("todo");
   });
 
-  it("shows how many statements are answered as a progress bar", () => {
+  it("shows how many questions are answered as a progress bar", () => {
     render(<SurveyStepper step="statements" answered={{ done: 9, total: 23 }} />);
-    const bar = screen.getByRole("progressbar", { name: "Statements answered" });
+    const bar = screen.getByRole("progressbar", { name: "Questions answered" });
     expect(bar).toHaveAttribute("aria-valuenow", "9");
     expect(bar).toHaveAttribute("aria-valuemax", "23");
   });

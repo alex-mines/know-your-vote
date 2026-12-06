@@ -37,7 +37,7 @@ function useNumberKeys(enabled: boolean, onAnswer: (stance: Stance) => void) {
   useEffect(() => {
     if (!enabled) return;
     function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (typingInField(event.target) || !/^[1-5]$/.test(event.key)) return;
       event.preventDefault();
       latest.current(STANCES[Number(event.key) - 1].value);

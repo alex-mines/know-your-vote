@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AskError, askHelper } from "@/lib/api";
@@ -163,6 +163,15 @@ describe("StatementCard number keys", () => {
     await user.click(screen.getByRole("button", { name: "Ask a question" }));
     await user.type(screen.getByLabelText("Your question about this statement"), "Is 2 better than 4?");
     expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it("ignores a held key, so one press answers one statement", () => {
+    const { onAnswer } = setup({ shortcuts: true });
+    fireEvent.keyDown(window, { key: "3" });
+    fireEvent.keyDown(window, { key: "3", repeat: true });
+    fireEvent.keyDown(window, { key: "3", repeat: true });
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    expect(onAnswer).toHaveBeenCalledWith(0);
   });
 
   it("ignores other keys and modified number keys", async () => {

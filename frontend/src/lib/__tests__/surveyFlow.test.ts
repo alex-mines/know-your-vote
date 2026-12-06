@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONTEXT_ITEMS, STATEMENTS } from "../content";
 import {
-  TOTAL_ITEMS, answerContext, answerStatement, continueFromTimeline, currentItem,
+  TOTAL_ITEMS, answerContext, answerStatement, answeredCount, continueFromTimeline, currentItem,
   editAnswers, goBack, newDraft, setLocation, setTiers,
 } from "../surveyFlow";
 import type { SurveyDraft } from "../types";
@@ -96,5 +96,26 @@ describe("survey flow", () => {
   it("never stores a raw address on the draft", () => {
     const draft = answerAll(started(), 1);
     expect(JSON.stringify(draft)).not.toMatch(/address/i);
+  });
+});
+
+describe("answeredCount", () => {
+  it("counts saved answers, including Not sure and yes/no items, and does not drop after Back", () => {
+    let draft = setLocation(newDraft(), LOCATION);
+    expect(answeredCount(draft)).toBe(0);
+    draft = answerStatement(draft, STATEMENTS[0].id, 1);
+    draft = answerStatement(draft, STATEMENTS[1].id, null);
+    draft = answerStatement(draft, STATEMENTS[2].id, 0);
+    expect(answeredCount(draft)).toBe(3);
+    draft = goBack(goBack(draft));
+    expect(answeredCount(draft)).toBe(3);
+    draft = answerStatement(draft, STATEMENTS[1].id, 2);
+    expect(answeredCount(draft)).toBe(3);
+  });
+
+  it("reaches the total when every item is answered", () => {
+    let draft = answerAll(setLocation(newDraft(), LOCATION), 1);
+    for (const c of CONTEXT_ITEMS) draft = answerContext(draft, c.field, false);
+    expect(answeredCount(draft)).toBe(TOTAL_ITEMS);
   });
 });

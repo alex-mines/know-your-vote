@@ -31,7 +31,7 @@ export function SurveyStepper({ step, answered }: Props) {
         <div
           className="progress-track"
           role="progressbar"
-          aria-label="Statements answered"
+          aria-label="Questions answered"
           aria-valuemin={0}
           aria-valuemax={answered.total}
           aria-valuenow={answered.done}
