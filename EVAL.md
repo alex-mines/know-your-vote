@@ -117,6 +117,65 @@ Fix (`CHAT_PROMPT_VERSION` `chat-2026-11-30.1`): when the chat has no tools, a n
 
 The prebuild total leaves out three builds that hung in a SQLite deadlock and were killed before their cost was recorded (see Limits).
 
+## Single-agent comparison
+
+Run on 2026-12-05 (`backend/eval/single_agent.py`). The course asks whether the multi-agent design beats a single agent. Both systems got the same voter profile and contest and had to write the same comparison as the Detail View's comparison panel (Comp_Spec.md).
+
+| | Multi-agent pipeline (the app) | Single agent |
+|---|---|---|
+| Research | The research agent, once per contest, stored and quote-checked | Its own web research for every comparison |
+| Comparison | The comparison agent (`claude-sonnet-5-5`) judges each answered statement against the stored claims | The same agent, in the same call |
+| Labels, lists, tally | Derived by code from the judgments | Written by the agent, following the same rule in its prompt |
+| Model and tools | Research: `claude-opus-5-5`, effort high | `claude-opus-5-5`, effort high, with the research agent's own tools, budgets and Nov 3 source cutoff |
+| Checks by code | Every reference, unjudged statements, IDs in text, banned phrases (one retry) | Answer shape, subject and topic IDs (one retry) |
+
+**Cases:** three profiles (P1 fiscally conservative and socially liberal, P2 the reverse, P3 built to hit edge cases) against Amendments 84 and 87, Proposition 134 and the US Senate race. That is 12 cases, each run twice. The account ran out of API credit near the end, so nine second runs did not complete: P3's four (both systems) and the single agent's P2 Senate. Every case completed at least once, and all 12 labeled answers completed twice.
+
+**Scoring:** the hand-labeled set (`backend/tests/comparison/fixtures/expected_alignments.json`: 20 topic labels for P1 and P2 on the three measures, with every label a careful reader could defend), the edge-case outcomes Varsha listed for P3, rule checks on every answer, and for the single agent a check of every quote against the page it fetched.
+
+### Result
+
+**Both systems got every judgment right that they made. On the measures the pipeline was 8 times cheaper and 4.5 times faster per voter, gave every voter the same evidence, and listed every topic the research touched.**
+
+| | Pipeline | Single agent |
+|---|---|---|
+| Hand labels accepted (40 over two runs) | **40 / 40** | **20 / 20 given**, 20 topics left out |
+| Same, counting a left-out topic as "unclear" | 40 / 40 | 40 / 40 |
+| Not sure and "not in research" lists exactly as labeled | 24 / 24 | 16 / 24 |
+| Edge-case checks (P3) | 28 / 28 | 27 / 28 |
+| Rule problems (recommendation, verdict, em dash, closing line, tier order, Not sure topics, unjudged statements) | 0 | 0 |
+| Label follows the rule from the agent's own judgments | by code | 118 / 118 |
+| Same label in both runs (20 repeated topics) | 20 / 20 | 20 / 20 |
+| Cited quotes found on their page | checked when the research is built | 264 / 264, no page after the cutoff |
+| Cost per comparison, measure | **$0.038** (+ about $0.96 once per contest for the research) | $0.30 |
+| Cost per comparison, Senate (6 candidates) | **$0.14** (+ $0.73 once) | $0.69 |
+| Time, median, measure | **6 s** | 28 s |
+| Time, median, Senate | **50 s** | 181 s |
+
+What the differences mean:
+
+- **Left-out topics.** The single agent compared only the topics it judged the contest addresses. Every one of the 20 topics it left out is one where the measure does not bear on the voter's answers and the hand labels accept "unclear" (for example taxes for Amendment 84). The pipeline shows these as "unclear" because the research tagged the topic. The single agent instead listed the voter's top issue as "not in research", which is why its lists match 16 of 24 and why one P3 check failed (Proposition 134 and taxes). This is a difference in how much the voter is shown, not a wrong judgment.
+- **The same evidence for every voter.** The pipeline compares every voter with the same stored, quote-checked research. The single agent researched again for each voter: over five comparisons of Amendment 87 it read 10 different pages, and only one was in every run (Proposition 134: 3 pages, 1 in every run). So two voters asking about the same measure got comparisons built on different evidence.
+- **Large candidate races.** On the Senate race the single agent took about three minutes and used up its page or search budget in two of four runs. Coverage was uneven across the six candidates: 7 to 9 compared topics for the Republican nominee and 0 to 2 for some minor candidates, changing from run to run. The pipeline compared every voter against the same research (4 to 5 topics for the two major-party nominees, 1 to 3 for the others, as the research found them).
+- **Cost.** For a measure, the pipeline's one-time research build ($0.78 to $1.08 here) costs less than four single-agent comparisons. For the Senate race it pays off from the second voter.
+
+### Limits of this comparison
+
+1. Small set: 12 cases, 20 hand-labeled topics, three measures and one candidate race. Only the measures have hand labels; the Senate race is scored on rules, coverage, cost and time.
+2. The hand labels were read from the pipeline's research fixtures. The single agent found its own sources, which is part of what is being compared, but its evidence differs from the one the labels cite.
+3. The single agent uses the stronger model (`claude-opus-5-5`) for everything, while the pipeline's comparison step uses `claude-sonnet-5-5`. A single agent on the cheaper model was not run.
+4. Nine second runs did not complete (API credit ran out). Run-to-run agreement rests on the 20 repeated topics of P1 and P2.
+5. Total cost of the run: $7.46 for the single agent and $1.25 for the pipeline's comparisons.
+
+Outputs are in `backend/live_runs/single_agent/` (not in git): `single.jsonl`, `pipeline.jsonl`, `summary.json`, and `research.db` with the single agent's page snapshots. To rerun or finish the missing runs, from `backend/`:
+
+```bash
+KYV_RESEARCH_DB=live_runs/prebuild/research.db uv run --env-file .env python -m eval.single_agent run --out live_runs/single_agent --repeat 2
+uv run python -m eval.single_agent score --out live_runs/single_agent
+```
+
+A run skips answers already done and retries failed ones.
+
 ## Limits
 
 1. **Web search was off.** The evaluation measures the chat on its stored research only. In the app it can also search, which this run does not test.
@@ -125,7 +184,7 @@ The prebuild total leaves out three builds that hung in a SQLite deadlock and we
 4. **Small set.** 25 faithfulness questions, 7 of them about candidates. Per-category numbers rest on one to four questions.
 5. **Partial audit.** The three doubtful attributions above were checked against the full pages and are correct. No sample of the claims the judge marked supported has been checked by a person.
 6. **The sources lean.** Across the 311 sources in the 33 prebuilt results, 41 are rated left or lean left by AllSides, 101 center, 1 lean right, 0 right, and 168 are unrated. Ten candidate races carry the "not balanced" note. Faithfulness to sources does not show the sources are balanced.
-7. **Open:** the single-agent comparison the course asks for (RESEARCH_SPEC.md section 16, item 5), and whether a cheaper chat model such as `claude-sonnet-5-5` holds the same faithfulness (section 15).
+7. **Open:** whether a cheaper chat model such as `claude-sonnet-5-5` holds the same faithfulness (RESEARCH_SPEC.md section 15). The single-agent comparison is above.
 
 ## Reproduce
 
