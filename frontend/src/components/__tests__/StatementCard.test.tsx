@@ -125,4 +125,51 @@ describe("StatementCard", () => {
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   });
+
+  it("shows the statement's topic", () => {
+    setup();
+    expect(screen.getByText("Taxes and state spending")).toHaveClass("topic-chip");
+  });
+});
+
+describe("StatementCard number keys", () => {
+  it.each([
+    ["1", -2],
+    ["2", -1],
+    ["3", 0],
+    ["4", 1],
+    ["5", 2],
+  ])("key %s answers %i when shortcuts are on", async (key, value) => {
+    const { onAnswer, user } = setup({ shortcuts: true });
+    await user.keyboard(key);
+    expect(onAnswer).toHaveBeenCalledWith(value);
+  });
+
+  it("shows the key on each stance and a tip when shortcuts are on", () => {
+    setup({ shortcuts: true });
+    expect(screen.getByRole("button", { name: "Strongly agree" })).toHaveTextContent("5");
+    expect(screen.getByText(/press 1 to 5/)).toBeInTheDocument();
+  });
+
+  it("ignores number keys when shortcuts are off", async () => {
+    const { onAnswer, user } = setup();
+    await user.keyboard("3");
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(screen.queryByText(/press 1 to 5/)).not.toBeInTheDocument();
+  });
+
+  it("ignores number keys typed into the question box", async () => {
+    const { onAnswer, user } = setup({ shortcuts: true });
+    await user.click(screen.getByRole("button", { name: "Ask a question" }));
+    await user.type(screen.getByLabelText("Your question about this statement"), "Is 2 better than 4?");
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it("ignores other keys and modified number keys", async () => {
+    const { onAnswer, user } = setup({ shortcuts: true });
+    await user.keyboard("0");
+    await user.keyboard("6");
+    await user.keyboard("{Control>}3{/Control}");
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
 });

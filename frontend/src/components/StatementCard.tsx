@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AskError, askHelper, type AskTurn } from "@/lib/api";
+import { topicById } from "@/lib/content";
 import type { Statement, Stance } from "@/lib/types";
 
 export const STANCES: { value: Stance; label: string }[] = [
@@ -22,9 +23,31 @@ interface Props {
   progress?: string;
   onBack?: () => void;
   onCancel?: () => void;
+  shortcuts?: boolean;
 }
 
-export function StatementCard({ statement, current, onAnswer, progress, onBack, onCancel }: Props) {
+function typingInField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
+function useNumberKeys(enabled: boolean, onAnswer: (stance: Stance) => void) {
+  const latest = useRef(onAnswer);
+  latest.current = onAnswer;
+  useEffect(() => {
+    if (!enabled) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (typingInField(event.target) || !/^[1-5]$/.test(event.key)) return;
+      event.preventDefault();
+      latest.current(STANCES[Number(event.key) - 1].value);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enabled]);
+}
+
+export function StatementCard({ statement, current, onAnswer, progress, onBack, onCancel, shortcuts = false }: Props) {
   const [showExplain, setShowExplain] = useState(false);
   const [showAsk, setShowAsk] = useState(false);
   const [question, setQuestion] = useState("");
@@ -32,6 +55,7 @@ export function StatementCard({ statement, current, onAnswer, progress, onBack, 
   const [reply, setReply] = useState<{ question: string; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useNumberKeys(shortcuts, onAnswer);
 
   async function ask() {
     const text = question.trim();
@@ -58,32 +82,61 @@ export function StatementCard({ statement, current, onAnswer, progress, onBack, 
   }
 
   return (
-    <section className="card" aria-labelledby={`statement-${statement.id}`}>
-      {progress && <p className="progress">{progress}</p>}
-      <h2 id={`statement-${statement.id}`}>{statement.text}</h2>
-      <div className="stances" role="group" aria-label="Your answer">
-        {STANCES.map((stance) => (
+    <section className="card statement-card" aria-labelledby={`statement-${statement.id}`}>
+      <div className="statement-top">
+        {onBack && (
+          <button type="button" className="link-button back-link" onClick={onBack}>
+            Back
+          </button>
+        )}
+        <span className="chip topic-chip">{topicById(statement.topic_id).name}</span>
+        {progress && <p className="progress">{progress}</p>}
+      </div>
+      <h2 id={`statement-${statement.id}`} className="statement-text">
+        {statement.text}
+      </h2>
+      <div className="scale" role="group" aria-label="Your answer">
+        {STANCES.map((stance, index) => (
           <button
             key={stance.value}
             type="button"
             aria-pressed={current === stance.value}
-            className={current === stance.value ? "selected" : ""}
+            className={`scale-option weight-${Math.abs(stance.value)}${current === stance.value ? " selected" : ""}`}
             onClick={() => onAnswer(stance.value)}
           >
-            {stance.label}
+            <span className="scale-dot" aria-hidden="true" />
+            <span className="scale-label">{stance.label}</span>
+            {shortcuts && (
+              <kbd className="scale-key" aria-hidden="true">
+                {index + 1}
+              </kbd>
+            )}
           </button>
         ))}
       </div>
-      <div className="row helpers">
-        <button type="button" aria-expanded={showExplain} onClick={() => setShowExplain((v) => !v)}>
-          Explain this question
-        </button>
-        <button type="button" aria-expanded={showAsk} onClick={() => setShowAsk((v) => !v)}>
-          Ask a question
-        </button>
-        <button type="button" aria-pressed={current === null} onClick={() => onAnswer(null)}>
+      {shortcuts && <p className="hint scale-hint">Tip: press 1 to 5 on your keyboard to answer.</p>}
+      <div className="statement-actions">
+        <button
+          type="button"
+          className={`not-sure${current === null ? " selected" : ""}`}
+          aria-pressed={current === null}
+          onClick={() => onAnswer(null)}
+        >
           Not sure
         </button>
+        <div className="helper-links">
+          <button
+            type="button"
+            className="link-button"
+            aria-expanded={showExplain}
+            onClick={() => setShowExplain((v) => !v)}
+          >
+            Explain this question
+          </button>
+          <button type="button" className="link-button" aria-expanded={showAsk} onClick={() => setShowAsk((v) => !v)}>
+            Ask a question
+          </button>
+        </div>
       </div>
 
       {showExplain && (
@@ -129,18 +182,11 @@ export function StatementCard({ statement, current, onAnswer, progress, onBack, 
         </form>
       )}
 
-      {(onBack || onCancel) && (
+      {onCancel && (
         <div className="row">
-          {onBack && (
-            <button type="button" onClick={onBack}>
-              Back
-            </button>
-          )}
-          {onCancel && (
-            <button type="button" onClick={onCancel}>
-              Cancel
-            </button>
-          )}
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
         </div>
       )}
     </section>

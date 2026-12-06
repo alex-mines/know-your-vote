@@ -205,6 +205,8 @@ Step 3 Timeline (topic importance)
 Step 4 Summary and confirm
 ```
 
+A step bar at the top of every step shows the four steps (Location, Statements, Issue order, Summary) and marks the current one. During Step 2 a progress bar under it shows how many items are answered.
+
 ### 8.2 Step 1: Location
 
 Pseudocode:
@@ -233,6 +235,8 @@ Pseudocode:
 5. A Back button returns to the previous statement and shows the saved answer. The user can change it.
 6. Neutral records stance 0. Not sure records `null`. These are different.
 7. Yes/no context items show Yes and No buttons only. They appear after the last statement, before the timeline.
+8. Layout: the statement's topic name sits above the statement. The five stances form a scale from Strongly disagree to Strongly agree, with larger circles at the ends. Not sure sits apart, under the scale, so it does not read as the middle of the scale. Explain this question and Ask a question are links. Back sits at the top of the card.
+9. Keys 1 to 5 pick the five stances in order. The keys do nothing while the user types in a text field, or when Ctrl, Alt or Meta is held. The inline stance picker on the Profile Page has no keys.
 
 Explain this question:
 1. Show `plain_text` and `meaning_note` for the current statement.
