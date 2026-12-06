@@ -12,24 +12,37 @@ interface Props {
 
 export function ContextCard({ item, current, progress, onAnswer, onBack }: Props) {
   return (
-    <section className="card" aria-labelledby={`context-${item.id}`}>
-      {progress && <p className="progress">{progress}</p>}
-      <h2 id={`context-${item.id}`}>{item.text}</h2>
-      <div className="row">
-        <button type="button" aria-pressed={current === true} onClick={() => onAnswer(true)}>
-          Yes
-        </button>
-        <button type="button" aria-pressed={current === false} onClick={() => onAnswer(false)}>
-          No
-        </button>
-      </div>
-      {onBack && (
-        <div className="row">
-          <button type="button" onClick={onBack}>
+    <section className="card statement-card" aria-labelledby={`context-${item.id}`}>
+      <div className="statement-top">
+        {onBack && (
+          <button type="button" className="link-button back-link" onClick={onBack}>
             Back
           </button>
-        </div>
-      )}
+        )}
+        <span className="chip topic-chip">About you</span>
+        {progress && <p className="progress">{progress}</p>}
+      </div>
+      <h2 id={`context-${item.id}`} className="statement-text">
+        {item.text}
+      </h2>
+      <div className="choices">
+        {(
+          [
+            [true, "Yes"],
+            [false, "No"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            className={`choice${current === value ? " selected" : ""}`}
+            aria-pressed={current === value}
+            onClick={() => onAnswer(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

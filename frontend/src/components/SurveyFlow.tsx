@@ -6,6 +6,7 @@ import { AddressForm } from "./AddressForm";
 import { ContextCard } from "./ContextCard";
 import { StatementCard } from "./StatementCard";
 import { SummaryPanel } from "./SummaryPanel";
+import { SurveyStepper } from "./SurveyStepper";
 import { Timeline } from "./Timeline";
 import {
   StorageUnavailableError, clearDraft, getDraft, getProfile, getProfileStatus, saveDraft, saveProfile,
@@ -13,7 +14,7 @@ import {
 import { BALLOT_ROUTE, PROFILE_ROUTE } from "@/lib/routing";
 import { buildProfile, computeTopics, shownTopicIds, stanceOf } from "@/lib/scoring";
 import {
-  TOTAL_ITEMS, answerContext, answerStatement, continueFromTimeline, currentItem, editAnswers,
+  TOTAL_ITEMS, answerContext, answerStatement, answeredCount, continueFromTimeline, currentItem, editAnswers,
   goBack, newDraft, setLocation, setTiers,
 } from "@/lib/surveyFlow";
 import { columnsToTiers, initTimeline, reconcile, type TimelineState } from "@/lib/timeline";
@@ -87,32 +88,61 @@ export function SurveyFlow() {
       )}
       {redo && (
         <p>
-          <button type="button" onClick={cancelRedo}>
+          <button type="button" className="link-button" onClick={cancelRedo}>
             Cancel and keep my current profile
           </button>
         </p>
       )}
+      <SurveyStepper
+        step={draft.step}
+        answered={draft.step === "statements" ? { done: answeredCount(draft), total: TOTAL_ITEMS } : undefined}
+      />
     </>
   );
 
   if (draft.step === "location") {
     return (
-      <div className="stack">
+      <div className="stack survey">
         {header}
-        <h1>Welcome</h1>
-        <p>Tell us where you vote and answer a few statements. This takes about five minutes.</p>
-        {draft.location && (
-          <div className="panel">
-            <p>
-              Current location: {draft.location.county_name} County, congressional district{" "}
-              {draft.location.districts.congressional}.
-            </p>
-            <button type="button" onClick={() => update(setLocation(draft, draft.location as ProfileLocation))}>
-              Keep this location
-            </button>
+        <div className="welcome">
+          <div className="welcome-intro">
+            <h1>Welcome</h1>
+            <p className="lede">Tell us where you vote and answer a few statements. This takes about five minutes.</p>
+            <ol className="welcome-steps">
+              <li>
+                <strong>Where you vote</strong>
+                <span>Your address finds your districts. We do not save it.</span>
+              </li>
+              <li>
+                <strong>{TOTAL_ITEMS} short questions</strong>
+                <span>Agree, disagree or skip. There are no right answers.</span>
+              </li>
+              <li>
+                <strong>What matters most</strong>
+                <span>Put the issues in order, if you like.</span>
+              </li>
+              <li>
+                <strong>Your summary</strong>
+                <span>Check it, then see your ballot.</span>
+              </li>
+            </ol>
           </div>
-        )}
-        <AddressForm onResolved={(location) => update(setLocation(draft, location))} />
+          <div className="card welcome-card">
+            <h2>Where do you vote?</h2>
+            {draft.location && (
+              <div className="panel">
+                <p>
+                  Current location: {draft.location.county_name} County, congressional district{" "}
+                  {draft.location.districts.congressional}.
+                </p>
+                <button type="button" onClick={() => update(setLocation(draft, draft.location as ProfileLocation))}>
+                  Keep this location
+                </button>
+              </div>
+            )}
+            <AddressForm onResolved={(location) => update(setLocation(draft, location))} />
+          </div>
+        </div>
       </div>
     );
   }
@@ -121,7 +151,7 @@ export function SurveyFlow() {
     const item = currentItem(draft);
     const progress = `${draft.index + 1} of ${TOTAL_ITEMS}`;
     return (
-      <div className="stack">
+      <div className="stack survey">
         {header}
         {item?.kind === "statement" && (
           <StatementCard
@@ -129,6 +159,7 @@ export function SurveyFlow() {
             statement={item.statement}
             current={stanceOf(draft.answers, item.statement.id)}
             progress={progress}
+            shortcuts
             onBack={() => update(goBack(draft))}
             onAnswer={(stance) => update(answerStatement(draft, item.statement.id, stance))}
           />
@@ -162,11 +193,12 @@ export function SurveyFlow() {
 
   const topics = computeTopics(draft.answers, draft.tiers);
   return (
-    <div className="stack">
+    <div className="stack survey">
       {header}
       <h1>Your summary</h1>
+      <p className="lede">Check that this sounds like you. You can change any answer later on your profile.</p>
       <SummaryPanel answers={draft.answers} topics={topics} />
-      <div className="row">
+      <div className="row survey-actions">
         <button type="button" className="primary" onClick={() => confirm(draft)}>
           Looks right, save
         </button>
@@ -197,12 +229,12 @@ function TimelineStep({ draft, shown, header, onTiers, onBack, onContinue }: Tim
   }
 
   return (
-    <div className="stack">
+    <div className="stack survey">
       {header}
       <h1>What matters most to you?</h1>
       <p>Drag the issues in order from most important to least important. Drop issues in the same row when they matter equally. Leave an issue in Not placed yet if you are not sure how important it is.</p>
       <Timeline state={current} onChange={change} />
-      <div className="row">
+      <div className="row survey-actions">
         <button type="button" onClick={onBack}>
           Back
         </button>

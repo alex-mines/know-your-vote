@@ -16,6 +16,11 @@ export function newDraft(location: ProfileLocation | null = null): SurveyDraft {
   };
 }
 
+export function answeredCount(draft: SurveyDraft): number {
+  const context = CONTEXT_ITEMS.filter((c) => draft.context[c.field] !== null).length;
+  return draft.answers.length + context;
+}
+
 export function setLocation(draft: SurveyDraft, location: ProfileLocation): SurveyDraft {
   return { ...draft, location, step: "statements", index: 0 };
 }
