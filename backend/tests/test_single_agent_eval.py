@@ -246,3 +246,13 @@ def test_a_retried_answer_replaces_the_failed_one():
     rows = [{"case": "P1-A87", "attempt": 1, "error": "HTTP 400"}, {"case": "P1-A84", "attempt": 1, "error": None},
             {"case": "P1-A87", "attempt": 1, "error": None}]
     assert sa.latest_rows(rows) == [rows[2], rows[1]]
+
+
+def test_score_says_when_the_output_folder_does_not_exist(tmp_path):
+    with pytest.raises(SystemExit, match="does not exist"):
+        sa.score(tmp_path / "missing")
+
+
+def test_measures_and_the_senate_race_are_reported_apart():
+    assert {sa.kind_of(case) for case in sa.CASES if case.contest == "SEN"} == {"senate"}
+    assert {sa.kind_of(case) for case in sa.CASES if case.contest != "SEN"} == {"measure"}

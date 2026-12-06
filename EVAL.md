@@ -157,7 +157,7 @@ What the differences mean:
 - **Left-out topics.** The single agent compared only the topics it judged the contest addresses. Every one of the 20 topics it left out is one where the measure does not bear on the voter's answers and the hand labels accept "unclear" (for example taxes for Amendment 84). The pipeline shows these as "unclear" because the research tagged the topic. The single agent instead listed the voter's top issue as "not in research", which is why its lists match 16 of 24 and why the same P3 check failed in both runs (Proposition 134 and taxes). This is a difference in how much the voter is shown, not a wrong judgment.
 - **The same evidence for every voter.** The pipeline compares every voter with the same stored, quote-checked research. The single agent researched again for each voter: over six comparisons of Amendment 87 it read 11 different pages, and only one was in every run (Amendment 84: 6 pages, Proposition 134: 3 pages, 1 in every run for each). So two voters asking about the same measure got comparisons built on different evidence.
 - **Large candidate races.** On the Senate race the single agent took about three minutes and used up its page or search budget in four of six runs. Coverage was uneven across the six candidates: 6 to 9 compared topics for the Republican nominee and 0 to 2 for some minor candidates, changing from run to run. The pipeline compared every voter against the same research (4 to 5 topics for the two major-party nominees, 1 to 3 for the others, as the research found them).
-- **Cost.** For a measure, the pipeline's one-time research build ($0.78 to $1.08 here) costs less than four single-agent comparisons. For the Senate race it pays off from the second voter.
+- **Cost.** Counting the one-time research build and each comparison, the pipeline costs less than the single agent from the third voter on a measure (research $0.78) to the fifth (research $1.08). For the Senate race it costs less from the second voter.
 
 ### Limits of this comparison
 
@@ -165,7 +165,8 @@ What the differences mean:
 2. The hand labels were read from the pipeline's research fixtures. The single agent found its own sources, which is part of what is being compared, but its evidence differs from the one the labels cite.
 3. The single agent uses the stronger model (`claude-opus-5-5`) for everything, while the pipeline's comparison step uses `claude-sonnet-5-5`. A single agent on the cheaper model was not run.
 4. Run-to-run agreement rests on the 20 hand-labeled topics of P1 and P2, each answered twice. P3 and the Senate race were also run twice but have no hand labels.
-5. Total cost of the run: $9.65 for the single agent and $1.39 for the pipeline's comparisons (the research builds are not included).
+5. Total cost of the run: $9.65 for the single agent's 24 scored answers, $9.87 counting five attempts that failed when the API credit ran out and were rerun, and $1.39 for the pipeline's comparisons (the research builds are not included).
+6. The single agent's prompt defines a `both` position but does not say that it makes a topic `mixed`, as the comparison rule does (Comp_Spec.md, How it works, step 4). The scoring applies the rule. The agent used `both` twice (John Hickenlooper on gender and LGBTQ issues, P2, both runs) and labeled the topic `mixed` both times. The prompt was left as run.
 
 Outputs are in `backend/live_runs/single_agent/` (not in git): `single.jsonl`, `pipeline.jsonl`, `summary.json`, and `research.db` with the single agent's page snapshots. To rerun, from `backend/`:
 
@@ -174,7 +175,7 @@ KYV_RESEARCH_DB=live_runs/prebuild/research.db uv run --env-file .env python -m 
 uv run python -m eval.single_agent score --out live_runs/single_agent
 ```
 
-A run skips answers already done and retries failed ones.
+A run skips answers already done and retries failed ones. `score` prints the totals in the table above, including cost and median time for measures and for the Senate race, and writes them to `summary.json`.
 
 ## Limits
 

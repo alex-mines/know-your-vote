@@ -714,6 +714,7 @@ backend/app/research/
   service.py      GET /research/{contest_id} rules (section 11)
 backend/data/source_lean.json       lean table with provenance and the AllSides attribution
 backend/eval/                       questions.json, questions.py, run.py (answers and report), judge.py, prompts.py
+backend/eval/single_agent.py        single-agent comparison: one agent researches and compares; run and score (EVAL.md)
 backend/tests/                      tests (test_prebuild.py, test_agent.py, ...)
 frontend/src/lib/chat.ts            POST /chat client: SSE parsing, error messages, thread trimming
 frontend/src/components/ChatPanel.tsx   the chat panel the Detail View hosts (section 18, item 2)

@@ -148,7 +148,7 @@ Voter registration/ballot return, polling place lookup, non-Colorado states, use
 2. ~~**News search provider**~~ **Decided 2026-11-12:** Brave. Brave's monthly request limit still needs checking.
 3. ~~**Chatbot routing for "does this fit me?" questions**~~ **Decided 2026-11-14:** the chat points the user to the comparison panel.
 4. ~~**Post-election framing**~~ **Decided 2026-11-20:** research and chat use only sources from before election day and report no outcome (RESEARCH_SPEC.md section 8.8).
-5. **Two agents vs. one**: the course requires a multi-agent design to beat a single agent (README). Section 7 only compares against a no-retrieval baseline, so the eval also needs a single-agent comparison (one agent doing research and comparison together).
+5. ~~**Two agents vs. one**~~ **Done 2026-12-05:** the single-agent comparison is in EVAL.md ("Single-agent comparison"). Originally: the course requires a multi-agent design to beat a single agent (README). Section 7 only compares against a no-retrieval baseline, so the eval also needs a single-agent comparison (one agent doing research and comparison together).
 
 ## Decisions log
 

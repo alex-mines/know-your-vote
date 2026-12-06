@@ -11,6 +11,8 @@ next-env.d.ts
 *.db
 *.db-wal
 *.db-shm
+# Outputs of live runs (evaluations, prebuilds); they stay on the machine that ran them
+backend/live_runs/
 # Synced from shared/contests/ by frontend/scripts/sync-contests.mjs
 frontend/src/content/co-2026.json
 frontend/src/content/co-county-clerks.json

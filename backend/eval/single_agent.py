@@ -27,6 +27,7 @@ import asyncio
 import copy
 import json
 import os
+import statistics
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -698,16 +699,24 @@ def quote_checks(row: dict, store: ResearchStore) -> dict:
             "pages_fetched": len(texts), "pages_after_cutoff": late}
 
 
+def kind_of(case: Case) -> str:
+    """Measures and the candidate race are reported apart: their cost and time differ several times over."""
+    return "senate" if case.contest == "SEN" else "measure"
+
+
 def score(out: Path) -> dict:
+    if not out.is_dir():
+        raise SystemExit(f"{out} does not exist. Answer the cases first: python -m eval.single_agent run --out {out}")
     labels = labeled_cases()
     store = ResearchStore(out / "research.db") if (out / "research.db").exists() else None
-    rows = {"single": latest_rows(read_rows(out / SINGLE_FILE)), "pipeline": latest_rows(read_rows(out / PIPELINE_FILE))}
+    all_rows = {"single": read_rows(out / SINGLE_FILE), "pipeline": read_rows(out / PIPELINE_FILE)}
+    rows = {system: latest_rows(items) for system, items in all_rows.items()}
     cases = {c.id: c for c in CASES}
     per_row, summary = [], {}
     for system, items in rows.items():
         totals = {"answers": 0, "failed": 0, "labels": 0, "labels_ok": 0, "labels_ok_lenient": 0, "labels_preferred": 0, "labels_missing": 0,
                   "lists_ok": 0, "lists": 0, "edge": 0, "edge_ok": 0, "rule_problems": 0, "cost_usd": 0.0,
-                  "seconds": [], "label_rule_ok": 0, "label_rule": 0,
+                  "seconds": [], "by_kind": {}, "label_rule_ok": 0, "label_rule": 0,
                   "quotes": 0, "quotes_found": 0, "issues_uncited": 0, "pages_after_cutoff": 0}
         for row in items:
             case = cases[row["case"]]
@@ -719,6 +728,9 @@ def score(out: Path) -> dict:
                 totals["failed"] += 1
                 per_row.append({"system": system, "case": case.id, "attempt": row["attempt"], "error": row.get("error")})
                 continue
+            kind = totals["by_kind"].setdefault(kind_of(case), {"cost": [], "seconds": []})
+            kind["cost"].append(row.get("cost_usd") or 0.0)
+            kind["seconds"].append(row.get("seconds") or 0.0)
             answer = normalize_single(body) if system == "single" else normalize_pipeline(body)
             view = data.profile_view(load_profile(case))
             entry = {"system": system, "case": case.id, "attempt": row["attempt"]}
@@ -751,9 +763,16 @@ def score(out: Path) -> dict:
                 totals["issues_uncited"] += quotes["issues_without_citation"]
                 totals["pages_after_cutoff"] += len(quotes["pages_after_cutoff"])
             per_row.append(entry)
-        seconds = sorted(totals.pop("seconds"))
-        totals["median_seconds"] = seconds[len(seconds) // 2] if seconds else None
+        seconds = totals.pop("seconds")
+        totals["median_seconds"] = round(statistics.median(seconds), 1) if seconds else None
         totals["cost_usd"] = round(totals["cost_usd"], 4)
+        # Every attempt, including failed ones that were later retried (latest_rows keeps only the newest).
+        totals["cost_usd_all_attempts"] = round(sum(r.get("cost_usd") or 0.0 for r in all_rows[system]), 4)
+        totals["by_kind"] = {
+            name: {"answers": len(k["cost"]), "mean_cost_usd": round(statistics.mean(k["cost"]), 4),
+                   "median_seconds": round(statistics.median(k["seconds"]), 1)}
+            for name, k in sorted(totals["by_kind"].items())
+        }
         summary[system] = totals
     summary["consistency"] = consistency(per_row)
     result = {"summary": summary, "answers": per_row}
@@ -778,7 +797,10 @@ def consistency(per_row: list[dict]) -> dict:
 def print_summary(result: dict) -> None:
     for system in ("pipeline", "single"):
         s = result["summary"][system]
-        print(f"\n{system}: {s['answers']} answers, {s['failed']} failed, ${s['cost_usd']:.2f}, median {s['median_seconds']} s")
+        print(f"\n{system}: {s['answers']} answers, {s['failed']} failed, ${s['cost_usd']:.2f} "
+              f"(${s['cost_usd_all_attempts']:.2f} with retried attempts), median {s['median_seconds']} s")
+        for name, k in s["by_kind"].items():
+            print(f"  {name}: {k['answers']} answers, ${k['mean_cost_usd']:.3f} each, median {k['median_seconds']} s")
         if s["labels"]:
             print(f"  labels accepted {s['labels_ok']}/{s['labels']} ({s['labels_ok'] / s['labels']:.0%}), "
                   f"preferred {s['labels_preferred']}, missing {s['labels_missing']}, accepted if missing counts as unclear "
