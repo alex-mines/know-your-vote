@@ -202,4 +202,16 @@ a.chat-marker { text-decoration: none; }
   a { color: inherit; text-decoration: none; }
   .table-scroll { overflow: visible; }
   .lean-track, .lean-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Dashboard: contest cards stay whole (the .card rule above), except one with a ballot title table. It and
+     the summary are long enough that keeping them whole leaves a mostly blank page behind a lone heading. */
+  .dashboard section.card, .dashboard .saved-item:has(table) {
+    break-inside: auto; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .dashboard h2, .dashboard h3, .dashboard h4, .dashboard caption { break-after: avoid; }
+  .dashboard tr, .dashboard .table-scroll table, .dashboard .compass, .dashboard .breakdown-group,
+  .dashboard .summary-lists > * { break-inside: avoid; }
+  /* A printed page is narrower than the 760px breakpoint, which would stretch the chart to the page width. */
+  .dashboard .views { grid-template-columns: 260px 1fr; gap: 16px 24px; }
+  .dashboard .axis-chip { flex-wrap: wrap; justify-content: center; border-radius: 8px; }
 }
