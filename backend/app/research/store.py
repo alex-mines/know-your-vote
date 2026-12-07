@@ -31,6 +31,13 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "research.db"
 PAGE_CACHE_SECONDS = 24 * 60 * 60
 DEFAULT_TTL_DAYS = 14
 
+# Opening and closing SQLite connections, one thread at a time across the process. SQLite 3.51.0's unix file
+# layer can deadlock when one thread opens a database (findReusableFd) while another closes one
+# (sqlite3WalClose): each waits on a lock the other holds. It hung three prebuild builds and two single-agent
+# evaluation runs (2026-12-05), and 16 threads using one store hung it within seconds. Queries and
+# transactions still run in parallel; only connect and close wait for each other.
+CONNECTION_LOCK = threading.Lock()
+
 RunKind = Literal["build", "chat"]
 RunStatus = Literal["running", "succeeded", "failed"]
 
@@ -154,7 +161,8 @@ class ResearchStore:
     # ------------------------------------------------------------ connections
 
     def _open(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, timeout=10, check_same_thread=False, isolation_level=None)
+        with CONNECTION_LOCK:
+            conn = sqlite3.connect(self.path, timeout=10, check_same_thread=False, isolation_level=None)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         if self.path != ":memory:":
@@ -170,7 +178,8 @@ class ResearchStore:
         try:
             yield conn
         finally:
-            conn.close()
+            with CONNECTION_LOCK:
+                conn.close()
 
     @contextmanager
     def _write(self) -> Iterator[sqlite3.Connection]:

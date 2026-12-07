@@ -243,6 +243,7 @@ Fixtures in `backend/tests/comparison/fixtures/`:
 | `research_amendment_87.json`, `research_us_senate.json` | Hand-written research for edge cases. The Senate race stands in until real candidate research exists |
 | `profile_fiscal_con_social_lib.json` | Fiscally conservative, socially liberal test profile (proposal example 5) |
 | `profile_fiscal_lib_social_con.json` | The mirror profile, generated with the frontend's `buildProfile` |
+| `profile_edge_cases.json` | Varsha's edge-case profile (P3) for the single-agent comparison: Not sure topics, a Neutral-only topic and a top issue the research does not cover |
 | `expected_alignments.json` | Hand-labeled alignments for both profiles against the three real results: the acceptable labels per topic, the key claims and the reason. Used by the live test and the baseline evaluation |
 
 The main cases:

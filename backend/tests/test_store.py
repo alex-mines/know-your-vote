@@ -403,3 +403,41 @@ async def test_caching_fetcher_does_not_cache_failures(store):
             await cache.fetch("https://example.com/a")
     assert len(failing.calls) == 2
     assert store.cached_page("https://example.com/a") is None
+
+
+def test_many_threads_open_and_close_connections_without_hanging(tmp_path):
+    """SQLite 3.51.0 can deadlock when one thread opens a database while another closes one. Before
+    CONNECTION_LOCK, 16 threads hung this store within seconds (2026-12-05). The threads work for a fixed time, not
+    a fixed count, so a slow disk (Windows) only does fewer operations; the test fails only if they stop making
+    progress."""
+    import threading
+    import time
+
+    store = ResearchStore(tmp_path / "research.db")
+    run_id = store.start_run("build", "co-2026-amendment-81", "v", "m")
+    errors: list[BaseException] = []
+    done = [0] * 16
+    stop_at = time.monotonic() + 4
+
+    def work(n: int) -> None:
+        try:
+            while time.monotonic() < stop_at:
+                page_id = store.save_page(page(url=f"https://example.com/{n}/{done[n]}"))
+                store.register_source(run_id, page_id)
+                store.get_page(page_id)
+                done[n] += 1
+        except BaseException as exc:  # reported below; a thread's exception would otherwise be lost
+            errors.append(exc)
+
+    threads = [threading.Thread(target=work, args=(n,), daemon=True) for n in range(16)]
+    for thread in threads:
+        thread.start()
+    last, last_change = -1, time.monotonic()
+    while any(thread.is_alive() for thread in threads):
+        if sum(done) != last:
+            last, last_change = sum(done), time.monotonic()
+        assert time.monotonic() - last_change < 15, f"store operations hung after {last} operations"
+        time.sleep(0.1)
+    assert errors == []
+    assert sum(done) > 0
+    assert len(store.sources_for_run(run_id)) == sum(done)

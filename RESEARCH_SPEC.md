@@ -651,7 +651,7 @@ Runner and judge (built 2026-11-25, `backend/eval/run.py`, `judge.py`, `prompts.
    - The excerpts open the judge's message and end at a cache breakpoint, so both answers about a contest share the cached evidence.
 3. **`python -m eval.run report --out DIR`** writes `DIR/summary.json`: per system, claims and verdict counts, faithfulness pooled over all claims (micro) and averaged per answer (macro), the chat's cited faithfulness, behavior passes, and answer and judge cost.
 4. Every step skips questions already done, so a run resumes. Runs read `KYV_RESEARCH_DB` and `KYV_CONTESTS_PATH` and belong under `backend/live_runs/`.
-5. **[OPEN]** a single-agent comparison (one agent doing research and comparison together), needed because the course requires a multi-agent design to beat a single agent. Design with Varsha.
+5. **Single-agent comparison (done 2026-12-05, `backend/eval/single_agent.py`):** one agent with the research agent's tools, budgets and cutoff researches the contest and writes the whole comparison, labels included, against the pipeline (stored research, comparison agent, labels by code). Cases and prompt from Varsha: profiles P1, P2 and P3 against Amendments 84 and 87, Proposition 134 and the US Senate race, scored against `tests/comparison/fixtures/expected_alignments.json`, the P3 edge cases, rule checks and quote checks. Results in `EVAL.md`.
 
 **Results:** the full run (30 questions, two judge passes, 2026-11-30) is in `EVAL.md`.
 
@@ -689,7 +689,7 @@ Decided with Alex (2026-11-24):
 4. ~~**Post-election framing**~~ **Decided 2026-11-20:** the app simulates the lead-up to election day. Research and chat use only sources from before Nov 3, 2026, and `outcome` stays null (section 8.8).
 5. ~~**Search provider**~~ **Decided 2026-11-12: Brave** (Appendix A). Tavily stays implemented behind the same interface. Still to check: Brave's monthly request limit against the prebuild and chat use.
 6. ~~**Lean data terms**~~ **Decided 2026-11-12:** AllSides ratings are used under CC BY-NC 4.0 with attribution. Media Bias/Fact Check is not used, because its terms restrict reproduction without permission. `reliability` was removed from `Source`, since only MBFC provided it. To check with Varsha: the Detail View must show the AllSides attribution wherever a lean appears (section 6, item 4).
-7. **Single-agent comparison** for the evaluation (section 16, item 5).
+7. ~~**Single-agent comparison**~~ **Done 2026-12-05** (section 16, item 5). Results in `EVAL.md`.
 8. **Ballotpedia access**: it blocks the fetcher with a JavaScript check (Appendix B). Options: do without it (the Blue Book, SOS pages and news cover the v1 contests), or ask Ballotpedia about API or research access. Recommendation: do without it for v1.
 
 ## 20. Repository layout
@@ -714,6 +714,7 @@ backend/app/research/
   service.py      GET /research/{contest_id} rules (section 11)
 backend/data/source_lean.json       lean table with provenance and the AllSides attribution
 backend/eval/                       questions.json, questions.py, run.py (answers and report), judge.py, prompts.py
+backend/eval/single_agent.py        single-agent comparison: one agent researches and compares; run and score (EVAL.md)
 backend/tests/                      tests (test_prebuild.py, test_agent.py, ...)
 frontend/src/lib/chat.ts            POST /chat client: SSE parsing, error messages, thread trimming
 frontend/src/components/ChatPanel.tsx   the chat panel the Detail View hosts (section 18, item 2)
